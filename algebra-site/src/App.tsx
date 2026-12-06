@@ -10,6 +10,7 @@ import {
   Download,
   Filter,
   Flame,
+  Globe,
   Layers,
   Lightbulb,
   Palette,
@@ -30,9 +31,34 @@ import {
 // 1. ЦВЕТОВЫЕ ТЕМЫ (CSS-ПЕРЕМЕННЫЕ)
 // ============================================================================
 const COLOR_THEMES = {
+  beigeDark: {
+    id: 'beigeDark',
+    nameRu: 'Уголь и беж',
+    nameEn: 'Charcoal & Beige',
+    swatch: '#d6b38a',
+    isLight: false,
+    vars: {
+      '--bg-app': '#12100e',
+      '--bg-surface': '#1b1815',
+      '--bg-surface-elevated': '#25211c',
+      '--bg-control': '#161310',
+      '--bg-control-hover': '#29241e',
+      '--text-primary': '#f7f1e8',
+      '--text-secondary': '#e3d5c3',
+      '--text-muted': '#a89782',
+      '--border-subtle': 'rgba(214, 179, 138, 0.16)',
+      '--border-strong': 'rgba(214, 179, 138, 0.32)',
+      '--accent': '#d6b38a',
+      '--accent-hover': '#c49d70',
+      '--accent-soft': 'rgba(214, 179, 138, 0.16)',
+      '--accent-border': 'rgba(214, 179, 138, 0.45)',
+      '--accent-text': '#ecd2b3'
+    }
+  },
   graphite: {
     id: 'graphite',
-    name: 'Графит',
+    nameRu: 'Графит',
+    nameEn: 'Graphite',
     swatch: '#6366f1',
     isLight: false,
     vars: {
@@ -55,7 +81,8 @@ const COLOR_THEMES = {
   },
   emerald: {
     id: 'emerald',
-    name: 'Изумруд',
+    nameRu: 'Изумруд',
+    nameEn: 'Emerald',
     swatch: '#10b981',
     isLight: false,
     vars: {
@@ -78,7 +105,8 @@ const COLOR_THEMES = {
   },
   plum: {
     id: 'plum',
-    name: 'Слива',
+    nameRu: 'Слива',
+    nameEn: 'Plum',
     swatch: '#a855f7',
     isLight: false,
     vars: {
@@ -99,9 +127,58 @@ const COLOR_THEMES = {
       '--accent-text': '#d8b4fe'
     }
   },
+  ocean: {
+    id: 'ocean',
+    nameRu: 'Океан',
+    nameEn: 'Ocean',
+    swatch: '#0ea5e9',
+    isLight: false,
+    vars: {
+      '--bg-app': '#07131c',
+      '--bg-surface': '#0d1e2b',
+      '--bg-surface-elevated': '#132a3c',
+      '--bg-control': '#0a1823',
+      '--bg-control-hover': '#163146',
+      '--text-primary': '#f0f9ff',
+      '--text-secondary': '#bae6fd',
+      '--text-muted': '#7ca3ba',
+      '--border-subtle': 'rgba(14, 165, 233, 0.16)',
+      '--border-strong': 'rgba(14, 165, 233, 0.32)',
+      '--accent': '#0ea5e9',
+      '--accent-hover': '#0284c7',
+      '--accent-soft': 'rgba(14, 165, 233, 0.16)',
+      '--accent-border': 'rgba(14, 165, 233, 0.44)',
+      '--accent-text': '#7dd3fc'
+    }
+  },
+  sunset: {
+    id: 'sunset',
+    nameRu: 'Закат',
+    nameEn: 'Sunset',
+    swatch: '#f97316',
+    isLight: false,
+    vars: {
+      '--bg-app': '#160d0a',
+      '--bg-surface': '#221410',
+      '--bg-surface-elevated': '#2f1c16',
+      '--bg-control': '#1b100d',
+      '--bg-control-hover': '#352019',
+      '--text-primary': '#fff7ed',
+      '--text-secondary': '#fed7aa',
+      '--text-muted': '#b9927b',
+      '--border-subtle': 'rgba(249, 115, 22, 0.16)',
+      '--border-strong': 'rgba(249, 115, 22, 0.32)',
+      '--accent': '#f97316',
+      '--accent-hover': '#ea580c',
+      '--accent-soft': 'rgba(249, 115, 22, 0.16)',
+      '--accent-border': 'rgba(249, 115, 22, 0.44)',
+      '--accent-text': '#fdba74'
+    }
+  },
   notebook: {
     id: 'notebook',
-    name: 'Тетрадь',
+    nameRu: 'Тетрадь',
+    nameEn: 'Notebook',
     swatch: '#2563eb',
     isLight: true,
     vars: {
@@ -123,6 +200,14 @@ const COLOR_THEMES = {
     }
   }
 };
+
+function getThemeLabel(theme, lang) {
+  return lang === 'en' ? theme.nameEn : theme.nameRu;
+}
+
+function getAccentButtonTextColor(theme) {
+  return theme?.id === 'beigeDark' ? '#16120e' : '#ffffff';
+}
 
 // ============================================================================
 // 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX С УМНЫМ ФОЛЛБЭКОМ И ОЖИДАНИЕМ ЗАГРУЗКИ)
@@ -1402,13 +1487,17 @@ const CURRICULUM = [
   {
     id: 'mod1',
     grade: '8 класс',
+    gradeEn: 'Grade 8',
     title: 'Рациональные дроби, степени и модули',
+    titleEn: 'Rational Fractions, Powers & Absolute Value',
     description: 'Сокращение дробей, свойства степеней, отрицательные показатели, сложение дробей и уравнения с модулем.',
+    descriptionEn: 'Simplifying fractions, exponent rules, negative exponents, adding fractions, and absolute value equations.',
     color: 'from-sky-500 to-blue-600',
     sublevels: [
       {
         id: 'm1_s1',
         title: 'Сокращение рациональных дробей',
+        titleEn: 'Simplifying Rational Fractions',
         generatorKey: 'm1_s1',
         count: 15,
         theory: 'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.'
@@ -1416,6 +1505,7 @@ const CURRICULUM = [
       {
         id: 'm1_s2',
         title: 'Свойства степеней с целым показателем',
+        titleEn: 'Integer Exponent Rules',
         generatorKey: 'm1_s2',
         count: 15,
         theory: 'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.'
@@ -1423,6 +1513,7 @@ const CURRICULUM = [
       {
         id: 'm1_s3',
         title: 'Отрицательные степени чисел',
+        titleEn: 'Negative Exponents',
         generatorKey: 'm1_s3',
         count: 15,
         theory: 'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.'
@@ -1430,6 +1521,7 @@ const CURRICULUM = [
       {
         id: 'm1_s4',
         title: 'Сложение и вычитание дробей',
+        titleEn: 'Adding & Subtracting Fractions',
         generatorKey: 'm1_s4',
         count: 15,
         theory: 'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.'
@@ -1437,6 +1529,7 @@ const CURRICULUM = [
       {
         id: 'm1_s5',
         title: 'Простейшие уравнения с модулем',
+        titleEn: 'Basic Absolute Value Equations',
         generatorKey: 'm1_s5',
         count: 15,
         theory: 'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.'
@@ -1446,13 +1539,17 @@ const CURRICULUM = [
   {
     id: 'mod2',
     grade: '8 класс',
+    gradeEn: 'Grade 8',
     title: 'Квадратные корни',
+    titleEn: 'Square Roots & Radicals',
     description: 'Вычисление радикалов, вынесение множителя из-под корня и действия с подобными корнями.',
+    descriptionEn: 'Evaluating radicals, simplifying square roots, and combining like radicals.',
     color: 'from-cyan-500 to-teal-600',
     sublevels: [
       {
         id: 'm2_s1',
         title: 'Вычисление корней и $\\sqrt{a^2}$',
+        titleEn: 'Evaluating Roots & $\\sqrt{a^2}$',
         generatorKey: 'm2_s1',
         count: 15,
         theory: 'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
@@ -1460,6 +1557,7 @@ const CURRICULUM = [
       {
         id: 'm2_s2',
         title: 'Вынесение множителя из-под корня',
+        titleEn: 'Simplifying Square Roots',
         generatorKey: 'm2_s2',
         count: 15,
         theory: 'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.'
@@ -1467,6 +1565,7 @@ const CURRICULUM = [
       {
         id: 'm2_s3',
         title: 'Сложение и вычитание радикалов',
+        titleEn: 'Combining Like Radicals',
         generatorKey: 'm2_s3',
         count: 15,
         theory: 'Складывать и вычитать можно только подобные радикалы — с одинаковым подкоренным выражением: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$. Само число под корнем при этом не меняется.'
@@ -1476,13 +1575,17 @@ const CURRICULUM = [
   {
     id: 'mod3',
     grade: '8–9 класс',
+    gradeEn: 'Grades 8–9',
     title: 'Квадратные уравнения и ФСУ',
+    titleEn: 'Quadratic Equations & Identities',
     description: 'Неполные уравнения, скобки с ФСУ, дискриминант и теорема Виета, дробно-рациональные уравнения и текстовые задачи.',
+    descriptionEn: 'Incomplete quadratics, special products, discriminant, Vieta formulas, rational equations, and word problems.',
     color: 'from-indigo-500 to-violet-600',
     sublevels: [
       {
         id: 'm3_s1',
         title: 'Неполные квадратные уравнения',
+        titleEn: 'Incomplete Quadratic Equations',
         generatorKey: 'm3_s1',
         count: 15,
         theory: 'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.'
@@ -1490,6 +1593,7 @@ const CURRICULUM = [
       {
         id: 'm3_s2',
         title: 'Уравнения со скобками и ФСУ',
+        titleEn: 'Equations with Special Products',
         generatorKey: 'm3_s2',
         count: 15,
         theory: 'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.'
@@ -1497,6 +1601,7 @@ const CURRICULUM = [
       {
         id: 'm3_s3',
         title: 'Дискриминант и теорема Виета',
+        titleEn: 'Discriminant & Vieta’s Theorem',
         generatorKey: 'm3_s3',
         count: 15,
         theory: 'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.'
@@ -1504,6 +1609,7 @@ const CURRICULUM = [
       {
         id: 'm3_s4',
         title: 'Текстовые задачи на уравнения',
+        titleEn: 'Equation Word Problems',
         generatorKey: 'm3_s4',
         count: 15,
         theory: 'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.'
@@ -1511,6 +1617,7 @@ const CURRICULUM = [
       {
         id: 'm3_s5',
         title: 'Дробно-рациональные уравнения и ОДЗ',
+        titleEn: 'Rational Equations & Domain',
         generatorKey: 'm3_s5',
         count: 15,
         theory: 'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.'
@@ -1520,13 +1627,17 @@ const CURRICULUM = [
   {
     id: 'mod4',
     grade: '8–9 класс',
+    gradeEn: 'Grades 8–9',
     title: 'Неравенства и системы неравенств',
+    titleEn: 'Inequalities & Systems of Inequalities',
     description: 'Линейные неравенства со сменой знака, квадратные неравенства методом интервалов и системы неравенств.',
+    descriptionEn: 'Linear inequalities, quadratic inequalities, and systems of inequalities.',
     color: 'from-amber-500 to-orange-600',
     sublevels: [
       {
         id: 'm4_s1',
         title: 'Линейные неравенства',
+        titleEn: 'Linear Inequalities',
         generatorKey: 'm4_s1',
         count: 15,
         theory: 'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).'
@@ -1534,6 +1645,7 @@ const CURRICULUM = [
       {
         id: 'm4_s2',
         title: 'Квадратные неравенства',
+        titleEn: 'Quadratic Inequalities',
         generatorKey: 'm4_s2',
         count: 15,
         theory: 'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.'
@@ -1541,6 +1653,7 @@ const CURRICULUM = [
       {
         id: 'm4_s3',
         title: 'Системы неравенств',
+        titleEn: 'Systems of Inequalities',
         generatorKey: 'm4_s3',
         count: 15,
         theory: 'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).'
@@ -1550,13 +1663,17 @@ const CURRICULUM = [
   {
     id: 'mod5',
     grade: '8–9 класс',
+    gradeEn: 'Grades 8–9',
     title: 'Функции и графики',
+    titleEn: 'Functions & Graphs',
     description: 'Парабола, направление ветвей, ось симметрии, пересечение с осями и гипербола.',
+    descriptionEn: 'Parabolas, axis of symmetry, intercepts, and hyperbolas.',
     color: 'from-fuchsia-500 to-pink-600',
     sublevels: [
       {
         id: 'm5_s1',
         title: 'Парабола: ветви и точка на $Oy$',
+        titleEn: 'Parabola: Direction & $y$-Intercept',
         generatorKey: 'm5_s1',
         count: 15,
         theory: 'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.'
@@ -1564,6 +1681,7 @@ const CURRICULUM = [
       {
         id: 'm5_s2',
         title: 'Коэффициент прямой и ось параболы',
+        titleEn: 'Slope Coefficient & Axis of Symmetry',
         generatorKey: 'm5_s2',
         count: 15,
         theory: 'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.'
@@ -1571,6 +1689,7 @@ const CURRICULUM = [
       {
         id: 'm5_s3',
         title: 'Гипербола $y = k/x$ и четверти',
+        titleEn: 'Hyperbola $y = k/x$ & Quadrants',
         generatorKey: 'm5_s3',
         count: 15,
         theory: 'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.'
@@ -1580,13 +1699,17 @@ const CURRICULUM = [
   {
     id: 'mod6',
     grade: '9 класс',
+    gradeEn: 'Grade 9',
     title: 'Прогрессии',
+    titleEn: 'Sequences & Progressions',
     description: 'Арифметическая и геометрическая прогрессии, $n$-й член и сумма первых членов.',
+    descriptionEn: 'Arithmetic and geometric progressions, $n$-th term, and sum formulas.',
     color: 'from-emerald-500 to-green-600',
     sublevels: [
       {
         id: 'm6_s1',
         title: 'Арифметическая прогрессия ($a_n$)',
+        titleEn: 'Arithmetic Progression ($a_n$)',
         generatorKey: 'm6_s1',
         count: 15,
         theory: 'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.'
@@ -1594,6 +1717,7 @@ const CURRICULUM = [
       {
         id: 'm6_s2',
         title: 'Геометрическая прогрессия ($b_n$)',
+        titleEn: 'Geometric Progression ($b_n$)',
         generatorKey: 'm6_s2',
         count: 15,
         theory: 'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.'
@@ -1601,6 +1725,7 @@ const CURRICULUM = [
       {
         id: 'm6_s3',
         title: 'Сумма членов прогрессии ($S_n$)',
+        titleEn: 'Sum of Progressions ($S_n$)',
         generatorKey: 'm6_s3',
         count: 15,
         theory: 'Сумма первых $n$ членов арифметической прогрессии равна $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Для геометрической прогрессии при $q \\neq 1$ применяется формула $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.'
@@ -1610,13 +1735,17 @@ const CURRICULUM = [
   {
     id: 'mod7',
     grade: '8–9 класс',
+    gradeEn: 'Grades 8–9',
     title: 'Системы уравнений',
+    titleEn: 'Systems of Equations',
     description: 'Системы линейных и нелинейных уравнений, метод сложения и текстовые задачи.',
+    descriptionEn: 'Linear and nonlinear systems, elimination method, and word problems.',
     color: 'from-rose-500 to-red-600',
     sublevels: [
       {
         id: 'm7_s1',
         title: 'Системы линейных уравнений',
+        titleEn: 'Systems of Linear Equations',
         generatorKey: 'm7_s1',
         count: 15,
         theory: 'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.'
@@ -1624,6 +1753,7 @@ const CURRICULUM = [
       {
         id: 'm7_s2',
         title: 'Нелинейные системы и текстовые задачи',
+        titleEn: 'Nonlinear Systems & Word Problems',
         generatorKey: 'm7_s2',
         count: 15,
         theory: 'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.'
@@ -1631,6 +1761,22 @@ const CURRICULUM = [
     ]
   }
 ];
+
+function getModuleTitle(mod, lang) {
+  return lang === 'en' && mod.titleEn ? mod.titleEn : mod.title;
+}
+
+function getModuleDescription(mod, lang) {
+  return lang === 'en' && mod.descriptionEn ? mod.descriptionEn : mod.description;
+}
+
+function getModuleGrade(mod, lang) {
+  return lang === 'en' && mod.gradeEn ? mod.gradeEn : mod.grade;
+}
+
+function getSublevelTitle(sub, lang) {
+  return lang === 'en' && sub.titleEn ? sub.titleEn : sub.title;
+}
 
 function generateTaskByKey(key) {
   const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
@@ -1746,7 +1892,8 @@ function computeCourseStats(progress) {
 const STORAGE_KEY = 'algebra89_local_progress_v2';
 
 const DEFAULT_PROGRESS = {
-  themeId: 'graphite',
+  lang: 'ru',
+  themeId: 'beigeDark',
   streak: 0,
   totalSolved: 0,
   sublevelStats: {},
@@ -1795,7 +1942,8 @@ function sanitizeProgressPayload(rawObj) {
       : null;
 
   return {
-    themeId: COLOR_THEMES[rawObj.themeId] ? rawObj.themeId : 'graphite',
+    lang: rawObj.lang === 'en' ? 'en' : 'ru',
+    themeId: COLOR_THEMES[rawObj.themeId] ? rawObj.themeId : 'beigeDark',
     streak: typeof rawObj.streak === 'number' && rawObj.streak >= 0 ? Math.floor(rawObj.streak) : 0,
     totalSolved:
       typeof rawObj.totalSolved === 'number' && rawObj.totalSolved >= 0
@@ -1826,6 +1974,7 @@ function mergeProgressData(current, incoming) {
   ).slice(0, 20);
 
   return {
+    lang: incoming.lang || current.lang || 'ru',
     themeId: incoming.themeId || current.themeId,
     streak: Math.max(current.streak, incoming.streak),
     totalSolved: Math.max(current.totalSolved, incoming.totalSolved),
@@ -1905,7 +2054,7 @@ function decodeTransferCode(inputStr) {
 // ============================================================================
 // 6. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ И ПЕРЕНОС ПРОГРЕССА
 // ============================================================================
-function FormulaModal({ open, onClose }) {
+function FormulaModal({ open, onClose, lang, accentTextColor }) {
   const [activeTab, setActiveTab] = useState(FORMULA_SECTIONS[0].id);
 
   if (!open) return null;
@@ -1942,16 +2091,20 @@ function FormulaModal({ open, onClose }) {
               <BookOpen className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold truncate">Справочник формул и правил</h2>
+              <h2 className="text-base sm:text-lg font-bold truncate">
+                {lang === 'en' ? 'Formulas & Rules Reference' : 'Справочник формул и правил'}
+              </h2>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
-                Открывай в любой момент во время практики
+                {lang === 'en'
+                  ? 'Open anytime during practice sessions'
+                  : 'Открывай в любой момент во время практики'}
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            aria-label="Закрыть справочник"
+            aria-label={lang === 'en' ? 'Close reference' : 'Закрыть справочник'}
             style={{
               backgroundColor: 'var(--bg-control)',
               borderColor: 'var(--border-subtle)'
@@ -1979,7 +2132,7 @@ function FormulaModal({ open, onClose }) {
                   active
                     ? {
                         backgroundColor: 'var(--accent)',
-                        color: '#ffffff',
+                        color: accentTextColor,
                         borderColor: 'var(--accent)'
                       }
                     : {
@@ -2036,7 +2189,7 @@ function FormulaModal({ open, onClose }) {
   );
 }
 
-function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
+function SyncTransferModal({ open, onClose, progress, onImportProgress, lang, accentTextColor }) {
   const [importText, setImportText] = useState('');
   const [copied, setCopied] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
@@ -2067,10 +2220,16 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
         document.body.removeChild(temp);
       }
       setCopied(true);
-      setStatusMsg({ type: 'ok', text: 'Код прогресса скопирован в буфер обмена.' });
+      setStatusMsg({
+        type: 'ok',
+        text: lang === 'en' ? 'Progress code copied to clipboard.' : 'Код прогресса скопирован в буфер обмена.'
+      });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setStatusMsg({ type: 'err', text: 'Не удалось скопировать автоматически — выдели код вручную.' });
+      setStatusMsg({
+        type: 'err',
+        text: lang === 'en' ? 'Could not copy automatically — select the code manually.' : 'Не удалось скопировать автоматически — выдели код вручную.'
+      });
     }
   };
 
@@ -2095,9 +2254,15 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      setStatusMsg({ type: 'ok', text: 'Файл резервной копии сохранён.' });
+      setStatusMsg({
+        type: 'ok',
+        text: lang === 'en' ? 'Backup file downloaded.' : 'Файл резервной копии сохранён.'
+      });
     } catch {
-      setStatusMsg({ type: 'err', text: 'Не удалось скачать файл.' });
+      setStatusMsg({
+        type: 'err',
+        text: lang === 'en' ? 'Could not download file.' : 'Не удалось скачать файл.'
+      });
     }
   };
 
@@ -2106,11 +2271,14 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
       const imported = decodeTransferCode(rawValue);
       onImportProgress(imported);
       setImportText('');
-      setStatusMsg({ type: 'ok', text: 'Прогресс успешно загружен и объединён!' });
+      setStatusMsg({
+        type: 'ok',
+        text: lang === 'en' ? 'Progress imported and merged!' : 'Прогресс успешно загружен и объединён!'
+      });
     } catch (err) {
       setStatusMsg({
         type: 'err',
-        text: err instanceof Error ? err.message : 'Ошибка чтения кода прогресса.'
+        text: err instanceof Error ? err.message : lang === 'en' ? 'Invalid progress code.' : 'Ошибка чтения кода прогресса.'
       });
     }
   };
@@ -2123,7 +2291,10 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
       handleApplyImport(String(reader.result || ''));
     };
     reader.onerror = () => {
-      setStatusMsg({ type: 'err', text: 'Не удалось прочитать файл.' });
+      setStatusMsg({
+        type: 'err',
+        text: lang === 'en' ? 'Could not read file.' : 'Не удалось прочитать файл.'
+      });
     };
     reader.readAsText(file, 'utf-8');
     e.target.value = '';
@@ -2158,16 +2329,20 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
               <Share2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold truncate">Перенос прогресса между устройствами</h2>
+              <h2 className="text-base sm:text-lg font-bold truncate">
+                {lang === 'en' ? 'Transfer Progress Across Devices' : 'Перенос прогресса между устройствами'}
+              </h2>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
-                ПК ↔ телефон ↔ другой браузер без регистрации
+                {lang === 'en'
+                  ? 'Desktop ↔ phone ↔ another browser, no account required'
+                  : 'ПК ↔ телефон ↔ другой браузер без регистрации'}
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            aria-label="Закрыть окно переноса"
+            aria-label={lang === 'en' ? 'Close transfer modal' : 'Закрыть окно переноса'}
             style={{
               backgroundColor: 'var(--bg-control)',
               borderColor: 'var(--border-subtle)'
@@ -2181,10 +2356,12 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
           <div className="space-y-2.5">
             <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-              1. Выгрузить прогресс с этого устройства
+              {lang === 'en' ? '1. Export from this device' : '1. Выгрузить прогресс с этого устройства'}
             </div>
             <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
-              Скопируй код или скачай файл — отправь его себе в мессенджер и вставь на другом устройстве.
+              {lang === 'en'
+                ? 'Copy the code or download a backup file, send it to yourself, and paste it on another device.'
+                : 'Скопируй код или скачай файл — отправь его себе в мессенджер и вставь на другом устройстве.'}
             </p>
             <textarea
               readOnly
@@ -2203,12 +2380,18 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
                 onClick={handleCopyCode}
                 style={{
                   backgroundColor: 'var(--accent)',
-                  color: '#ffffff'
+                  color: accentTextColor
                 }}
                 className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Скопировано' : 'Скопировать код'}
+                {copied
+                  ? lang === 'en'
+                    ? 'Copied'
+                    : 'Скопировано'
+                  : lang === 'en'
+                    ? 'Copy code'
+                    : 'Скопировать код'}
               </button>
               <button
                 onClick={handleDownloadJson}
@@ -2220,19 +2403,23 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
                 className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                Скачать файл (.json)
+                {lang === 'en' ? 'Download (.json)' : 'Скачать файл (.json)'}
               </button>
             </div>
           </div>
 
           <div style={{ borderColor: 'var(--border-subtle)' }} className="border-t pt-5 space-y-2.5">
             <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-              2. Загрузить прогресс на этом устройстве
+              {lang === 'en' ? '2. Import on this device' : '2. Загрузить прогресс на этом устройстве'}
             </div>
             <textarea
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder="Вставь сюда код прогресса с другого устройства или содержимое .json..."
+              placeholder={
+                lang === 'en'
+                  ? 'Paste a progress code from another device or JSON content...'
+                  : 'Вставь сюда код прогресса с другого устройства или содержимое .json...'
+              }
               rows={3}
               style={{
                 backgroundColor: 'var(--bg-control)',
@@ -2252,7 +2439,7 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
                 className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Upload className="w-4 h-4" />
-                Применить код
+                {lang === 'en' ? 'Apply code' : 'Применить код'}
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
@@ -2263,7 +2450,7 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
                 }}
                 className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
-                Выбрать файл
+                {lang === 'en' ? 'Choose file' : 'Выбрать файл'}
               </button>
               <input
                 ref={fileInputRef}
@@ -2300,10 +2487,13 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
 }
 
 // ============================================================================
-// 7. ГЛАВНЫЙ ЭКРАН: СВОДКА ПРОГРЕССА, ТЕМЫ И ТЕМЫ КУРСА
+// 7. ГЛАВНЫЙ ЭКРАН: СВОДКА ПРОГРЕССА, ЯЗЫК, ТЕМЫ И РАЗДЕЛЫ КУРСА
 // ============================================================================
 function DashboardView({
   progress,
+  lang,
+  accentTextColor,
+  onSelectLang,
   onSelectTheme,
   onStartLesson,
   onStartDiagnostic,
@@ -2332,11 +2522,11 @@ function DashboardView({
     return {
       moduleId: found.module.id,
       sublevelId: found.sublevel.id,
-      sublevelTitle: found.sublevel.title,
+      sublevelTitle: getSublevelTitle(found.sublevel, lang),
       taskIndex: taskIdx,
       totalCount: found.sublevel.count
     };
-  }, [progress.lastSession]);
+  }, [progress.lastSession, lang]);
 
   return (
     <div className="space-y-6">
@@ -2351,10 +2541,12 @@ function DashboardView({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-              Твой прогресс
+              {lang === 'en' ? 'Your Progress' : 'Твой прогресс'}
             </div>
             <h1 className="text-lg sm:text-xl font-bold">
-              Освоено {stats.coursePct}% материала ({stats.masteredCount} из {stats.totalSublevels} тем)
+              {lang === 'en'
+                ? `${stats.coursePct}% completed (${stats.masteredCount} of ${stats.totalSublevels} topics)`
+                : `Освоено ${stats.coursePct}% материала (${stats.masteredCount} из ${stats.totalSublevels} тем)`}
             </h1>
           </div>
 
@@ -2367,7 +2559,7 @@ function DashboardView({
               className="px-3 py-2.5 rounded-xl border text-center"
             >
               <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs">
-                Решено задач
+                {lang === 'en' ? 'Solved' : 'Решено задач'}
               </div>
               <div className="text-base sm:text-lg font-bold mt-0.5">{progress.totalSolved}</div>
             </div>
@@ -2384,7 +2576,7 @@ function DashboardView({
                 className="text-[11px] sm:text-xs inline-flex items-center justify-center gap-1"
               >
                 <Flame className="w-3.5 h-3.5 text-amber-400" />
-                Серия
+                {lang === 'en' ? 'Streak' : 'Серия'}
               </div>
               <div className="text-base sm:text-lg font-bold mt-0.5">{progress.streak}</div>
             </div>
@@ -2397,7 +2589,7 @@ function DashboardView({
               className="px-3 py-2.5 rounded-xl border text-center"
             >
               <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs">
-                Освоение
+                {lang === 'en' ? 'Mastery' : 'Освоение'}
               </div>
               <div className="text-base sm:text-lg font-bold mt-0.5" style={{ color: 'var(--accent-text)' }}>
                 {stats.coursePct}%
@@ -2423,7 +2615,9 @@ function DashboardView({
           >
             <div className="space-y-0.5 min-w-0">
               <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Последняя сессия • задача {resumeMeta.taskIndex + 1} из {resumeMeta.totalCount}
+                {lang === 'en'
+                  ? `Last session • problem ${resumeMeta.taskIndex + 1} of ${resumeMeta.totalCount}`
+                  : `Последняя сессия • задача ${resumeMeta.taskIndex + 1} из ${resumeMeta.totalCount}`}
               </div>
               <div className="text-sm font-bold truncate">
                 <MathText text={resumeMeta.sublevelTitle} />
@@ -2435,12 +2629,12 @@ function DashboardView({
               }
               style={{
                 backgroundColor: 'var(--accent)',
-                color: '#ffffff'
+                color: accentTextColor
               }}
               className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 hover:opacity-95 cursor-pointer"
             >
               <Play className="w-4 h-4" />
-              Продолжить
+              {lang === 'en' ? 'Continue' : 'Продолжить'}
             </button>
           </div>
         )}
@@ -2465,29 +2659,33 @@ function DashboardView({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
               >
                 <ClipboardCheck className="w-3.5 h-3.5" />
-                Тест уровня
+                {lang === 'en' ? 'Level check' : 'Тест уровня'}
               </span>
               {progress.diagnosticResults && (
                 <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                  Пройден ранее
+                  {lang === 'en' ? 'Completed earlier' : 'Пройден ранее'}
                 </span>
               )}
             </div>
-            <h2 className="text-lg font-bold">Диагностика знаний (8–9 класс)</h2>
+            <h2 className="text-lg font-bold">
+              {lang === 'en' ? 'Algebra Diagnostic (Grades 8–9)' : 'Диагностика знаний (8–9 класс)'}
+            </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              Быстро покажет сильные и слабые разделы и подскажет, с какой темы лучше начать практику.
+              {lang === 'en'
+                ? 'Highlights strong and weak topics and points to where to start practicing.'
+                : 'Быстро покажет сильные и слабые разделы и подскажет, с какой темы лучше начать практику.'}
             </p>
           </div>
           <button
             onClick={onStartDiagnostic}
             style={{
               backgroundColor: 'var(--accent)',
-              color: '#ffffff'
+              color: accentTextColor
             }}
             className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
           >
             <Target className="w-4 h-4" />
-            Пройти диагностику
+            {lang === 'en' ? 'Start diagnostic' : 'Пройти диагностику'}
           </button>
         </div>
 
@@ -2508,15 +2706,19 @@ function DashboardView({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
               >
                 <Shuffle className="w-3.5 h-3.5" />
-                Память в долгую
+                {lang === 'en' ? 'Spaced review' : 'Память в долгую'}
               </span>
               <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                5 задач вперемешку
+                {lang === 'en' ? '5 mixed problems' : '5 задач вперемешку'}
               </span>
             </div>
-            <h2 className="text-lg font-bold">Микс-повторение и сложные примеры</h2>
+            <h2 className="text-lg font-bold">
+              {lang === 'en' ? 'Mixed Review & Hard Problems' : 'Микс-повторение и сложные примеры'}
+            </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              Перемешивает задачи из разных тем и делает упор на примеры, в которых ты ошибался.
+              {lang === 'en'
+                ? 'Shuffles problems from different topics and focuses on patterns you missed.'
+                : 'Перемешивает задачи из разных тем и делает упор на примеры, в которых ты ошибался.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -2530,7 +2732,7 @@ function DashboardView({
               className="flex-1 min-w-[140px] py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              Запустить микс
+              {lang === 'en' ? 'Start mix' : 'Запустить микс'}
             </button>
             <button
               onClick={onOpenFormulas}
@@ -2542,96 +2744,138 @@ function DashboardView({
               className="py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
-              Формулы
+              {lang === 'en' ? 'Formulas' : 'Формулы'}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Тема оформления и фильтр по классу */}
+      {/* Настройки: язык, цветовая тема и фильтр по классу */}
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        className="rounded-2xl border p-4 sm:p-5 space-y-4"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            style={{ color: 'var(--text-muted)' }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
-          >
-            <Palette className="w-4 h-4" />
-            Тема оформления:
-          </span>
-          {Object.values(COLOR_THEMES).map((theme) => {
-            const active = progress.themeId === theme.id;
-            return (
-              <button
-                key={theme.id}
-                onClick={() => onSelectTheme(theme.id)}
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--accent-soft)',
-                        borderColor: 'var(--accent)',
-                        color: 'var(--text-primary)'
-                      }
-                    : {
-                        backgroundColor: 'var(--bg-control)',
-                        borderColor: 'var(--border-subtle)',
-                        color: 'var(--text-secondary)'
-                      }
-                }
-                className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
-              >
-                <span
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ backgroundColor: theme.swatch }}
-                />
-                {theme.name}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              style={{ color: 'var(--text-muted)' }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
+            >
+              <Globe className="w-4 h-4" />
+              {lang === 'en' ? 'Language:' : 'Язык:'}
+            </span>
+            {[
+              { id: 'ru', label: 'Русский (RU)' },
+              { id: 'en', label: 'English (EN)' }
+            ].map((item) => {
+              const active = lang === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onSelectLang(item.id)}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--accent)',
+                          color: accentTextColor,
+                          borderColor: 'var(--accent)'
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-control)',
+                          color: 'var(--text-secondary)',
+                          borderColor: 'var(--border-subtle)'
+                        }
+                  }
+                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              style={{ color: 'var(--text-muted)' }}
+              className="inline-flex items-center gap-1 text-xs font-semibold mr-1"
+            >
+              <Filter className="w-3.5 h-3.5" />
+              {lang === 'en' ? 'Grade:' : 'Класс:'}
+            </span>
+            {[
+              { id: 'all', label: lang === 'en' ? 'All topics' : 'Все темы' },
+              { id: '8', label: lang === 'en' ? 'Grade 8' : '8 класс' },
+              { id: '9', label: lang === 'en' ? 'Grade 9' : '9 класс' }
+            ].map((tab) => {
+              const active = gradeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setGradeFilter(tab.id)}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--accent)',
+                          color: accentTextColor,
+                          borderColor: 'var(--accent)'
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-control)',
+                          color: 'var(--text-secondary)',
+                          borderColor: 'var(--border-subtle)'
+                        }
+                  }
+                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
           <span
             style={{ color: 'var(--text-muted)' }}
-            className="inline-flex items-center gap-1 text-xs font-semibold mr-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1 pt-2"
           >
-            <Filter className="w-3.5 h-3.5" />
-            Класс:
+            <Palette className="w-4 h-4" />
+            {lang === 'en' ? 'Color theme:' : 'Тема оформления:'}
           </span>
-          {[
-            { id: 'all', label: 'Все темы' },
-            { id: '8', label: '8 класс' },
-            { id: '9', label: '9 класс' }
-          ].map((tab) => {
-            const active = gradeFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setGradeFilter(tab.id)}
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--accent)',
-                        color: '#ffffff',
-                        borderColor: 'var(--accent)'
-                      }
-                    : {
-                        backgroundColor: 'var(--bg-control)',
-                        color: 'var(--text-secondary)',
-                        borderColor: 'var(--border-subtle)'
-                      }
-                }
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap gap-2 pt-2">
+            {Object.values(COLOR_THEMES).map((theme) => {
+              const active = progress.themeId === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  onClick={() => onSelectTheme(theme.id)}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--accent-soft)',
+                          borderColor: 'var(--accent)',
+                          color: 'var(--text-primary)'
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-control)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)'
+                        }
+                  }
+                  className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                >
+                  <span
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{ backgroundColor: theme.swatch }}
+                  />
+                  {getThemeLabel(theme, lang)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -2640,10 +2884,10 @@ function DashboardView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
             <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
-            Темы курса алгебры (8–9 класс)
+            {lang === 'en' ? 'Algebra Topics (Grades 8–9)' : 'Темы курса алгебры (8–9 класс)'}
           </h2>
           <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-            Выбирай любую тему в любом порядке
+            {lang === 'en' ? 'Pick any topic in any order' : 'Выбирай любую тему в любом порядке'}
           </span>
         </div>
 
@@ -2669,10 +2913,12 @@ function DashboardView({
                       <span
                         className={`text-xs font-bold px-2.5 py-0.5 rounded-lg text-white bg-gradient-to-r ${mod.color}`}
                       >
-                        Раздел {mIdx + 1} • {mod.grade}
+                        {lang === 'en' ? `Section ${mIdx + 1}` : `Раздел ${mIdx + 1}`} • {getModuleGrade(mod, lang)}
                       </span>
                       <span style={{ color: 'var(--text-muted)' }} className="text-xs font-medium">
-                        Освоено тем: {completedSublevels} из {mod.sublevels.length}
+                        {lang === 'en'
+                          ? `Completed: ${completedSublevels} of ${mod.sublevels.length}`
+                          : `Освоено тем: ${completedSublevels} из ${mod.sublevels.length}`}
                       </span>
                       {typeof diagScore === 'number' && (
                         <span
@@ -2682,15 +2928,15 @@ function DashboardView({
                           }}
                           className="text-xs font-semibold px-2 py-0.5 rounded-lg"
                         >
-                          Тест: {diagScore}%
+                          {lang === 'en' ? `Test: ${diagScore}%` : `Тест: ${diagScore}%`}
                         </span>
                       )}
                     </div>
                     <h3 className="text-base sm:text-lg font-bold">
-                      <MathText text={mod.title} />
+                      <MathText text={getModuleTitle(mod, lang)} />
                     </h3>
                     <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
-                      <MathText text={mod.description} />
+                      <MathText text={getModuleDescription(mod, lang)} />
                     </p>
                   </div>
                 </div>
@@ -2715,21 +2961,21 @@ function DashboardView({
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
-                              Урок {mIdx + 1}.{sIdx + 1}
+                              {lang === 'en' ? `Lesson ${mIdx + 1}.${sIdx + 1}` : `Урок ${mIdx + 1}.${sIdx + 1}`}
                             </span>
                             {isMastered ? (
                               <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                Пройдено
+                                {lang === 'en' ? 'Done' : 'Пройдено'}
                               </span>
                             ) : (
                               <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                                {sub.count} задач
+                                {lang === 'en' ? `${sub.count} problems` : `${sub.count} задач`}
                               </span>
                             )}
                           </div>
                           <div className="text-sm font-semibold leading-snug">
-                            <MathText text={sub.title} />
+                            <MathText text={getSublevelTitle(sub, lang)} />
                           </div>
                         </div>
 
@@ -2745,13 +2991,15 @@ function DashboardView({
                           </div>
                           <div className="flex items-center justify-between">
                             <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                              Рекорд: {st.bestCorrect}/{sub.count} ({subPct}%)
+                              {lang === 'en'
+                                ? `Best: ${st.bestCorrect}/${sub.count} (${subPct}%)`
+                                : `Рекорд: ${st.bestCorrect}/${sub.count} (${subPct}%)`}
                             </span>
                             <span
                               style={{ color: 'var(--accent-text)' }}
                               className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
                             >
-                              Открыть
+                              {lang === 'en' ? 'Open' : 'Открыть'}
                               <ChevronRight className="w-3.5 h-3.5" />
                             </span>
                           </div>
@@ -2775,7 +3023,9 @@ function DashboardView({
         className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Прогресс хранится в браузере. Чтобы перенести на другое устройство — используй «Перенос».
+          {lang === 'en'
+            ? 'Progress is saved in your browser. Use Transfer to move it to another device.'
+            : 'Прогресс хранится в браузере. Чтобы перенести на другое устройство — используй «Перенос».'}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -2789,7 +3039,7 @@ function DashboardView({
             className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
           >
             <Share2 className="w-3.5 h-3.5" />
-            Перенос
+            {lang === 'en' ? 'Transfer' : 'Перенос'}
           </button>
 
           {!confirmReset ? (
@@ -2803,7 +3053,7 @@ function DashboardView({
               className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Сбросить прогресс
+              {lang === 'en' ? 'Reset progress' : 'Сбросить прогресс'}
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -2814,7 +3064,7 @@ function DashboardView({
                 }}
                 className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
               >
-                Подтвердить сброс
+                {lang === 'en' ? 'Confirm reset' : 'Подтвердить сброс'}
               </button>
               <button
                 onClick={() => setConfirmReset(false)}
@@ -2824,7 +3074,7 @@ function DashboardView({
                 }}
                 className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
               >
-                Отмена
+                {lang === 'en' ? 'Cancel' : 'Отмена'}
               </button>
             </div>
           )}
@@ -2843,6 +3093,8 @@ function PracticeSessionView({
   sublevelId,
   initialTaskIndex,
   weakPatterns,
+  lang,
+  accentTextColor,
   onBack,
   onOpenFormulas,
   onRecordResult,
@@ -3033,13 +3285,21 @@ function PracticeSessionView({
 
           <div className="space-y-1.5">
             <h2 className="text-xl sm:text-2xl font-bold">
-              {mode === 'mix' ? 'Микс-повторение завершено' : 'Урок завершён'}
+              {mode === 'mix'
+                ? lang === 'en'
+                  ? 'Mixed review complete'
+                  : 'Микс-повторение завершено'
+                : lang === 'en'
+                  ? 'Lesson complete'
+                  : 'Урок завершён'}
             </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
               {mode === 'mix' ? (
-                'Отличная тренировка памяти и распознавания типов задач.'
+                lang === 'en'
+                  ? 'Great practice for long-term recall and recognizing problem types.'
+                  : 'Отличная тренировка памяти и распознавания типов задач.'
               ) : (
-                <MathText text={lessonMeta.sublevel.title} />
+                <MathText text={getSublevelTitle(lessonMeta.sublevel, lang)} />
               )}
             </p>
           </div>
@@ -3053,7 +3313,7 @@ function PracticeSessionView({
               className="p-3.5 rounded-xl border"
             >
               <div style={{ color: 'var(--text-muted)' }} className="text-xs">
-                Верно решено
+                {lang === 'en' ? 'Correct' : 'Верно решено'}
               </div>
               <div className="text-xl font-bold mt-0.5">
                 {sessionCorrect} / {totalTasks}
@@ -3067,7 +3327,7 @@ function PracticeSessionView({
               className="p-3.5 rounded-xl border"
             >
               <div style={{ color: 'var(--text-muted)' }} className="text-xs">
-                Точность
+                {lang === 'en' ? 'Accuracy' : 'Точность'}
               </div>
               <div className="text-xl font-bold mt-0.5">{accuracy}%</div>
             </div>
@@ -3082,7 +3342,7 @@ function PracticeSessionView({
               }}
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
             >
-              К списку тем
+              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
             </button>
             <button
               onClick={handleRestartSameTopic}
@@ -3093,18 +3353,18 @@ function PracticeSessionView({
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              Ещё раз с новыми числами
+              {lang === 'en' ? 'Practice again with new numbers' : 'Ещё раз с новыми числами'}
             </button>
             {nextSublevel && (
               <button
                 onClick={() => onSelectLesson(nextSublevel.moduleId, nextSublevel.sublevel.id, 0)}
                 style={{
                   backgroundColor: 'var(--accent)',
-                  color: '#ffffff'
+                  color: accentTextColor
                 }}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
-                Следующий урок
+                {lang === 'en' ? 'Next lesson' : 'Следующий урок'}
                 <ChevronRight className="w-4 h-4" />
               </button>
             )}
@@ -3128,7 +3388,7 @@ function PracticeSessionView({
           }}
           className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
         >
-          ← Все темы
+          {lang === 'en' ? '← All topics' : '← Все темы'}
         </button>
 
         <div className="flex items-center gap-2">
@@ -3140,7 +3400,9 @@ function PracticeSessionView({
             }}
             className="px-3 py-2 rounded-xl border text-xs font-semibold"
           >
-            Задача {currentIndex + 1} из {totalTasks}
+            {lang === 'en'
+              ? `Problem ${currentIndex + 1} of ${totalTasks}`
+              : `Задача ${currentIndex + 1} из ${totalTasks}`}
           </span>
           <button
             onClick={onOpenFormulas}
@@ -3152,7 +3414,7 @@ function PracticeSessionView({
             className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
           >
             <BookOpen className="w-4 h-4" />
-            Формулы
+            {lang === 'en' ? 'Formulas' : 'Формулы'}
           </button>
         </div>
       </div>
@@ -3184,7 +3446,7 @@ function PracticeSessionView({
               className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              Краткая теория к микротеме
+              {lang === 'en' ? 'Topic summary' : 'Краткая теория к микротеме'}
             </div>
             <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm leading-relaxed">
               <MathText text={lessonMeta.sublevel.theory} />
@@ -3196,10 +3458,10 @@ function PracticeSessionView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
               {mode === 'mix' ? (
-                'Микс-повторение'
+                lang === 'en' ? 'Mixed review' : 'Микс-повторение'
               ) : (
                 <>
-                  <MathText text={lessonMeta.module.title} /> • <MathText text={lessonMeta.sublevel.title} />
+                  <MathText text={getModuleTitle(lessonMeta.module, lang)} /> • <MathText text={getSublevelTitle(lessonMeta.sublevel, lang)} />
                 </>
               )}
             </div>
@@ -3207,7 +3469,7 @@ function PracticeSessionView({
               <span
                 style={{
                   backgroundColor: currentTask.isComplexEnding ? 'var(--accent)' : 'var(--accent-soft)',
-                  color: currentTask.isComplexEnding ? '#ffffff' : 'var(--accent-text)'
+                  color: currentTask.isComplexEnding ? accentTextColor : 'var(--accent-text)'
                 }}
                 className="text-xs font-semibold px-2.5 py-1 rounded-lg"
               >
@@ -3295,8 +3557,12 @@ function PracticeSessionView({
             >
               <Lightbulb className="w-4 h-4" />
               {hintsShown < currentTask.hints.length
-                ? `Пошаговая подсказка (${hintsShown}/${currentTask.hints.length})`
-                : 'Все подсказки открыты'}
+                ? lang === 'en'
+                  ? `Step hint (${hintsShown}/${currentTask.hints.length})`
+                  : `Пошаговая подсказка (${hintsShown}/${currentTask.hints.length})`
+                : lang === 'en'
+                  ? 'All hints shown'
+                  : 'Все подсказки открыты'}
             </button>
 
             {hintsShown > 0 && (
@@ -3339,7 +3605,13 @@ function PracticeSessionView({
               )}
               <div className="space-y-1 text-sm">
                 <div className="font-bold">
-                  {isCorrectChoice ? 'Верно!' : 'Есть ошибка — разберём шаг за шагом:'}
+                  {isCorrectChoice
+                    ? lang === 'en'
+                      ? 'Correct!'
+                      : 'Верно!'
+                    : lang === 'en'
+                      ? 'Not quite — step-by-step breakdown:'
+                      : 'Есть ошибка — разберём шаг за шагом:'}
                 </div>
                 <div style={{ color: 'var(--text-secondary)' }}>
                   <MathText text={currentTask.explanation} />
@@ -3359,7 +3631,7 @@ function PracticeSessionView({
                   className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Решить похожий пример
+                  {lang === 'en' ? 'Try a similar problem' : 'Решить похожий пример'}
                 </button>
               ) : (
                 <div />
@@ -3369,11 +3641,17 @@ function PracticeSessionView({
                 onClick={handleNextTask}
                 style={{
                   backgroundColor: 'var(--accent)',
-                  color: '#ffffff'
+                  color: accentTextColor
                 }}
                 className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
               >
-                {currentIndex + 1 >= totalTasks ? 'Завершить сессию' : 'Следующая задача'}
+                {currentIndex + 1 >= totalTasks
+                  ? lang === 'en'
+                    ? 'Finish session'
+                    : 'Завершить сессию'
+                  : lang === 'en'
+                    ? 'Next problem'
+                    : 'Следующая задача'}
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -3390,7 +3668,9 @@ function PracticeSessionView({
 function DiagnosticView({
   onBack,
   onJumpToTopic,
-  onSaveDiagnostic
+  onSaveDiagnostic,
+  lang,
+  accentTextColor
 }) {
   const questions = useMemo(() => {
     const list = [];
@@ -3401,12 +3681,12 @@ function DiagnosticView({
         list.push({
           ...task,
           moduleId: mod.id,
-          moduleTitle: mod.title
+          moduleTitle: getModuleTitle(mod, lang)
         });
       });
     });
     return list;
-  }, []);
+  }, [lang]);
 
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState([]);
@@ -3464,11 +3744,15 @@ function DiagnosticView({
         >
           <div className="space-y-1">
             <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-              Итоги диагностики
+              {lang === 'en' ? 'Diagnostic Results' : 'Итоги диагностики'}
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold">Карта тем 8–9 классов</h2>
+            <h2 className="text-xl sm:text-2xl font-bold">
+              {lang === 'en' ? 'Grades 8–9 Topic Map' : 'Карта тем 8–9 классов'}
+            </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              Нажми на любую тему, чтобы сразу перейти к практике.
+              {lang === 'en'
+                ? 'Select any topic to jump straight into practice.'
+                : 'Нажми на любую тему, чтобы сразу перейти к практике.'}
             </p>
           </div>
 
@@ -3487,7 +3771,7 @@ function DiagnosticView({
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center justify-between text-sm font-semibold">
                       <span>
-                        {idx + 1}. <MathText text={m.title} />
+                        {idx + 1}. <MathText text={getModuleTitle(m, lang)} />
                       </span>
                       <span style={{ color: 'var(--accent-text)' }}>{pct}%</span>
                     </div>
@@ -3510,7 +3794,7 @@ function DiagnosticView({
                     }}
                     className="px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 hover:opacity-90 cursor-pointer"
                   >
-                    К теме →
+                    {lang === 'en' ? 'Go to topic →' : 'К теме →'}
                   </button>
                 </div>
               );
@@ -3526,17 +3810,19 @@ function DiagnosticView({
               }}
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
             >
-              На главную
+              {lang === 'en' ? 'Home' : 'На главную'}
             </button>
             <button
               onClick={() => onJumpToTopic(priorityModule.id, priorityModule.sublevels[0].id)}
               style={{
                 backgroundColor: 'var(--accent)',
-                color: '#ffffff'
+                color: accentTextColor
               }}
               className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
             >
-              Начать с: {priorityModule.title} →
+              {lang === 'en'
+                ? `Start with: ${getModuleTitle(priorityModule, lang)} →`
+                : `Начать с: ${getModuleTitle(priorityModule, lang)} →`}
             </button>
           </div>
         </div>
@@ -3555,7 +3841,7 @@ function DiagnosticView({
           }}
           className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer"
         >
-          ← На главную
+          {lang === 'en' ? '← Home' : '← На главную'}
         </button>
         <span
           style={{
@@ -3565,7 +3851,9 @@ function DiagnosticView({
           }}
           className="px-3.5 py-2 rounded-xl border text-xs font-semibold"
         >
-          Вопрос {step + 1} из {questions.length}
+          {lang === 'en'
+            ? `Question ${step + 1} of ${questions.length}`
+            : `Вопрос ${step + 1} из ${questions.length}`}
         </span>
       </div>
 
@@ -3672,6 +3960,14 @@ export default function App() {
     });
   };
 
+  const handleSelectLang = (nextLang) => {
+    if (nextLang !== 'ru' && nextLang !== 'en') return;
+    updateProgress((prev) => ({
+      ...prev,
+      lang: nextLang
+    }));
+  };
+
   const handleSelectTheme = (themeId) => {
     if (!COLOR_THEMES[themeId]) return;
     updateProgress((prev) => ({
@@ -3755,16 +4051,20 @@ export default function App() {
 
   const handleResetProgress = () => {
     const currentTheme = progress.themeId;
+    const currentLang = progress.lang;
     const resetState = {
       ...DEFAULT_PROGRESS,
-      themeId: currentTheme
+      themeId: currentTheme,
+      lang: currentLang
     };
     writeProgressToStorage(resetState);
     setProgress(resetState);
     setView('dashboard');
   };
 
-  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.graphite;
+  const lang = progress.lang === 'en' ? 'en' : 'ru';
+  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
+  const accentTextColor = getAccentButtonTextColor(currentTheme);
 
   return (
     <div
@@ -3790,7 +4090,7 @@ export default function App() {
             <div
               style={{
                 backgroundColor: 'var(--accent)',
-                color: '#ffffff'
+                color: accentTextColor
               }}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0"
             >
@@ -3798,15 +4098,29 @@ export default function App() {
             </div>
             <div className="min-w-0">
               <div className="text-sm sm:text-lg font-bold leading-tight truncate">
-                Алгебра 8–9
+                {lang === 'en' ? 'Algebra 8–9' : 'Алгебра 8–9'}
               </div>
               <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs truncate">
-                Практический тренажёр
+                {lang === 'en' ? 'Practice Trainer' : 'Практический тренажёр'}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              onClick={() => handleSelectLang(lang === 'ru' ? 'en' : 'ru')}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              title={lang === 'en' ? 'Switch to Russian' : 'Переключить на английский'}
+            >
+              <Globe className="w-4 h-4" />
+              <span>{lang === 'ru' ? 'EN' : 'RU'}</span>
+            </button>
+
             <button
               onClick={() => setTransferOpen(true)}
               style={{
@@ -3817,7 +4131,7 @@ export default function App() {
               className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <Share2 className="w-4 h-4" />
-              <span className="hidden xs:inline sm:inline">Перенос</span>
+              <span className="hidden sm:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
             </button>
 
             <button
@@ -3830,7 +4144,7 @@ export default function App() {
               className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
-              <span>Формулы</span>
+              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
             </button>
           </div>
         </div>
@@ -3840,6 +4154,9 @@ export default function App() {
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
+            lang={lang}
+            accentTextColor={accentTextColor}
+            onSelectLang={handleSelectLang}
             onSelectTheme={handleSelectTheme}
             onStartLesson={handleStartLesson}
             onStartDiagnostic={handleStartDiagnostic}
@@ -3858,6 +4175,8 @@ export default function App() {
             sublevelId={activeLesson.sublevelId}
             initialTaskIndex={activeLesson.taskIndex}
             weakPatterns={progress.weakPatterns}
+            lang={lang}
+            accentTextColor={accentTextColor}
             onBack={() => setView('dashboard')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
@@ -3874,6 +4193,8 @@ export default function App() {
             sublevelId={activeLesson.sublevelId}
             initialTaskIndex={0}
             weakPatterns={progress.weakPatterns}
+            lang={lang}
+            accentTextColor={accentTextColor}
             onBack={() => setView('dashboard')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
@@ -3888,16 +4209,25 @@ export default function App() {
             onBack={() => setView('dashboard')}
             onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
             onSaveDiagnostic={handleSaveDiagnostic}
+            lang={lang}
+            accentTextColor={accentTextColor}
           />
         )}
       </main>
 
-      <FormulaModal open={formulasOpen} onClose={() => setFormulasOpen(false)} />
+      <FormulaModal
+        open={formulasOpen}
+        onClose={() => setFormulasOpen(false)}
+        lang={lang}
+        accentTextColor={accentTextColor}
+      />
       <SyncTransferModal
         open={transferOpen}
         onClose={() => setTransferOpen(false)}
         progress={progress}
         onImportProgress={handleImportProgress}
+        lang={lang}
+        accentTextColor={accentTextColor}
       />
     </div>
   );
