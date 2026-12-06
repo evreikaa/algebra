@@ -364,88 +364,274 @@ function MathText({ text, block = false, className = '' }) {
 }
 
 // ============================================================================
-// 3. СПРАВОЧНИК ФОРМУЛ И ТЕОРИИ (8–9 КЛАСС)
+// 3. СПРАВОЧНИК ФОРМУЛ И ТЕОРИИ (8–9 КЛАСС, RU / EN)
 // ============================================================================
 const FORMULA_SECTIONS = [
   {
     id: 'fsu',
     title: 'Формулы сокращённого умножения (ФСУ)',
+    titleEn: 'Special Product Identities',
     badge: 'База 7–9 класс',
+    badgeEn: 'Grades 7–9 Core',
     items: [
-      { name: 'Квадрат суммы', formula: '$(a + b)^2 = a^2 + 2ab + b^2$', note: 'Не забывай удвоенное произведение $2ab$ в середине!' },
-      { name: 'Квадрат разности', formula: '$(a - b)^2 = a^2 - 2ab + b^2$', note: 'Знак перед $2ab$ минус, а у $b^2$ всегда плюс.' },
-      { name: 'Разность квадратов', formula: '$a^2 - b^2 = (a - b)(a + b)$', note: 'Сумма квадратов $a^2 + b^2$ на множители по этой формуле не раскладывается.' }
+      {
+        name: 'Квадрат суммы',
+        nameEn: 'Square of a Sum',
+        formula: '$(a + b)^2 = a^2 + 2ab + b^2$',
+        note: 'Не забывай удвоенное произведение $2ab$ в середине!',
+        noteEn: 'Do not forget the middle term $2ab$!'
+      },
+      {
+        name: 'Квадрат разности',
+        nameEn: 'Square of a Difference',
+        formula: '$(a - b)^2 = a^2 - 2ab + b^2$',
+        note: 'Знак перед $2ab$ минус, а у $b^2$ всегда плюс.',
+        noteEn: 'The sign before $2ab$ is minus, while $b^2$ is always positive.'
+      },
+      {
+        name: 'Разность квадратов',
+        nameEn: 'Difference of Squares',
+        formula: '$a^2 - b^2 = (a - b)(a + b)$',
+        note: 'Сумма квадратов $a^2 + b^2$ на множители по этой формуле не раскладывается.',
+        noteEn: 'A sum of squares $a^2 + b^2$ does not factor over real numbers using this rule.'
+      }
     ]
   },
   {
     id: 'quad',
     title: 'Квадратные уравнения, Виет и трёхчлен',
+    titleEn: 'Quadratics, Vieta & Trinomials',
     badge: '8–9 класс',
+    badgeEn: 'Grades 8–9',
     items: [
-      { name: 'Общий вид', formula: '$ax^2 + bx + c = 0, \\quad a \\neq 0$', note: 'Сначала перенеси всё в одну часть и приведи подобные слагаемые.' },
-      { name: 'Дискриминант', formula: '$D = b^2 - 4ac$', note: 'Если $D > 0$ — два корня; $D = 0$ — один корень; $D < 0$ — нет действительных корней.' },
-      { name: 'Корни уравнения', formula: '$x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$', note: 'При $D = 0$ корень один: $x = -\\frac{b}{2a}$.' },
-      { name: 'Теорема Виета ($a = 1$)', formula: '$x_1 + x_2 = -p, \\quad x_1 \\cdot x_2 = q$', note: 'Удобно для быстрой проверки корней приведённого уравнения $x^2 + px + q = 0$.' },
-      { name: 'Разложение квадратного трёхчлена', formula: '$ax^2 + bx + c = a(x - x_1)(x - x_2)$', note: 'Применяется при сокращении дробей и решении неравенств методом интервалов.' }
+      {
+        name: 'Общий вид',
+        nameEn: 'Standard Form',
+        formula: '$ax^2 + bx + c = 0, \\quad a \\neq 0$',
+        note: 'Сначала перенеси всё в одну часть и приведи подобные слагаемые.',
+        noteEn: 'Move all terms to one side first and combine like terms.'
+      },
+      {
+        name: 'Дискриминант',
+        nameEn: 'Discriminant',
+        formula: '$D = b^2 - 4ac$',
+        note: 'Если $D > 0$ — два корня; $D = 0$ — один корень; $D < 0$ — нет действительных корней.',
+        noteEn: 'If $D > 0$: two real roots; $D = 0$: one root; $D < 0$: no real roots.'
+      },
+      {
+        name: 'Корни уравнения',
+        nameEn: 'Quadratic Formula',
+        formula: '$x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$',
+        note: 'При $D = 0$ корень один: $x = -\\frac{b}{2a}$.',
+        noteEn: 'When $D = 0$, there is a single root: $x = -\\frac{b}{2a}$.'
+      },
+      {
+        name: 'Теорема Виета ($a = 1$)',
+        nameEn: 'Vieta’s Formulas ($a = 1$)',
+        formula: '$x_1 + x_2 = -p, \\quad x_1 \\cdot x_2 = q$',
+        note: 'Удобно для быстрой проверки корней приведённого уравнения $x^2 + px + q = 0$.',
+        noteEn: 'Helpful for quick root checks on monic quadratics $x^2 + px + q = 0$.'
+      },
+      {
+        name: 'Разложение квадратного трёхчлена',
+        nameEn: 'Factored Quadratic Trinomial',
+        formula: '$ax^2 + bx + c = a(x - x_1)(x - x_2)$',
+        note: 'Применяется при сокращении дробей и решении неравенств методом интервалов.',
+        noteEn: 'Used when simplifying rational expressions and solving inequalities.'
+      }
     ]
   },
   {
     id: 'roots_pow',
     title: 'Степени и квадратные корни',
+    titleEn: 'Exponents & Square Roots',
     badge: '8 класс',
+    badgeEn: 'Grade 8',
     items: [
-      { name: 'Свойства степеней', formula: '$a^m \\cdot a^n = a^{m+n}, \\quad \\frac{a^m}{a^n} = a^{m-n}, \\quad (a^m)^n = a^{mn}$', note: 'Основания при перемножении и делении должны быть одинаковыми.' },
-      { name: 'Отрицательный показатель', formula: '$a^{-n} = \\frac{1}{a^n} \\quad (a \\neq 0)$', note: 'Минус в показателе степени переворачивает число в дробь, а не делает его отрицательным.' },
-      { name: 'Произведение и частное корней', formula: '$\\sqrt{ab} = \\sqrt{a}\\sqrt{b}, \\quad \\sqrt{\\frac{a}{b}} = \\frac{\\sqrt{a}}{\\sqrt{b}}$', note: 'Подкоренные выражения должны быть неотрицательными (знаменатель не равен $0$).' },
-      { name: 'Корень из квадрата', formula: '$\\sqrt{a^2} = |a|$', note: 'Всегда неотрицательное число! Например, $\\sqrt{(-5)^2} = 5$.' }
+      {
+        name: 'Свойства степеней',
+        nameEn: 'Exponent Rules',
+        formula: '$a^m \\cdot a^n = a^{m+n}, \\quad \\frac{a^m}{a^n} = a^{m-n}, \\quad (a^m)^n = a^{mn}$',
+        note: 'Основания при перемножении и делении должны быть одинаковыми.',
+        noteEn: 'Bases must match when multiplying or dividing powers.'
+      },
+      {
+        name: 'Отрицательный показатель',
+        nameEn: 'Negative Exponent',
+        formula: '$a^{-n} = \\frac{1}{a^n} \\quad (a \\neq 0)$',
+        note: 'Минус в показателе степени переворачивает число в дробь, а не делает его отрицательным.',
+        noteEn: 'A negative exponent takes the reciprocal — it does not make the result negative.'
+      },
+      {
+        name: 'Произведение и частное корней',
+        nameEn: 'Product & Quotient of Roots',
+        formula: '$\\sqrt{ab} = \\sqrt{a}\\sqrt{b}, \\quad \\sqrt{\\frac{a}{b}} = \\frac{\\sqrt{a}}{\\sqrt{b}}$',
+        note: 'Подкоренные выражения должны быть неотрицательными (знаменатель не равен $0$).',
+        noteEn: 'Radicands must be non-negative (with denominator non-zero).'
+      },
+      {
+        name: 'Корень из квадрата',
+        nameEn: 'Square Root of a Square',
+        formula: '$\\sqrt{a^2} = |a|$',
+        note: 'Всегда неотрицательное число! Например, $\\sqrt{(-5)^2} = 5$.',
+        noteEn: 'Always non-negative! For example, $\\sqrt{(-5)^2} = 5$.'
+      }
     ]
   },
   {
     id: 'frac_eq',
     title: 'Дроби, модули и дробно-рациональные уравнения',
+    titleEn: 'Fractions, Absolute Value & Rational Equations',
     badge: '8–9 класс',
+    badgeEn: 'Grades 8–9',
     items: [
-      { name: 'Сложение дробей с разными знаменателями', formula: '$\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$', note: 'Сначала приводим к общему знаменателю, затем складываем или вычитаем числители.' },
-      { name: 'Дробное уравнение ($\\text{ОДЗ}$)', formula: '$\\frac{A(x)}{B(x)} = 0 \\Leftrightarrow A(x) = 0, \\quad B(x) \\neq 0$', note: 'Обязательно проверяй, чтобы знаменатель не обратился в ноль!' },
-      { name: 'Модуль числа и уравнение $|x| = a$', formula: '$|x| = a \\Leftrightarrow x = a \\text{ или } x = -a \\quad (a \\ge 0)$', note: 'Расстояние от начала отсчёта не может быть отрицательным.' }
+      {
+        name: 'Сложение дробей с разными знаменателями',
+        nameEn: 'Adding Fractions with Different Denominators',
+        formula: '$\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$',
+        note: 'Сначала приводим к общему знаменателю, затем складываем или вычитаем числители.',
+        noteEn: 'Find a common denominator first, then add or subtract numerators.'
+      },
+      {
+        name: 'Дробное уравнение ($\\text{ОДЗ}$)',
+        nameEn: 'Rational Equation (Domain)',
+        formula: '$\\frac{A(x)}{B(x)} = 0 \\Leftrightarrow A(x) = 0, \\quad B(x) \\neq 0$',
+        note: 'Обязательно проверяй, чтобы знаменатель не обратился в ноль!',
+        noteEn: 'Always exclude values that make the denominator zero!'
+      },
+      {
+        name: 'Модуль числа и уравнение $|x| = a$',
+        nameEn: 'Absolute Value Equation $|x| = a$',
+        formula: '$|x| = a \\Leftrightarrow x = a \\text{ или } x = -a \\quad (a \\ge 0)$',
+        note: 'Расстояние от начала отсчёта не может быть отрицательным.',
+        noteEn: 'Distance from zero cannot be negative.'
+      }
     ]
   },
   {
     id: 'ineq_sys',
     title: 'Неравенства, системы неравенств и уравнений',
+    titleEn: 'Inequalities & Systems',
     badge: '8–9 класс',
+    badgeEn: 'Grades 8–9',
     items: [
-      { name: 'Деление на отрицательное число', formula: '$-2x > 6 \\Rightarrow x < -3$', note: 'При умножении или делении обеих частей неравенства на отрицательное число знак разворачивается!' },
-      { name: 'Метод интервалов', formula: '$(x - x_1)(x - x_2) > 0$', note: 'Отмечаем корни на числовой прямой и чередуем знаки интервалов справа налево.' },
-      { name: 'Системы неравенств', formula: '$\\begin{cases} x > a \\\\ x > b \\end{cases}$', note: 'Решение системы — пересечение промежутков (где выполнены оба условия сразу).' },
-      { name: 'Метод сложения в системах', formula: '$\\begin{cases} x + y = S \\\\ x - y = D \\end{cases} \\Rightarrow 2x = S + D$', note: 'Складываем или вычитаем уравнения, чтобы избавиться от одной переменной.' }
+      {
+        name: 'Деление на отрицательное число',
+        nameEn: 'Dividing by a Negative Number',
+        formula: '$-2x > 6 \\Rightarrow x < -3$',
+        note: 'При умножении или делении обеих частей неравенства на отрицательное число знак разворачивается!',
+        noteEn: 'Flip the inequality sign when multiplying or dividing both sides by a negative number!'
+      },
+      {
+        name: 'Метод интервалов',
+        nameEn: 'Sign Chart / Intervals',
+        formula: '$(x - x_1)(x - x_2) > 0$',
+        note: 'Отмечаем корни на числовой прямой и чередуем знаки интервалов справа налево.',
+        noteEn: 'Plot roots on a number line and check signs across each interval.'
+      },
+      {
+        name: 'Системы неравенств',
+        nameEn: 'Systems of Inequalities',
+        formula: '$\\begin{cases} x > a \\\\ x > b \\end{cases}$',
+        note: 'Решение системы — пересечение промежутков (где выполнены оба условия сразу).',
+        noteEn: 'The solution is the intersection where all conditions hold at once.'
+      },
+      {
+        name: 'Метод сложения в системах',
+        nameEn: 'Elimination Method',
+        formula: '$\\begin{cases} x + y = S \\\\ x - y = D \\end{cases} \\Rightarrow 2x = S + D$',
+        note: 'Складываем или вычитаем уравнения, чтобы избавиться от одной переменной.',
+        noteEn: 'Add or subtract equations to eliminate one variable.'
+      }
     ]
   },
   {
     id: 'functions_graphs',
     title: 'Функции и графики (Парабола, гипербола)',
+    titleEn: 'Functions & Graphs (Parabola, Hyperbola)',
     badge: '8–9 класс',
+    badgeEn: 'Grades 8–9',
     items: [
-      { name: 'Уравнение параболы и вершина', formula: '$y = ax^2 + bx + c, \\quad x_0 = -\\frac{b}{2a}$', note: 'Если $a > 0$ — ветви вверх; если $a < 0$ — ветви вниз.' },
-      { name: 'Пересечение с осью $Oy$', formula: '$(0; c)$', note: 'Свободный член $c$ показывает высоту пересечения с осью $Oy$.' },
-      { name: 'Гипербола и обратная пропорциональность', formula: '$y = \\frac{k}{x} \\quad (x \\neq 0)$', note: 'При $k > 0$ ветви в I и III четвертях; при $k < 0$ — во II и IV. Значение $x = 0$ исключено.' }
+      {
+        name: 'Уравнение параболы и вершина',
+        nameEn: 'Parabola & Vertex $x$-Coordinate',
+        formula: '$y = ax^2 + bx + c, \\quad x_0 = -\\frac{b}{2a}$',
+        note: 'Если $a > 0$ — ветви вверх; если $a < 0$ — ветви вниз.',
+        noteEn: 'If $a > 0$, it opens up; if $a < 0$, it opens down.'
+      },
+      {
+        name: 'Пересечение с осью $Oy$',
+        nameEn: '$y$-Intercept',
+        formula: '$(0; c)$',
+        note: 'Свободный член $c$ показывает высоту пересечения с осью $Oy$.',
+        noteEn: 'The constant term $c$ gives the intersection with the $y$-axis.'
+      },
+      {
+        name: 'Гипербола и обратная пропорциональность',
+        nameEn: 'Hyperbola & Inverse Variation',
+        formula: '$y = \\frac{k}{x} \\quad (x \\neq 0)$',
+        note: 'При $k > 0$ ветви в I и III четвертях; при $k < 0$ — во II и IV. Значение $x = 0$ исключено.',
+        noteEn: 'For $k > 0$, branches lie in Quadrants I & III; for $k < 0$, in II & IV. $x = 0$ is excluded.'
+      }
     ]
   },
   {
     id: 'progressions',
     title: 'Арифметическая и геометрическая прогрессии',
+    titleEn: 'Arithmetic & Geometric Progressions',
     badge: '9 класс',
+    badgeEn: 'Grade 9',
     items: [
-      { name: 'n-й член арифм. прогрессии', formula: '$a_n = a_1 + d(n - 1)$', note: '$d = a_{n+1} - a_n$ — разность прогрессии.' },
-      { name: 'Сумма $n$ членов арифм. прогрессии', formula: '$S_n = \\frac{a_1 + a_n}{2} \\cdot n$', note: 'Удобно, когда известны первый и последний складываемые члены.' },
-      { name: 'n-й член геом. прогрессии', formula: '$b_n = b_1 \\cdot q^{n-1}$', note: '$q = \\frac{b_{n+1}}{b_n}$ — знаменатель прогрессии.' },
-      { name: 'Сумма $n$ членов геом. прогрессии', formula: '$S_n = \\frac{b_1(q^n - 1)}{q - 1} \\quad (q \\neq 1)$', note: 'Используй, когда нужно сложить несколько первых членов.' }
+      {
+        name: 'n-й член арифм. прогрессии',
+        nameEn: '$n$-th Term of Arithmetic Progression',
+        formula: '$a_n = a_1 + d(n - 1)$',
+        note: '$d = a_{n+1} - a_n$ — разность прогрессии.',
+        noteEn: '$d = a_{n+1} - a_n$ is the common difference.'
+      },
+      {
+        name: 'Сумма $n$ членов арифм. прогрессии',
+        nameEn: 'Sum of First $n$ Arithmetic Terms',
+        formula: '$S_n = \\frac{a_1 + a_n}{2} \\cdot n$',
+        note: 'Удобно, когда известны первый и последний складываемые члены.',
+        noteEn: 'Useful when you know the first and $n$-th terms.'
+      },
+      {
+        name: 'n-й член геом. прогрессии',
+        nameEn: '$n$-th Term of Geometric Progression',
+        formula: '$b_n = b_1 \\cdot q^{n-1}$',
+        note: '$q = \\frac{b_{n+1}}{b_n}$ — знаменатель прогрессии.',
+        noteEn: '$q = \\frac{b_{n+1}}{b_n}$ is the common ratio.'
+      },
+      {
+        name: 'Сумма $n$ членов геом. прогрессии',
+        nameEn: 'Sum of First $n$ Geometric Terms',
+        formula: '$S_n = \\frac{b_1(q^n - 1)}{q - 1} \\quad (q \\neq 1)$',
+        note: 'Используй, когда нужно сложить несколько первых членов.',
+        noteEn: 'Use this formula to sum the first $n$ terms.'
+      }
     ]
   }
 ];
 
+function getFormulaSectionTitle(sec, lang) {
+  return lang === 'en' && sec.titleEn ? sec.titleEn : sec.title;
+}
+
+function getFormulaSectionBadge(sec, lang) {
+  return lang === 'en' && sec.badgeEn ? sec.badgeEn : sec.badge;
+}
+
+function getFormulaItemName(item, lang) {
+  return lang === 'en' && item.nameEn ? item.nameEn : item.name;
+}
+
+function getFormulaItemNote(item, lang) {
+  return lang === 'en' && item.noteEn ? item.noteEn : item.note;
+}
+
 // ============================================================================
-// 4. ГЕНЕРАТОР ЗАДАЧ И УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС)
+// 4. ГЕНЕРАТОР ЗАДАЧ (RU / EN) И УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС)
 // ============================================================================
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -480,7 +666,8 @@ function normalizeOptionKey(str) {
     .toLowerCase();
 }
 
-function buildOptions(correct, distractors) {
+function buildOptions(correct, distractors, lang = 'ru') {
+  const noRootsLabel = lang === 'en' ? 'no real roots' : 'корней нет';
   const used = new Set([normalizeOptionKey(correct)]);
   const uniqueDistractors = [];
 
@@ -500,7 +687,7 @@ function buildOptions(correct, distractors) {
     '$2$',
     '$-2$',
     '$\\frac{1}{2}$',
-    'корней нет'
+    noRootsLabel
   ];
 
   let idx = 0;
@@ -536,73 +723,117 @@ function fmtSigned(val, suffix = '') {
 }
 
 const TASK_GENERATORS = {
-  'm1_s1': () => {
+  'm1_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 2);
     if (mode === 0) {
       const a = randInt(2, 7);
       const b = randInt(2, 5);
       const correct = `$\\frac{x - ${a}}{${b}}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$\\frac{x + ${a}}{${b}}$`,
-        `$\\frac{x - ${a}}{x + ${a}}$`,
-        `$${b}(x - ${a})$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$\\frac{x + ${a}}{${b}}$`,
+          `$\\frac{x - ${a}}{x + ${a}}$`,
+          `$${b}(x - ${a})$`
+        ],
+        lang
+      );
       return {
         patternId: 'm1_s1',
-        prompt: `Сократите рациональную дробь: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`,
+        prompt: isEn
+          ? `Simplify the rational expression: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`
+          : `Сократите рациональную дробь: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Разложи числитель $x^2 - ${a * a}$ по формуле разности квадратов: $(x - ${a})(x + ${a})$.`,
-          `Шаг 2: В знаменателе вынеси общий множитель $${b}$ за скобку: $${b}(x + ${a})$.`,
-          `Шаг 3: Сократи общую скобку $(x + ${a})$ сверху и снизу.`
-        ],
-        explanation: `$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}} = \\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
+        hints: isEn
+          ? [
+              `Step 1: Factor the numerator $x^2 - ${a * a}$ using difference of squares: $(x - ${a})(x + ${a})$.`,
+              `Step 2: Factor out $${b}$ in the denominator: $${b}(x + ${a})$.`,
+              `Step 3: Cancel the common factor $(x + ${a})$ from top and bottom.`
+            ]
+          : [
+              `Шаг 1: Разложи числитель $x^2 - ${a * a}$ по формуле разности квадратов: $(x - ${a})(x + ${a})$.`,
+              `Шаг 2: В знаменателе вынеси общий множитель $${b}$ за скобку: $${b}(x + ${a})$.`,
+              `Шаг 3: Сократи общую скобку $(x + ${a})$ сверху и снизу.`
+            ],
+        explanation: isEn
+          ? `$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}} = \\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
+          : `$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}} = \\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
       };
     }
     if (mode === 1) {
       const a = randInt(2, 6);
       const correct = `$\\frac{x - ${a}}{x + ${a}}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$\\frac{x + ${a}}{x - ${a}}$`,
-        `$\\frac{1}{x + ${a}}$`,
-        `$x - ${a}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$\\frac{x + ${a}}{x - ${a}}$`,
+          `$\\frac{1}{x + ${a}}$`,
+          `$x - ${a}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm1_s1',
-        prompt: `Сократите рациональную дробь: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`,
+        prompt: isEn
+          ? `Simplify the rational expression: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`
+          : `Сократите рациональную дробь: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Числитель $x^2 - ${2 * a}x + ${a * a}$ — это квадрат разности $(x - ${a})^2$.`,
-          `Шаг 2: Знаменатель $x^2 - ${a * a}$ — разность квадратов $(x - ${a})(x + ${a})$.`,
-          `Шаг 3: Сократи одну скобку $(x - ${a})$ сверху и снизу.`
-        ],
-        explanation: `$\\frac{(x - ${a})^2}{(x - ${a})(x + ${a})} = \\frac{x - ${a}}{x + ${a}}$.`
+        hints: isEn
+          ? [
+              `Step 1: The numerator $x^2 - ${2 * a}x + ${a * a}$ is a squared difference $(x - ${a})^2$.`,
+              `Step 2: The denominator $x^2 - ${a * a}$ is a difference of squares $(x - ${a})(x + ${a})$.`,
+              `Step 3: Cancel one factor of $(x - ${a})$ from numerator and denominator.`
+            ]
+          : [
+              `Шаг 1: Числитель $x^2 - ${2 * a}x + ${a * a}$ — это квадрат разности $(x - ${a})^2$.`,
+              `Шаг 2: Знаменатель $x^2 - ${a * a}$ — разность квадратов $(x - ${a})(x + ${a})$.`,
+              `Шаг 3: Сократи одну скобку $(x - ${a})$ сверху и снизу.`
+            ],
+        explanation: isEn
+          ? `$\\frac{(x - ${a})^2}{(x - ${a})(x + ${a})} = \\frac{x - ${a}}{x + ${a}}$.`
+          : `$\\frac{(x - ${a})^2}{(x - ${a})(x + ${a})} = \\frac{x - ${a}}{x + ${a}}$.`
       };
     }
     const k = randInt(2, 5);
     const a = randInt(2, 6);
     const correct = `$\\frac{1}{${k}}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${k}$`,
-      `$\\frac{x - ${a}}{${k}}$`,
-      `$\\frac{1}{x - ${a}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${k}$`,
+        `$\\frac{x - ${a}}{${k}}$`,
+        `$\\frac{1}{x - ${a}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm1_s1',
-      prompt: `Сократите дробь: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`,
+      prompt: isEn
+        ? `Simplify the fraction: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`
+        : `Сократите дробь: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Вынеси общий множитель $${k}$ в числителе: $${k}(x - ${a})$.`,
-        `Шаг 2: Вынеси общий множитель $${k * k}$ в знаменателе: $${k * k}(x - ${a})$.`,
-        `Шаг 3: Сократи скобку $(x - ${a})$ и дробь $\\frac{${k}}{${k * k}}$.`
-      ],
-      explanation: `$\\frac{${k}(x - ${a})}{${k * k}(x - ${a})} = \\frac{1}{${k}}$.`
+      hints: isEn
+        ? [
+            `Step 1: Factor out $${k}$ in the numerator: $${k}(x - ${a})$.`,
+            `Step 2: Factor out $${k * k}$ in the denominator: $${k * k}(x - ${a})$.`,
+            `Step 3: Cancel $(x - ${a})$ and simplify $\\frac{${k}}{${k * k}}$.`
+          ]
+        : [
+            `Шаг 1: Вынеси общий множитель $${k}$ в числителе: $${k}(x - ${a})$.`,
+            `Шаг 2: Вынеси общий множитель $${k * k}$ в знаменателе: $${k * k}(x - ${a})$.`,
+            `Шаг 3: Сократи скобку $(x - ${a})$ и дробь $\\frac{${k}}{${k * k}}$.`
+          ],
+      explanation: isEn
+        ? `$\\frac{${k}(x - ${a})}{${k * k}(x - ${a})} = \\frac{1}{${k}}$.`
+        : `$\\frac{${k}(x - ${a})}{${k * k}(x - ${a})} = \\frac{1}{${k}}$.`
     };
   },
-  'm1_s2': () => {
+  'm1_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const n1 = randInt(4, 7);
@@ -610,22 +841,36 @@ const TASK_GENERATORS = {
       const n3 = randInt(2, n1 + n2 - 1);
       const ansPow = n1 + n2 - n3;
       const correct = `$a^{${ansPow}}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$a^{${n1 * n2 - n3}}$`,
-        `$a^{${n1 + n2 + n3}}$`,
-        `$a^{${ansPow + 2}}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$a^{${n1 * n2 - n3}}$`,
+          `$a^{${n1 + n2 + n3}}$`,
+          `$a^{${ansPow + 2}}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm1_s2',
-        prompt: `Упростите выражение со степенями: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`,
+        prompt: isEn
+          ? `Simplify the exponent expression: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`
+          : `Упростите выражение со степенями: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: При умножении степеней с одинаковым основанием показатели складываются: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
-          `Шаг 2: При делении степеней с одинаковым основанием показатели вычитаются.`,
-          `Шаг 3: Посчитай итоговый показатель: $${n1} + ${n2} - ${n3}$.`
-        ],
-        explanation: `$\\frac{a^{${n1 + n2}}}{a^{${n3}}} = a^{${n1 + n2} - ${n3}} = a^{${ansPow}}$.`
+        hints: isEn
+          ? [
+              `Step 1: When multiplying powers with the same base, add exponents: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
+              `Step 2: When dividing powers with the same base, subtract exponents.`,
+              `Step 3: Compute the final exponent: $${n1} + ${n2} - ${n3}$.`
+            ]
+          : [
+              `Шаг 1: При умножении степеней с одинаковым основанием показатели складываются: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
+              `Шаг 2: При делении степеней с одинаковым основанием показатели вычитаются.`,
+              `Шаг 3: Посчитай итоговый показатель: $${n1} + ${n2} - ${n3}$.`
+            ],
+        explanation: isEn
+          ? `$\\frac{a^{${n1 + n2}}}{a^{${n3}}} = a^{${n1 + n2} - ${n3}} = a^{${ansPow}}$.`
+          : `$\\frac{a^{${n1 + n2}}}{a^{${n3}}} = a^{${n1 + n2} - ${n3}} = a^{${ansPow}}$.`
       };
     }
     const inner = randInt(2, 4);
@@ -633,47 +878,76 @@ const TASK_GENERATORS = {
     const divPow = randInt(1, inner * outer - 1);
     const ansPow = inner * outer - divPow;
     const correct = `$x^{${ansPow}}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$x^{${inner + outer - divPow}}$`,
-      `$x^{${inner * outer + divPow}}$`,
-      `$x^{${ansPow + 1}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$x^{${inner + outer - divPow}}$`,
+        `$x^{${inner * outer + divPow}}$`,
+        `$x^{${ansPow + 1}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm1_s2',
-      prompt: `Упростите выражение: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`,
+      prompt: isEn
+        ? `Simplify the expression: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`
+        : `Упростите выражение: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: При возведении степени в степень показатели перемножаются: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
-        `Шаг 2: Раздели полученную степень на $x^{${divPow}}$, вычтя показатели.`,
-        `Шаг 3: Итоговый показатель равен $${inner * outer} - ${divPow}$.`
-      ],
-      explanation: `$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}} = \\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${ansPow}}$.`
+      hints: isEn
+        ? [
+            `Step 1: Raising a power to a power multiplies exponents: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
+            `Step 2: Divide by $x^{${divPow}}$ by subtracting the exponents.`,
+            `Step 3: The final exponent is $${inner * outer} - ${divPow}$.`
+          ]
+        : [
+            `Шаг 1: При возведении степени в степень показатели перемножаются: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
+            `Шаг 2: Раздели полученную степень на $x^{${divPow}}$, вычтя показатели.`,
+            `Шаг 3: Итоговый показатель равен $${inner * outer} - ${divPow}$.`
+          ],
+      explanation: isEn
+        ? `$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}} = \\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${ansPow}}$.`
+        : `$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}} = \\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${ansPow}}$.`
     };
   },
-  'm1_s3': () => {
+  'm1_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const base = pick([2, 3, 5]);
       const negPow = randInt(2, 3);
       const denom = Math.pow(base, negPow);
       const correct = `$\\frac{1}{${denom}}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$-${denom}$`,
-        `$-\\frac{1}{${denom}}$`,
-        `$${denom}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$-${denom}$`,
+          `$-\\frac{1}{${denom}}$`,
+          `$${denom}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm1_s3',
-        prompt: `Вычислите значение степени с отрицательным показателем: $$${base}^{-${negPow}}$$`,
+        prompt: isEn
+          ? `Evaluate the negative exponent: $$${base}^{-${negPow}}$$`
+          : `Вычислите значение степени с отрицательным показателем: $$${base}^{-${negPow}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Вспомни определение отрицательной степени: $a^{-n} = \\frac{1}{a^n}$.`,
-          `Шаг 2: Отрицательный показатель не делает число отрицательным — он переворачивает его в дробь.`,
-          `Шаг 3: Возведи $${base}$ в степень $${negPow}$ в знаменателе.`
-        ],
-        explanation: `$${base}^{-${negPow}} = \\frac{1}{${base}^{${negPow}}} = \\frac{1}{${denom}}$.`
+        hints: isEn
+          ? [
+              `Step 1: Recall the negative exponent rule: $a^{-n} = \\frac{1}{a^n}$.`,
+              `Step 2: A negative exponent takes the reciprocal — it does not make the value negative.`,
+              `Step 3: Compute $${base}^{${negPow}}$ in the denominator.`
+            ]
+          : [
+              `Шаг 1: Вспомни определение отрицательной степени: $a^{-n} = \\frac{1}{a^n}$.`,
+              `Шаг 2: Отрицательный показатель не делает число отрицательным — он переворачивает его в дробь.`,
+              `Шаг 3: Возведи $${base}$ в степень $${negPow}$ в знаменателе.`
+            ],
+        explanation: isEn
+          ? `$${base}^{-${negPow}} = \\frac{1}{${base}^{${negPow}}} = \\frac{1}{${denom}}$.`
+          : `$${base}^{-${negPow}} = \\frac{1}{${base}^{${negPow}}} = \\frac{1}{${denom}}$.`
       };
     }
     const base = pick([2, 3]);
@@ -681,25 +955,40 @@ const TASK_GENERATORS = {
     const p2 = 3;
     const ans = Math.pow(base, p1 + p2);
     const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$\\frac{1}{${ans}}$`,
-      `$-${ans}$`,
-      `$${Math.pow(base, p2)}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$\\frac{1}{${ans}}$`,
+        `$-${ans}$`,
+        `$${Math.pow(base, p2)}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm1_s3',
-      prompt: `Найдите значение произведения: $$${base}^{-2} \\cdot ${base}^{3}$$`,
+      prompt: isEn
+        ? `Find the value of the product: $$${base}^{-2} \\cdot ${base}^{3}$$`
+        : `Найдите значение произведения: $$${base}^{-2} \\cdot ${base}^{3}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Основания одинаковые ($${base}$), поэтому при умножении показатели складываются: $-2 + 3 = 1$.`,
-        `Шаг 2: Получаем $${base}^{1}$.`,
-        `Шаг 3: Любое число в первой степени равно самому числу.`
-      ],
-      explanation: `$${base}^{-2} \\cdot ${base}^{3} = ${base}^{-2 + 3} = ${base}^{1} = ${ans}$.`
+      hints: isEn
+        ? [
+            `Step 1: The bases are equal ($${base}$), so add the exponents: $-2 + 3 = 1$.`,
+            `Step 2: You get $${base}^{1}$.`,
+            `Step 3: Any number to the power of $1$ equals itself.`
+          ]
+        : [
+            `Шаг 1: Основания одинаковые ($${base}$), поэтому при умножении показатели складываются: $-2 + 3 = 1$.`,
+            `Шаг 2: Получаем $${base}^{1}$.`,
+            `Шаг 3: Любое число в первой степени равно самому числу.`
+          ],
+      explanation: isEn
+        ? `$${base}^{-2} \\cdot ${base}^{3} = ${base}^{-2 + 3} = ${base}^{1} = ${ans}$.`
+        : `$${base}^{-2} \\cdot ${base}^{3} = ${base}^{-2 + 3} = ${base}^{1} = ${ans}$.`
     };
   },
-  'm1_s4': () => {
+  'm1_s4': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const a = randInt(2, 6);
@@ -713,67 +1002,111 @@ const TASK_GENERATORS = {
       const dFinal = denVal / divisor;
       const numStr = nFinal === 1 ? 'x' : `${nFinal}x`;
       const correct = dFinal === 1 ? `$${numStr}$` : `$\\frac{${numStr}}{${dFinal}}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$\\frac{${a + c}x}{${b + d}}$`,
-        `$\\frac{${Math.abs(a * d - b * c)}x}{${denVal}}$`,
-        `$\\frac{${numCoeff}x}{${b + d}}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$\\frac{${a + c}x}{${b + d}}$`,
+          `$\\frac{${Math.abs(a * d - b * c)}x}{${denVal}}$`,
+          `$\\frac{${numCoeff}x}{${b + d}}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm1_s4',
-        prompt: `Сложите алгебраические дроби с разными знаменателями: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`,
+        prompt: isEn
+          ? `Add the rational fractions: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`
+          : `Сложите алгебраические дроби с разными знаменателями: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Приведи дроби к общему знаменателю $${denVal}$ (или НОК знаменателей $${b}$ и $${d}$).`,
-          `Шаг 2: Домножь числители на дополнительные множители и сложи их: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
-          `Шаг 3: Если возможно, сократи полученную дробь.`
-        ],
-        explanation: `Приводим к общему знаменателю: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, после сокращения получаем ${correct}.`
+        hints: isEn
+          ? [
+              `Step 1: Rewrite both fractions with a common denominator $${denVal}$.`,
+              `Step 2: Adjust numerators and add them: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
+              `Step 3: Reduce the resulting fraction if possible.`
+            ]
+          : [
+              `Шаг 1: Приведи дроби к общему знаменателю $${denVal}$ (или НОК знаменателей $${b}$ и $${d}$).`,
+              `Шаг 2: Домножь числители на дополнительные множители и сложи их: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
+              `Шаг 3: Если возможно, сократи полученную дробь.`
+            ],
+        explanation: isEn
+          ? `Common denominator: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, simplified to ${correct}.`
+          : `Приводим к общему знаменателю: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, после сокращения получаем ${correct}.`
       };
     }
     const k = randInt(2, 5);
     const m = randInt(2, 5);
     const correct = `$\\frac{${k + m}}{x}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$\\frac{${k + m}}{2x}$`,
-      `$\\frac{${k * m}}{x^2}$`,
-      `$\\frac{${Math.abs(k - m)}}{x}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$\\frac{${k + m}}{2x}$`,
+        `$\\frac{${k * m}}{x^2}$`,
+        `$\\frac{${Math.abs(k - m)}}{x}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm1_s4',
-      prompt: `Выполните сложение дробей: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`,
+      prompt: isEn
+        ? `Add the fractions: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`
+        : `Выполните сложение дробей: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Знаменатели уже одинаковые и равны $x$ ($x \\neq 0$).`,
-        `Шаг 2: Знаменатель $x$ оставляем прежним, а числители складываем: $${k} + ${m}$.`,
-        `Шаг 3: Запиши результат в виде дроби со знаменателем $x$.`
-      ],
-      explanation: `$\\frac{${k}}{x} + \\frac{${m}}{x} = \\frac{${k} + ${m}}{x} = \\frac{${k + m}}{x}$.`
+      hints: isEn
+        ? [
+            `Step 1: Both fractions already share the denominator $x$ ($x \\neq 0$).`,
+            `Step 2: Keep $x$ in the denominator and add the numerators: $${k} + ${m}$.`,
+            `Step 3: Write the simplified fraction over $x$.`
+          ]
+        : [
+            `Шаг 1: Знаменатели уже одинаковые и равны $x$ ($x \\neq 0$).`,
+            `Шаг 2: Знаменатель $x$ оставляем прежним, а числители складываем: $${k} + ${m}$.`,
+            `Шаг 3: Запиши результат в виде дроби со знаменателем $x$.`
+          ],
+      explanation: isEn
+        ? `$\\frac{${k}}{x} + \\frac{${m}}{x} = \\frac{${k} + ${m}}{x} = \\frac{${k + m}}{x}$.`
+        : `$\\frac{${k}}{x} + \\frac{${m}}{x} = \\frac{${k} + ${m}}{x} = \\frac{${k + m}}{x}$.`
     };
   },
-  'm1_s5': () => {
+  'm1_s5': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const r = randInt(2, 8);
-    const correct = `$${r}$ и $-${r}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${r}$`,
-      `корней нет`,
-      `$0$ и $${r}$`
-    ]);
+    const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${r}$`,
+        isEn ? 'no real roots' : 'корней нет',
+        `$0$ and $${r}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm1_s5',
-      prompt: `Решите уравнение с модулем: $$|x| = ${r}$$`,
+      prompt: isEn
+        ? `Solve the absolute value equation: $$|x| = ${r}$$`
+        : `Решите уравнение с модулем: $$|x| = ${r}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Модуль числа — это его расстояние от нуля на координатной прямой.`,
-        `Шаг 2: На расстоянии $${r}$ от нуля находятся два числа: положительное $${r}$ и отрицательное $-${r}$.`,
-        `Шаг 3: Запиши оба корня.`
-      ],
-      explanation: `Уравнение $|x| = ${r}$ (при $${r} \\ge 0$) имеет два корня: $x_1 = ${r}$ и $x_2 = -${r}$.`
+      hints: isEn
+        ? [
+            `Step 1: Absolute value represents distance from $0$ on the number line.`,
+            `Step 2: Two numbers are at distance $${r}$ from $0$: $${r}$ and $-${r}$.`,
+            `Step 3: List both solutions.`
+          ]
+        : [
+            `Шаг 1: Модуль числа — это его расстояние от нуля на координатной прямой.`,
+            `Шаг 2: На расстоянии $${r}$ от нуля находятся два числа: положительное $${r}$ и отрицательное $-${r}$.`,
+            `Шаг 3: Запиши оба корня.`
+          ],
+      explanation: isEn
+        ? `The equation $|x| = ${r}$ (for $${r} \\ge 0$) has two solutions: $x_1 = ${r}$ and $x_2 = -${r}$.`
+        : `Уравнение $|x| = ${r}$ (при $${r} \\ge 0$) имеет два корня: $x_1 = ${r}$ и $x_2 = -${r}$.`
     };
   },
-  'm2_s1': () => {
+  'm2_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const a = pick([2, 3, 5]);
@@ -781,206 +1114,337 @@ const TASK_GENERATORS = {
       const k = randInt(2, 4);
       const ans = k * a * b;
       const correct = `$${ans}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${ans * 2}$`,
-        `$${k * (a + b)}$`,
-        `$${Math.round(ans / 2)}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${ans * 2}$`,
+          `$${k * (a + b)}$`,
+          `$${Math.round(ans / 2)}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm2_s1',
-        prompt: `Найдите значение выражения: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`,
+        prompt: isEn
+          ? `Find the value of: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`
+          : `Найдите значение выражения: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Извлеки каждый квадратный корень отдельно: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
-          `Шаг 2: Перемножь полученные числа: $${k} \\cdot ${a} \\cdot ${b}$.`,
-          `Шаг 3: Проверь умножение.`
-        ],
-        explanation: `$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}} = ${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
+        hints: isEn
+          ? [
+              `Step 1: Evaluate each square root: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
+              `Step 2: Multiply the resulting numbers: $${k} \\cdot ${a} \\cdot ${b}$.`,
+              `Step 3: Check the multiplication.`
+            ]
+          : [
+              `Шаг 1: Извлеки каждый квадратный корень отдельно: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
+              `Шаг 2: Перемножь полученные числа: $${k} \\cdot ${a} \\cdot ${b}$.`,
+              `Шаг 3: Проверь умножение.`
+            ],
+        explanation: isEn
+          ? `$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}} = ${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
+          : `$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}} = ${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
       };
     }
     const base = pick([2, 3, 5, 7]);
     const square = base * base;
     const correct = `$${base}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$-${base}$`,
-      `$${square}$`,
-      `$\\sqrt{${base}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$-${base}$`,
+        `$${square}$`,
+        `$\\sqrt{${base}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm2_s1',
-      prompt: `Вычислите: $$\\sqrt{(-${base})^2}$$`,
+      prompt: isEn
+        ? `Evaluate: $$\\sqrt{(-${base})^2}$$`
+        : `Вычислите: $$\\sqrt{(-${base})^2}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Сначала возведи $-${base}$ в квадрат: $(- ${base})^2 = ${square}$.`,
-        `Шаг 2: Арифметический квадратный корень всегда неотрицателен: $\\sqrt{a^2} = |a|$.`,
-        `Шаг 3: Найди $|- ${base}|$.`
-      ],
-      explanation: `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
+      hints: isEn
+        ? [
+            `Step 1: Square $-${base}$ first: $(- ${base})^2 = ${square}$.`,
+            `Step 2: Principal square roots are always non-negative: $\\sqrt{a^2} = |a|$.`,
+            `Step 3: Find $|- ${base}|$.`
+          ]
+        : [
+            `Шаг 1: Сначала возведи $-${base}$ в квадрат: $(- ${base})^2 = ${square}$.`,
+            `Шаг 2: Арифметический квадратный корень всегда неотрицателен: $\\sqrt{a^2} = |a|$.`,
+            `Шаг 3: Найди $|- ${base}|$.`
+          ],
+      explanation: isEn
+        ? `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
+        : `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
     };
   },
-  'm2_s2': () => {
+  'm2_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const inside = pick([2, 3, 5, 6, 7]);
     const outer = randInt(2, 5);
     const totalInside = outer * outer * inside;
     const correct = `$${outer}\\sqrt{${inside}}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${outer * inside}\\sqrt{${inside}}$`,
-      `$${inside}\\sqrt{${outer}}$`,
-      `$${outer * outer}\\sqrt{${inside}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${outer * inside}\\sqrt{${inside}}$`,
+        `$${inside}\\sqrt{${outer}}$`,
+        `$${outer * outer}\\sqrt{${inside}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm2_s2',
-      prompt: `Вынесите множитель из-под знака корня: $$\\sqrt{${totalInside}}$$`,
+      prompt: isEn
+        ? `Simplify the radical: $$\\sqrt{${totalInside}}$$`
+        : `Вынесите множитель из-под знака корня: $$\\sqrt{${totalInside}}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Представь $${totalInside}$ как произведение квадрата числа и другого множителя: $${outer * outer} \\cdot ${inside}$.`,
-        `Шаг 2: Вынеси корень из полного квадрата: $\\sqrt{${outer * outer}} = ${outer}$.`,
-        `Шаг 3: Под корнем останется $${inside}$.`
-      ],
-      explanation: `$\\sqrt{${totalInside}} = \\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
+      hints: isEn
+        ? [
+            `Step 1: Split $${totalInside}$ into a square factor and another factor: $${outer * outer} \\cdot ${inside}$.`,
+            `Step 2: Take the square root of the square factor: $\\sqrt{${outer * outer}} = ${outer}$.`,
+            `Step 3: Leave $${inside}$ inside the radical.`
+          ]
+        : [
+            `Шаг 1: Представь $${totalInside}$ как произведение квадрата числа и другого множителя: $${outer * outer} \\cdot ${inside}$.`,
+            `Шаг 2: Вынеси корень из полного квадрата: $\\sqrt{${outer * outer}} = ${outer}$.`,
+            `Шаг 3: Под корнем останется $${inside}$.`
+          ],
+      explanation: isEn
+        ? `$\\sqrt{${totalInside}} = \\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
+        : `$\\sqrt{${totalInside}} = \\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
     };
   },
-  'm2_s3': () => {
+  'm2_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const inside = pick([2, 3, 5]);
     const m1 = randInt(2, 4);
     const m2 = randInt(2, 4);
     const m3 = randInt(1, m1 + m2 - 1);
     const coeff = m1 + m2 - m3;
     const correct = `$${coeff}\\sqrt{${inside}}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${coeff}\\sqrt{${inside * 3}}$`,
-      `$${m1 + m2 + m3}\\sqrt{${inside}}$`,
-      `$${Math.max(1, coeff - 1)}\\sqrt{${inside}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${coeff}\\sqrt{${inside * 3}}$`,
+        `$${m1 + m2 + m3}\\sqrt{${inside}}$`,
+        `$${Math.max(1, coeff - 1)}\\sqrt{${inside}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm2_s3',
-      prompt: `Упростите выражение с подобными радикалами: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`,
+      prompt: isEn
+        ? `Combine like radicals: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`
+        : `Упростите выражение с подобными радикалами: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Все слагаемые содержат одинаковый корень $\\sqrt{${inside}}$ — их можно складывать и вычитать как подобные слагаемые.`,
-        `Шаг 2: Вычисли коэффициент перед корнем: $${m1} + ${m2} - ${m3}$.`,
-        `Шаг 3: Само подкоренное выражение $${inside}$ при сложении подобных корней не меняется.`
-      ],
-      explanation: `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
+      hints: isEn
+        ? [
+            `Step 1: All terms share the same radical $\\sqrt{${inside}}$, so combine their coefficients like like terms.`,
+            `Step 2: Calculate the coefficient: $${m1} + ${m2} - ${m3}$.`,
+            `Step 3: Keep $\\sqrt{${inside}}$ unchanged.`
+          ]
+        : [
+            `Шаг 1: Все слагаемые содержат одинаковый корень $\\sqrt{${inside}}$ — их можно складывать и вычитать как подобные слагаемые.`,
+            `Шаг 2: Вычисли коэффициент перед корнем: $${m1} + ${m2} - ${m3}$.`,
+            `Шаг 3: Само подкоренное выражение $${inside}$ при сложении подобных корней не меняется.`
+          ],
+      explanation: isEn
+        ? `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
+        : `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
     };
   },
-  'm3_s1': () => {
+  'm3_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 2);
     if (mode === 0) {
       const k = randInt(2, 7);
       const b = randInt(1, 6);
       const c = b + k * k;
-      const correct = `$${k}$ и $-${k}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${k}$`,
-        `корней нет`,
-        `$0$ и $${k}$`
-      ]);
+      const correct = isEn ? `$${k}$ and $-${k}$` : `$${k}$ и $-${k}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${k}$`,
+          isEn ? 'no real roots' : 'корней нет',
+          `$0$ and $${k}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s1',
-        prompt: `Решите неполное квадратное уравнение: $$x^2 - ${b} = ${c - b}$$`,
+        prompt: isEn
+          ? `Solve the quadratic equation: $$x^2 - ${b} = ${c - b}$$`
+          : `Решите неполное квадратное уравнение: $$x^2 - ${b} = ${c - b}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Перенеси $-${b}$ в правую часть с противоположным знаком: $x^2 = ${c - b} + ${b}$.`,
-          `Шаг 2: Получаешь $x^2 = ${k * k}$.`,
-          `Шаг 3: Не забудь про оба корня — положительный и отрицательный.`
-        ],
-        explanation: `$x^2 = ${k * k} \\Rightarrow x_1 = ${k},\\; x_2 = -${k}$.`
+        hints: isEn
+          ? [
+              `Step 1: Move $-${b}$ to the right side: $x^2 = ${c - b} + ${b}$.`,
+              `Step 2: That gives $x^2 = ${k * k}$.`,
+              `Step 3: Take both the positive and negative square roots.`
+            ]
+          : [
+              `Шаг 1: Перенеси $-${b}$ в правую часть с противоположным знаком: $x^2 = ${c - b} + ${b}$.`,
+              `Шаг 2: Получаешь $x^2 = ${k * k}$.`,
+              `Шаг 3: Не забудь про оба корня — положительный и отрицательный.`
+            ],
+        explanation: isEn
+          ? `$x^2 = ${k * k} \\Rightarrow x_1 = ${k},\\; x_2 = -${k}$.`
+          : `$x^2 = ${k * k} \\Rightarrow x_1 = ${k},\\; x_2 = -${k}$.`
       };
     }
     if (mode === 1) {
       const neg = randInt(2, 9);
-      const correct = `корней нет`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${neg}$ и $-${neg}$`,
-        `$0$`,
-        `$${neg}$`
-      ]);
+      const correct = isEn ? 'no real roots' : 'корней нет';
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${neg}$ and $-${neg}$`,
+          `$0$`,
+          `$${neg}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s1',
-        prompt: `Сколько действительных корней имеет уравнение: $$x^2 + ${neg} = 0$$`,
+        prompt: isEn
+          ? `How many real solutions does this equation have: $$x^2 + ${neg} = 0$$`
+          : `Сколько действительных корней имеет уравнение: $$x^2 + ${neg} = 0$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Перенеси $${neg}$ в правую часть: $x^2 = -${neg}$.`,
-          `Шаг 2: Квадрат любого действительного числа не может быть отрицательным.`,
-          `Шаг 3: Значит, действительных корней нет.`
-        ],
-        explanation: `$x^2 = -${neg} < 0$ — действительных корней нет.`
+        hints: isEn
+          ? [
+              `Step 1: Move $${neg}$ to the right side: $x^2 = -${neg}$.`,
+              `Step 2: The square of any real number cannot be negative.`,
+              `Step 3: Therefore there are no real solutions.`
+            ]
+          : [
+              `Шаг 1: Перенеси $${neg}$ в правую часть: $x^2 = -${neg}$.`,
+              `Шаг 2: Квадрат любого действительного числа не может быть отрицательным.`,
+              `Шаг 3: Значит, действительных корней нет.`
+            ],
+        explanation: isEn
+          ? `$x^2 = -${neg} < 0$ — no real solutions.`
+          : `$x^2 = -${neg} < 0$ — действительных корней нет.`
       };
     }
     const a = randInt(2, 6);
-    const correct = `$0$ и $${a}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${a}$`,
-      `$0$ и $-${a}$`,
-      `корней нет`
-    ]);
+    const correct = isEn ? `$0$ and $${a}$` : `$0$ и $${a}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${a}$`,
+        `$0$ and $-${a}$`,
+        isEn ? 'no real roots' : 'корней нет'
+      ],
+      lang
+    );
     return {
       patternId: 'm3_s1',
-      prompt: `Решите неполное квадратное уравнение: $$x^2 - ${a}x = 0$$`,
+      prompt: isEn
+        ? `Solve the quadratic equation: $$x^2 - ${a}x = 0$$`
+        : `Решите неполное квадратное уравнение: $$x^2 - ${a}x = 0$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Здесь нет свободного члена — вынеси общий множитель $x$ за скобку: $x(x - ${a}) = 0$.`,
-        `Шаг 2: Произведение равно нулю, когда хотя бы один множитель равен нулю.`,
-        `Шаг 3: Приравняй к нулю $x$ и $(x - ${a})$ по отдельности.`
-      ],
-      explanation: `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
+      hints: isEn
+        ? [
+            `Step 1: Factor out $x$: $x(x - ${a}) = 0$.`,
+            `Step 2: By the zero-product property, at least one factor must be $0$.`,
+            `Step 3: Set $x = 0$ and $x - ${a} = 0$.`
+          ]
+        : [
+            `Шаг 1: Здесь нет свободного члена — вынеси общий множитель $x$ за скобку: $x(x - ${a}) = 0$.`,
+            `Шаг 2: Произведение равно нулю, когда хотя бы один множитель равен нулю.`,
+            `Шаг 3: Приравняй к нулю $x$ и $(x - ${a})$ по отдельности.`
+          ],
+      explanation: isEn
+        ? `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
+        : `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
     };
   },
-  'm3_s2': () => {
+  'm3_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const a = randInt(2, 5);
       const r = randInt(2, 4);
       const rhs = r * r + a * a;
-      const correct = `$${r}$ и $-${r}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${a}$ и $-${a}$`,
-        `$${r}$`,
-        `корней нет`
-      ]);
+      const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${a}$ and $-${a}$`,
+          `$${r}$`,
+          isEn ? 'no real roots' : 'корней нет'
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s2',
-        prompt: `Решите уравнение с разностью квадратов $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`,
+        prompt: isEn
+          ? `Solve using $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`
+          : `Решите уравнение с разностью квадратов $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Раскрой произведение $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
-          `Шаг 2: Взаимно уничтожь $x^2$ в обеих частях уравнения.`,
-          `Шаг 3: Перенеси числа и найди $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
-        ],
-        explanation: `После раскрытия и приведения подобных получаем $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+        hints: isEn
+          ? [
+              `Step 1: Expand $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
+              `Step 2: Cancel $x^2$ on both sides of the equation.`,
+              `Step 3: Simplify to $x^2 = ${r * r}$, so $x = \\pm ${r}$.`
+            ]
+          : [
+              `Шаг 1: Раскрой произведение $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
+              `Шаг 2: Взаимно уничтожь $x^2$ в обеих частях уравнения.`,
+              `Шаг 3: Перенеси числа и найди $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
+            ],
+        explanation: isEn
+          ? `After expanding and combining like terms, $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+          : `После раскрытия и приведения подобных получаем $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
       };
     }
     const k = randInt(2, 5);
     const r = randInt(2, 5);
-    const correct = `$${r}$ и $-${r}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${k}$ и $-${k}$`,
-      `$${r}$`,
-      `$0$ и $${r}$`
-    ]);
+    const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${k}$ and $-${k}$`,
+        `$${r}$`,
+        `$0$ and $${r}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm3_s2',
-      prompt: `Решите уравнение с квадратом разности $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`,
+      prompt: isEn
+        ? `Solve using $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`
+        : `Решите уравнение с квадратом разности $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Раскрой скобку $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
-        `Шаг 2: Сложи $-${2 * k}x + ${2 * k}x = 0$, остаётся $x^2 + ${k * k} = ${r * r + k * k}$.`,
-        `Шаг 3: Вычти $${k * k}$ из обеих частей: $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
-      ],
-      explanation: `$(x - ${k})^2 + ${2 * k}x = x^2 + ${k * k} = ${r * r + k * k} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+      hints: isEn
+        ? [
+            `Step 1: Expand $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
+            `Step 2: $-${2 * k}x + ${2 * k}x$ cancels out, leaving $x^2 + ${k * k} = ${r * r + k * k}$.`,
+            `Step 3: Subtract $${k * k}$ from both sides: $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+          ]
+        : [
+            `Шаг 1: Раскрой скобку $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
+            `Шаг 2: Сложи $-${2 * k}x + ${2 * k}x = 0$, остаётся $x^2 + ${k * k} = ${r * r + k * k}$.`,
+            `Шаг 3: Вычти $${k * k}$ из обеих частей: $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
+          ],
+      explanation: isEn
+        ? `$(x - ${k})^2 + ${2 * k}x = x^2 + ${k * k} = ${r * r + k * k} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+        : `$(x - ${k})^2 + ${2 * k}x = x^2 + ${k * k} = ${r * r + k * k} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
     };
   },
-  'm3_s3': () => {
+  'm3_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const x1 = randInt(1, 5);
@@ -988,95 +1452,155 @@ const TASK_GENERATORS = {
       const b = -(x1 + x2);
       const c = x1 * x2;
       const disc = b * b - 4 * c;
-      const correct = `$${x1}$ и $${x2}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$-${x1}$ и $-${x2}$`,
-        `$-${x1}$ и $${x2}$`,
-        `$${x1}$ и $-${x2}$`
-      ]);
+      const correct = isEn ? `$${x1}$ and $${x2}$` : `$${x1}$ и $${x2}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$-${x1}$ and $-${x2}$`,
+          `$-${x1}$ and $${x2}$`,
+          `$${x1}$ and $-${x2}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s3',
-        prompt: `Найдите корни квадратного уравнения через дискриминант: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
+        prompt: isEn
+          ? `Find the roots using the discriminant: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`
+          : `Найдите корни квадратного уравнения через дискриминант: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Выпиши коэффициенты: $a = 1$, $b = ${b}$, $c = ${c}$.`,
-          `Шаг 2: Посчитай дискриминант $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
-          `Шаг 3: Подставь в формулу $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ и найди оба корня.`
-        ],
-        explanation: `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. Корни уравнения: $x_1 = ${x1}$ и $x_2 = ${x2}$.`
+        hints: isEn
+          ? [
+              `Step 1: Identify coefficients: $a = 1$, $b = ${b}$, $c = ${c}$.`,
+              `Step 2: Compute $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
+              `Step 3: Apply $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ to find both roots.`
+            ]
+          : [
+              `Шаг 1: Выпиши коэффициенты: $a = 1$, $b = ${b}$, $c = ${c}$.`,
+              `Шаг 2: Посчитай дискриминант $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
+              `Шаг 3: Подставь в формулу $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ и найди оба корня.`
+            ],
+        explanation: isEn
+          ? `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. The roots are $x_1 = ${x1}$ and $x_2 = ${x2}$.`
+          : `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. Корни уравнения: $x_1 = ${x1}$ и $x_2 = ${x2}$.`
       };
     }
     const r1 = randInt(2, 6);
     const r2 = randInt(2, 6);
     const sumR = r1 + r2;
     const prodR = r1 * r2;
-    const correct = `Сумма $${sumR}$, произведение $${prodR}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `Сумма $-${sumR}$, произведение $${prodR}$`,
-      `Сумма $${sumR}$, произведение $-${prodR}$`,
-      `Сумма $${prodR}$, произведение $${sumR}$`
-    ]);
+    const correct = isEn
+      ? `Sum $${sumR}$, product $${prodR}$`
+      : `Сумма $${sumR}$, произведение $${prodR}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        isEn ? `Sum $-${sumR}$, product $${prodR}$` : `Сумма $-${sumR}$, произведение $${prodR}$`,
+        isEn ? `Sum $${sumR}$, product $-${prodR}$` : `Сумма $${sumR}$, произведение $-${prodR}$`,
+        isEn ? `Sum $${prodR}$, product $${sumR}$` : `Сумма $${prodR}$, произведение $${sumR}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm3_s3',
-      prompt: `По теореме Виета найдите сумму и произведение корней уравнения: $$x^2 - ${sumR}x + ${prodR} = 0$$`,
+      prompt: isEn
+        ? `By Vieta’s formulas, find the sum and product of the roots of: $$x^2 - ${sumR}x + ${prodR} = 0$$`
+        : `По теореме Виета найдите сумму и произведение корней уравнения: $$x^2 - ${sumR}x + ${prodR} = 0$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: В приведённом квадратном уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.`,
-        `Шаг 2: Здесь $p = -${sumR}$, значит сумма корней равна $-(-${sumR}) = ${sumR}$.`,
-        `Шаг 3: Свободный член $q = ${prodR}$ равен произведению корней.`
-      ],
-      explanation: `По теореме Виета: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
+      hints: isEn
+        ? [
+            `Step 1: For $x^2 + px + q = 0$, Vieta’s formulas give $x_1 + x_2 = -p$ and $x_1 \\cdot x_2 = q$.`,
+            `Step 2: Here $p = -${sumR}$, so the sum of the roots is $-(-${sumR}) = ${sumR}$.`,
+            `Step 3: The constant term $q = ${prodR}$ equals the product of the roots.`
+          ]
+        : [
+            `Шаг 1: В приведённом квадратном уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.`,
+            `Шаг 2: Здесь $p = -${sumR}$, значит сумма корней равна $-(-${sumR}) = ${sumR}$.`,
+            `Шаг 3: Свободный член $q = ${prodR}$ равен произведению корней.`
+          ],
+      explanation: isEn
+        ? `By Vieta’s formulas: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
+        : `По теореме Виета: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
     };
   },
-  'm3_s4': () => {
+  'm3_s4': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const n = randInt(4, 9);
       const prod = n * (n + 1);
-      const correct = `$${n}$ и $${n + 1}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${n - 1}$ и $${n}$`,
-        `$${n + 1}$ и $${n + 2}$`,
-        `$${n - 2}$ и $${n + 2}$`
-      ]);
+      const correct = isEn ? `$${n}$ and $${n + 1}$` : `$${n}$ и $${n + 1}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${n - 1}$ and $${n}$`,
+          `$${n + 1}$ and $${n + 2}$`,
+          `$${n - 2}$ and $${n + 2}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s4',
-        prompt: `Текстовая задача: Произведение двух последовательных натуральных чисел равно $${prod}$. Найдите эти числа.`,
+        prompt: isEn
+          ? `Word problem: The product of two consecutive positive integers is $${prod}$. Find the two numbers.`
+          : `Текстовая задача: Произведение двух последовательных натуральных чисел равно $${prod}$. Найдите эти числа.`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Пусть меньшее число равно $x$, тогда следующее за ним натуральное число равно $x + 1$.`,
-          `Шаг 2: Запиши уравнение: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
-          `Шаг 3: Выбери натуральный корень $x = ${n}$ и найди следующее число.`
-        ],
-        explanation: `$x(x + 1) = ${prod}$. Натуральный корень $x = ${n}$, следующее число — ${n + 1}.`
+        hints: isEn
+          ? [
+              `Step 1: Let the smaller integer be $x$; the next consecutive integer is $x + 1$.`,
+              `Step 2: Set up the equation: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
+              `Step 3: Pick the positive root $x = ${n}$ and find the next integer.`
+            ]
+          : [
+              `Шаг 1: Пусть меньшее число равно $x$, тогда следующее за ним натуральное число равно $x + 1$.`,
+              `Шаг 2: Запиши уравнение: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
+              `Шаг 3: Выбери натуральный корень $x = ${n}$ и найди следующее число.`
+            ],
+        explanation: isEn
+          ? `$x(x + 1) = ${prod}$. The positive root is $x = ${n}$, and the next integer is ${n + 1}.`
+          : `$x(x + 1) = ${prod}$. Натуральный корень $x = ${n}$, следующее число — ${n + 1}.`
       };
     }
     const v = randInt(40, 70);
     const t = randInt(2, 4);
     const s = v * t;
-    const correct = `$${v}$ км/ч`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${v + 10}$ км/ч`,
-      `$${v - 10}$ км/ч`,
-      `$${Math.round(s / (t + 1))}$ км/ч`
-    ]);
+    const correct = isEn ? `$${v}$ km/h` : `$${v}$ км/ч`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        isEn ? `$${v + 10}$ km/h` : `$${v + 10}$ км/ч`,
+        isEn ? `$${v - 10}$ km/h` : `$${v - 10}$ км/ч`,
+        isEn ? `$${Math.round(s / (t + 1))}$ km/h` : `$${Math.round(s / (t + 1))}$ км/ч`
+      ],
+      lang
+    );
     return {
       patternId: 'm3_s4',
-      prompt: `Текстовая задача: Автомобиль проехал $${s}$ км за $${t}$ ч с постоянной скоростью. Найдите скорость автомобиля.`,
+      prompt: isEn
+        ? `Word problem: A car travels $${s}$ km in $${t}$ hours at a constant speed. Find the car’s speed.`
+        : `Текстовая задача: Автомобиль проехал $${s}$ км за $${t}$ ч с постоянной скоростью. Найдите скорость автомобиля.`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Вспомни формулу пути: $S = v \\cdot t$, откуда скорость $v = \\frac{S}{t}$.`,
-        `Шаг 2: Подставь расстояние $S = ${s}$ км и время $t = ${t}$ ч.`,
-        `Шаг 3: Раздели $${s}$ на $${t}$.`
-      ],
-      explanation: `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ км/ч.`
+      hints: isEn
+        ? [
+            `Step 1: Use distance = speed × time, so $v = \\frac{S}{t}$.`,
+            `Step 2: Substitute $S = ${s}$ km and $t = ${t}$ h.`,
+            `Step 3: Divide $${s}$ by $${t}$.`
+          ]
+        : [
+            `Шаг 1: Вспомни формулу пути: $S = v \\cdot t$, откуда скорость $v = \\frac{S}{t}$.`,
+            `Шаг 2: Подставь расстояние $S = ${s}$ км и время $t = ${t}$ ч.`,
+            `Шаг 3: Раздели $${s}$ на $${t}$.`
+          ],
+      explanation: isEn
+        ? `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ km/h.`
+        : `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ км/ч.`
     };
   },
-  'm3_s5': () => {
+  'm3_s5': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const root = randInt(2, 6);
@@ -1084,159 +1608,274 @@ const TASK_GENERATORS = {
       const bCoef = -(root + wrongRoot);
       const cCoef = root * wrongRoot;
       const correct = `$${root}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$-${wrongRoot}$`,
-        `$${wrongRoot}$`,
-        `корней нет`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$-${wrongRoot}$`,
+          `$${wrongRoot}$`,
+          isEn ? 'no real roots' : 'корней нет'
+        ],
+        lang
+      );
       return {
         patternId: 'm3_s5',
-        prompt: `Решите дробно-рациональное уравнение (с учётом $\\text{ОДЗ}$: $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`,
+        prompt: isEn
+          ? `Solve the rational equation (domain restriction $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`
+          : `Решите дробно-рациональное уравнение (с учётом $\\text{ОДЗ}$: $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Дробь равна нулю, когда числитель равен нулю, а знаменатель не равен нулю ($x \\neq -${wrongRoot}$).`,
-          `Шаг 2: Числитель раскладывается как $(x - ${root})(x + ${wrongRoot}) = 0$, откуда кандидаты в корни: $x = ${root}$ и $x = -${wrongRoot}$.`,
-          `Шаг 3: Исключи корень $x = -${wrongRoot}$, так как он обращает знаменатель в ноль.`
-        ],
-        explanation: `По ОДЗ $x \\neq -${wrongRoot}$. Числитель равен нулю при $x = ${root}$ и $x = -${wrongRoot}$, но $-${wrongRoot}$ не подходит по ОДЗ. Ответ: $${root}$.`
+        hints: isEn
+          ? [
+              `Step 1: A fraction equals zero when its numerator equals zero and its denominator is non-zero ($x \\neq -${wrongRoot}$).`,
+              `Step 2: Factor the numerator as $(x - ${root})(x + ${wrongRoot}) = 0$, giving $x = ${root}$ and $x = -${wrongRoot}$.`,
+              `Step 3: Reject $x = -${wrongRoot}$ because it makes the denominator zero.`
+            ]
+          : [
+              `Шаг 1: Дробь равна нулю, когда числитель равен нулю, а знаменатель не равен нулю ($x \\neq -${wrongRoot}$).`,
+              `Шаг 2: Числитель раскладывается как $(x - ${root})(x + ${wrongRoot}) = 0$, откуда кандидаты в корни: $x = ${root}$ и $x = -${wrongRoot}$.`,
+              `Шаг 3: Исключи корень $x = -${wrongRoot}$, так как он обращает знаменатель в ноль.`
+            ],
+        explanation: isEn
+          ? `Domain restriction: $x \\neq -${wrongRoot}$. Numerator roots are $x = ${root}$ and $x = -${wrongRoot}$, but $-${wrongRoot}$ is excluded. Answer: $${root}$.`
+          : `По ОДЗ $x \\neq -${wrongRoot}$. Числитель равен нулю при $x = ${root}$ и $x = -${wrongRoot}$, но $-${wrongRoot}$ не подходит по ОДЗ. Ответ: $${root}$.`
       };
     }
     const a = randInt(2, 5);
     const k = randInt(2, 6);
     const ans = a * k;
     const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${k}$`,
-      `$-${ans}$`,
-      `$\\frac{${k}}{${a}}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${k}$`,
+        `$-${ans}$`,
+        `$\\frac{${k}}{${a}}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm3_s5',
-      prompt: `Решите дробное уравнение ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`,
+      prompt: isEn
+        ? `Solve the rational equation ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`
+        : `Решите дробное уравнение ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Убедись, что знаменатель $${a} \\neq 0$.`,
-        `Шаг 2: Умножь обе части уравнения на $${a}$, чтобы избавиться от дроби.`,
-        `Шаг 3: Вычисли $x = ${k} \\cdot ${a}$.`
-      ],
-      explanation: `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
+      hints: isEn
+        ? [
+            `Step 1: Check that the denominator $${a} \\neq 0$.`,
+            `Step 2: Multiply both sides by $${a}$ to clear the fraction.`,
+            `Step 3: Compute $x = ${k} \\cdot ${a}$.`
+          ]
+        : [
+            `Шаг 1: Убедись, что знаменатель $${a} \\neq 0$.`,
+            `Шаг 2: Умножь обе части уравнения на $${a}$, чтобы избавиться от дроби.`,
+            `Шаг 3: Вычисли $x = ${k} \\cdot ${a}$.`
+          ],
+      explanation: isEn
+        ? `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
+        : `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
     };
   },
-  'm4_s1': () => {
+  'm4_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const a = randInt(2, 5);
     const bound = randInt(2, 6);
     const rhs = -a * bound;
     const correct = `$x < ${bound}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$x > ${bound}$`,
-      `$x < -${bound}$`,
-      `$x > -${bound}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$x > ${bound}$`,
+        `$x < -${bound}$`,
+        `$x > -${bound}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm4_s1',
-      prompt: `Решите линейное неравенство: $$-${a}x > ${rhs}$$`,
+      prompt: isEn
+        ? `Solve the linear inequality: $$-${a}x > ${rhs}$$`
+        : `Решите линейное неравенство: $$-${a}x > ${rhs}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Чтобы выразить $x$, раздели обе части неравенства на $-${a}$.`,
-        `Шаг 2: При делении на отрицательное число знак неравенства меняется на противоположный ($>$ на $<$).`,
-        `Шаг 3: Посчитай правую часть: $\\frac{${rhs}}{-${a}}$.`
-      ],
-      explanation: `Делим на $-${a}$ и меняем знак: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
+      hints: isEn
+        ? [
+            `Step 1: Divide both sides by $-${a}$ to isolate $x$.`,
+            `Step 2: Dividing by a negative number reverses the inequality sign ($>$ becomes $<$).`,
+            `Step 3: Simplify $\\frac{${rhs}}{-${a}}$.`
+          ]
+        : [
+            `Шаг 1: Чтобы выразить $x$, раздели обе части неравенства на $-${a}$.`,
+            `Шаг 2: При делении на отрицательное число знак неравенства меняется на противоположный ($>$ на $<$).`,
+            `Шаг 3: Посчитай правую часть: $\\frac{${rhs}}{-${a}}$.`
+          ],
+      explanation: isEn
+        ? `Divide by $-${a}$ and flip the sign: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
+        : `Делим на $-${a}$ и меняем знак: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
     };
   },
-  'm4_s2': () => {
+  'm4_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const r = randInt(2, 6);
     const correct = `$(-\\infty; -${r}) \\cup (${r}; +\\infty)$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$(-${r}; ${r})$`,
-      `$(${r}; +\\infty)$`,
-      `$(-\\infty; ${r})$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$(-${r}; ${r})$`,
+        `$(${r}; +\\infty)$`,
+        `$(-\\infty; ${r})$`
+      ],
+      lang
+    );
     return {
       patternId: 'm4_s2',
-      prompt: `Решите квадратное неравенство: $$x^2 - ${r * r} > 0$$`,
+      prompt: isEn
+        ? `Solve the quadratic inequality: $$x^2 - ${r * r} > 0$$`
+        : `Решите квадратное неравенство: $$x^2 - ${r * r} > 0$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Разложи левую часть: $(x - ${r})(x + ${r}) > 0$.`,
-        `Шаг 2: Корни выражения — точки $-${r}$ и $${r}$. Ветви параболы направлены вверх.`,
-        `Шаг 3: Нам нужно, чтобы значение было строго больше нуля — это крайние интервалы.`
-      ],
-      explanation: `$(x - ${r})(x + ${r}) > 0$ выполняется при $x < -${r}$ или $x > ${r}$, то есть на $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
+      hints: isEn
+        ? [
+            `Step 1: Factor the left side: $(x - ${r})(x + ${r}) > 0$.`,
+            `Step 2: The boundary points are $-${r}$ and $${r}$, and the parabola opens upward.`,
+            `Step 3: We want values strictly greater than $0$, which are the outer intervals.`
+          ]
+        : [
+            `Шаг 1: Разложи левую часть: $(x - ${r})(x + ${r}) > 0$.`,
+            `Шаг 2: Корни выражения — точки $-${r}$ и $${r}$. Ветви параболы направлены вверх.`,
+            `Шаг 3: Нам нужно, чтобы значение было строго больше нуля — это крайние интервалы.`
+          ],
+      explanation: isEn
+        ? `$(x - ${r})(x + ${r}) > 0$ holds when $x < -${r}$ or $x > ${r}$, i.e., $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
+        : `$(x - ${r})(x + ${r}) > 0$ выполняется при $x < -${r}$ или $x > ${r}$, то есть на $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
     };
   },
-  'm4_s3': () => {
+  'm4_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const low = randInt(1, 4);
     const high = randInt(low + 2, 8);
     const correct = `$(${high}; +\\infty)$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$(${low}; ${high})$`,
-      `$(-\\infty; ${low})$`,
-      `$(${low}; +\\infty)$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$(${low}; ${high})$`,
+        `$(-\\infty; ${low})$`,
+        `$(${low}; +\\infty)$`
+      ],
+      lang
+    );
     return {
       patternId: 'm4_s3',
-      prompt: `Найдите решение системы неравенств: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`,
+      prompt: isEn
+        ? `Find the solution set of the system of inequalities: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`
+        : `Найдите решение системы неравенств: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: В системе оба неравенства должны выполняться одновременно.`,
-        `Шаг 2: Если число больше $${high}$, то оно автоматически больше и меньшего числа $${low}$.`,
-        `Шаг 3: Пересечение лучей $(${low}; +\\infty)$ и $(${high}; +\\infty)$ — это $(${high}; +\\infty)$.`
-      ],
-      explanation: `Одновременно $x > ${low}$ и $x > ${high}$ выполняется при $x > ${high}$, то есть на $(${high}; +\\infty)$.`
+      hints: isEn
+        ? [
+            `Step 1: Both inequalities in a system must be satisfied simultaneously.`,
+            `Step 2: If $x > ${high}$, it is automatically greater than $${low}$ as well.`,
+            `Step 3: The intersection of $(${low}; +\\infty)$ and $(${high}; +\\infty)$ is $(${high}; +\\infty)$.`
+          ]
+        : [
+            `Шаг 1: В системе оба неравенства должны выполняться одновременно.`,
+            `Шаг 2: Если число больше $${high}$, то оно автоматически больше и меньшего числа $${low}$.`,
+            `Шаг 3: Пересечение лучей $(${low}; +\\infty)$ и $(${high}; +\\infty)$ — это $(${high}; +\\infty)$.`
+          ],
+      explanation: isEn
+        ? `Both $x > ${low}$ and $x > ${high}$ hold when $x > ${high}$, i.e., $(${high}; +\\infty)$.`
+        : `Одновременно $x > ${low}$ и $x > ${high}$ выполняется при $x > ${high}$, то есть на $(${high}; +\\infty)$.`
     };
   },
-  'm5_s1': () => {
+  'm5_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const up = randInt(0, 1) === 1;
     const a = up ? randInt(1, 4) : -randInt(1, 4);
     const c = randInt(-6, 6);
-    const correct = up ? `Ветви вверх, пересекает $Oy$ в $(0; ${c})$` : `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      up ? `Ветви вниз, пересекает $Oy$ в $(0; ${c})$` : `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`,
-      `Ветви вверх, пересекает $Oy$ в $(0; ${-c})$`,
-      `Прямая линия с углом наклона $${a}$`
-    ]);
+    const correct = isEn
+      ? up
+        ? `Opens up, $y$-intercept $(0; ${c})$`
+        : `Opens down, $y$-intercept $(0; ${c})$`
+      : up
+        ? `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`
+        : `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        isEn
+          ? up
+            ? `Opens down, $y$-intercept $(0; ${c})$`
+            : `Opens up, $y$-intercept $(0; ${c})$`
+          : up
+            ? `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`
+            : `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`,
+        isEn ? `Opens up, $y$-intercept $(0; ${-c})$` : `Ветви вверх, пересекает $Oy$ в $(0; ${-c})$`,
+        isEn ? `Straight line with slope $${a}$` : `Прямая линия с углом наклона $${a}$`
+      ],
+      lang
+    );
     const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
     return {
       patternId: 'm5_s1',
-      prompt: `Определите направление ветвей и точку пересечения с осью $Oy$ для параболы: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`,
+      prompt: isEn
+        ? `Determine the opening direction and $y$-intercept of the parabola: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`
+        : `Определите направление ветвей и точку пересечения с осью $Oy$ для параболы: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Посмотри на знак старшего коэффициента $a = ${a}$ при $x^2$: он задаёт направление ветвей параболы.`,
-        `Шаг 2: Чтобы найти пересечение с осью $Oy$, подставь $x = 0$.`,
-        `Шаг 3: При $x = 0$ остаётся свободный член $y = ${c}$.`
-      ],
-      explanation: `Так как $a = ${a}$, ветви направлены ${up ? 'вверх' : 'вниз'}, а при $x = 0$ получаем $y = ${c}$ — точка $(0; ${c})$.`
+      hints: isEn
+        ? [
+            `Step 1: The sign of the leading coefficient $a = ${a}$ determines whether the parabola opens up or down.`,
+            `Step 2: Substitute $x = 0$ to find the $y$-intercept.`,
+            `Step 3: At $x = 0$, $y = ${c}$.`
+          ]
+        : [
+            `Шаг 1: Посмотри на знак старшего коэффициента $a = ${a}$ при $x^2$: он задаёт направление ветвей параболы.`,
+            `Шаг 2: Чтобы найти пересечение с осью $Oy$, подставь $x = 0$.`,
+            `Шаг 3: При $x = 0$ остаётся свободный член $y = ${c}$.`
+          ],
+      explanation: isEn
+        ? `Since $a = ${a}$, the parabola ${up ? 'opens up' : 'opens down'}, and at $x = 0$ we get $(0; ${c})$.`
+        : `Так как $a = ${a}$, ветви направлены ${up ? 'вверх' : 'вниз'}, а при $x = 0$ получаем $y = ${c}$ — точка $(0; ${c})$.`
     };
   },
-  'm5_s2': () => {
+  'm5_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const k = randInt(2, 6);
       const xVal = randInt(2, 5);
       const yPoint = k * xVal - k;
       const correct = `$${k}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${yPoint}$`,
-        `$-${k}$`,
-        `$${xVal}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${yPoint}$`,
+          `$-${k}$`,
+          `$${xVal}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm5_s2',
-        prompt: `График функции $y = kx - ${k}$ проходит через точку $A(${xVal}; ${yPoint})$. Найдите коэффициент $k$.`,
+        prompt: isEn
+          ? `The graph of $y = kx - ${k}$ passes through $A(${xVal}; ${yPoint})$. Find $k$.`
+          : `График функции $y = kx - ${k}$ проходит через точку $A(${xVal}; ${yPoint})$. Найдите коэффициент $k$.`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Первая координата точки — это $x = ${xVal}$, вторая — $y = ${yPoint}$.`,
-          `Шаг 2: Подставь эти числа в уравнение прямой: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
-          `Шаг 3: Реши полученное линейное уравнение относительно $k$.`
-        ],
-        explanation: `Подставляем $x = ${xVal}, y = ${yPoint}$: $${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
+        hints: isEn
+          ? [
+              `Step 1: The coordinates are $x = ${xVal}$ and $y = ${yPoint}$.`,
+              `Step 2: Substitute into the equation: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
+              `Step 3: Solve the linear equation for $k$.`
+            ]
+          : [
+              `Шаг 1: Первая координата точки — это $x = ${xVal}$, вторая — $y = ${yPoint}$.`,
+              `Шаг 2: Подставь эти числа в уравнение прямой: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
+              `Шаг 3: Реши полученное линейное уравнение относительно $k$.`
+            ],
+        explanation: isEn
+          ? `Substituting $x = ${xVal}, y = ${yPoint}$: $${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
+          : `Подставляем $x = ${xVal}, y = ${yPoint}$: $${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
       };
     }
     const x0 = randInt(-3, 3);
@@ -1246,25 +1885,40 @@ const TASK_GENERATORS = {
     const c = a * x0 * x0 + y0;
     const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
     const correct = `$x = ${x0}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$x = ${y0}$`,
-      `$x = ${-x0}$`,
-      `$y = ${y0}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$x = ${y0}$`,
+        `$x = ${-x0}$`,
+        `$y = ${y0}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm5_s2',
-      prompt: `Найдите ось симметрии параболы: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`,
+      prompt: isEn
+        ? `Find the axis of symmetry of the parabola: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`
+        : `Найдите ось симметрии параболы: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Ось симметрии параболы проходит вертикально через её вершину: её уравнение имеет вид $x = x_0$.`,
-        `Шаг 2: Вычисли $x_0 = -\\frac{b}{2a}$ для $a = ${a}$ и $b = ${b}$.`,
-        `Шаг 3: Запиши уравнение прямой $x = ${x0}$.`
-      ],
-      explanation: `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. Ось симметрии параболы — прямая $x = ${x0}$.`
+      hints: isEn
+        ? [
+            `Step 1: The axis of symmetry passes vertically through the vertex: $x = x_0$.`,
+            `Step 2: Compute $x_0 = -\\frac{b}{2a}$ for $a = ${a}$ and $b = ${b}$.`,
+            `Step 3: Write the line equation $x = ${x0}$.`
+          ]
+        : [
+            `Шаг 1: Ось симметрии параболы проходит вертикально через её вершину: её уравнение имеет вид $x = x_0$.`,
+            `Шаг 2: Вычисли $x_0 = -\\frac{b}{2a}$ для $a = ${a}$ и $b = ${b}$.`,
+            `Шаг 3: Запиши уравнение прямой $x = ${x0}$.`
+          ],
+      explanation: isEn
+        ? `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. The axis of symmetry is $x = ${x0}$.`
+        : `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. Ось симметрии параболы — прямая $x = ${x0}$.`
     };
   },
-  'm5_s3': () => {
+  'm5_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const k = pick([4, 6, 8, 12]);
@@ -1272,93 +1926,152 @@ const TASK_GENERATORS = {
       const ansText = formatFractionLatex(k, xVal);
       const negAnsText = ansText.startsWith('-') ? ansText.slice(1) : `-${ansText}`;
       const correct = `$${ansText}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${negAnsText}$`,
-        `$${k * xVal}$`,
-        `$${xVal}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${negAnsText}$`,
+          `$${k * xVal}$`,
+          `$${xVal}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm5_s3',
-        prompt: `Гипербола задана формулой $y = \\frac{${k}}{x}$. Найдите значение функции $y$ при $x = ${xVal}$.`,
+        prompt: isEn
+          ? `A hyperbola is given by $y = \\frac{${k}}{x}$. Find $y$ when $x = ${xVal}$.`
+          : `Гипербола задана формулой $y = \\frac{${k}}{x}$. Найдите значение функции $y$ при $x = ${xVal}$.`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Подставь значение $x = ${xVal}$ в формулу гиперболы $y = \\frac{${k}}{x}$.`,
-          `Шаг 2: Убедись, что $x \\neq 0$ — здесь $${xVal} \\neq 0$, точка лежит на графике.`,
-          `Шаг 3: Вычисли значение дроби и при необходимости сократи её.`
-        ],
-        explanation: `Подставляем $x = ${xVal}$: $y = \\frac{${k}}{${xVal}} = ${ansText}$.`
+        hints: isEn
+          ? [
+              `Step 1: Substitute $x = ${xVal}$ into $y = \\frac{${k}}{x}$.`,
+              `Step 2: Check that $x \\neq 0$; here $${xVal} \\neq 0$.`,
+              `Step 3: Simplify the fraction.`
+            ]
+          : [
+              `Шаг 1: Подставь значение $x = ${xVal}$ в формулу гиперболы $y = \\frac{${k}}{x}$.`,
+              `Шаг 2: Убедись, что $x \\neq 0$ — здесь $${xVal} \\neq 0$, точка лежит на графике.`,
+              `Шаг 3: Вычисли значение дроби и при необходимости сократи её.`
+            ],
+        explanation: isEn
+          ? `Substitute $x = ${xVal}$: $y = \\frac{${k}}{${xVal}} = ${ansText}$.`
+          : `Подставляем $x = ${xVal}$: $y = \\frac{${k}}{${xVal}} = ${ansText}$.`
       };
     }
     const k = randInt(2, 7);
-    const correct = `I и III четвертях`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `II и IV четвертях`,
-      `I и II четвертях`,
-      `III и IV четвертях`
-    ]);
+    const correct = isEn ? 'Quadrants I and III' : 'I и III четвертях';
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        isEn ? 'Quadrants II and IV' : 'II и IV четвертях',
+        isEn ? 'Quadrants I and II' : 'I и II четвертях',
+        isEn ? 'Quadrants III and IV' : 'III и IV четвертях'
+      ],
+      lang
+    );
     return {
       patternId: 'm5_s3',
-      prompt: `В каких координатных четвертях расположены ветви гиперболы $y = \\frac{${k}}{x}$?`,
+      prompt: isEn
+        ? `In which quadrants do the branches of $y = \\frac{${k}}{x}$ lie?`
+        : `В каких координатных четвертях расположены ветви гиперболы $y = \\frac{${k}}{x}$?`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Обрати внимание на знак коэффициента $k = ${k}$ в числителе.`,
-        `Шаг 2: Коэффициент положительный ($k > 0$), значит при $x > 0$ будет $y > 0$, а при $x < 0$ будет $y < 0$.`,
-        `Шаг 3: Вспомни номера четвертей, где знаки $x$ и $y$ совпадают.`
-      ],
-      explanation: `При $k = ${k} > 0$ ветви гиперболы лежат в I ($x>0, y>0$) и III ($x<0, y<0$) четвертях.`
+      hints: isEn
+        ? [
+            `Step 1: Check the sign of $k = ${k}$ in the numerator.`,
+            `Step 2: Since $k > 0$, $x$ and $y$ have the same sign.`,
+            `Step 3: Recall which quadrants have matching signs for $x$ and $y$.`
+          ]
+        : [
+            `Шаг 1: Обрати внимание на знак коэффициента $k = ${k}$ в числителе.`,
+            `Шаг 2: Коэффициент положительный ($k > 0$), значит при $x > 0$ будет $y > 0$, а при $x < 0$ будет $y < 0$.`,
+            `Шаг 3: Вспомни номера четвертей, где знаки $x$ и $y$ совпадают.`
+          ],
+      explanation: isEn
+        ? `Since $k = ${k} > 0$, the branches lie in Quadrants I ($x>0, y>0$) and III ($x<0, y<0$).`
+        : `При $k = ${k} > 0$ ветви гиперболы лежат в I ($x>0, y>0$) и III ($x<0, y<0$) четвертях.`
     };
   },
-  'm6_s1': () => {
+  'm6_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const a1 = randInt(2, 10);
     const d = randInt(2, 6);
     const n = randInt(5, 8);
     const ans = a1 + d * (n - 1);
     const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${a1 + d * n}$`,
-      `$${a1 * n + d}$`,
-      `$${ans - d}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${a1 + d * n}$`,
+        `$${a1 * n + d}$`,
+        `$${ans - d}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm6_s1',
-      prompt: `В арифметической прогрессии $a_1 = ${a1}$, разность $d = ${d}$. Найдите $a_{${n}}$.`,
+      prompt: isEn
+        ? `In an arithmetic progression, $a_1 = ${a1}$ and common difference $d = ${d}$. Find $a_{${n}}$.`
+        : `В арифметической прогрессии $a_1 = ${a1}$, разность $d = ${d}$. Найдите $a_{${n}}$.`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Формула $n$-го члена арифметической прогрессии: $a_n = a_1 + d(n - 1)$.`,
-        `Шаг 2: Подставь числа: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
-        `Шаг 3: Сначала выполни умножение $${d} \\cdot ${n - 1}$, затем прибавь $${a1}$.`
-      ],
-      explanation: `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${a1} + ${d * (n - 1)} = ${ans}$.`
+      hints: isEn
+        ? [
+            `Step 1: Use $a_n = a_1 + d(n - 1)$.`,
+            `Step 2: Substitute: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
+            `Step 3: Multiply $${d} \\cdot ${n - 1}$ first, then add $${a1}$.`
+          ]
+        : [
+            `Шаг 1: Формула $n$-го члена арифметической прогрессии: $a_n = a_1 + d(n - 1)$.`,
+            `Шаг 2: Подставь числа: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
+            `Шаг 3: Сначала выполни умножение $${d} \\cdot ${n - 1}$, затем прибавь $${a1}$.`
+          ],
+      explanation: isEn
+        ? `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${a1} + ${d * (n - 1)} = ${ans}$.`
+        : `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${a1} + ${d * (n - 1)} = ${ans}$.`
     };
   },
-  'm6_s2': () => {
+  'm6_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const b1 = pick([1, 2, 3]);
     const q = pick([2, 3]);
     const n = randInt(3, 5);
     const ans = b1 * Math.pow(q, n - 1);
     const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${b1 * Math.pow(q, n)}$`,
-      `$${b1 + q * (n - 1)}$`,
-      `$${ans * q}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${b1 * Math.pow(q, n)}$`,
+        `$${b1 + q * (n - 1)}$`,
+        `$${ans * q}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm6_s2',
-      prompt: `В геометрической прогрессии $b_1 = ${b1}$, знаменатель $q = ${q}$. Найдите $b_{${n}}$.`,
+      prompt: isEn
+        ? `In a geometric progression, $b_1 = ${b1}$ and common ratio $q = ${q}$. Find $b_{${n}}$.`
+        : `В геометрической прогрессии $b_1 = ${b1}$, знаменатель $q = ${q}$. Найдите $b_{${n}}$.`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Формула $n$-го члена геометрической прогрессии: $b_n = b_1 \\cdot q^{n - 1}$.`,
-        `Шаг 2: Найди степень знаменателя: $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
-        `Шаг 3: Умножь на $b_1 = ${b1}$.`
-      ],
-      explanation: `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${b1} \\cdot ${Math.pow(q, n - 1)} = ${ans}$.`
+      hints: isEn
+        ? [
+            `Step 1: Use $b_n = b_1 \\cdot q^{n - 1}$.`,
+            `Step 2: Compute $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
+            `Step 3: Multiply by $b_1 = ${b1}$.`
+          ]
+        : [
+            `Шаг 1: Формула $n$-го члена геометрической прогрессии: $b_n = b_1 \\cdot q^{n - 1}$.`,
+            `Шаг 2: Найди степень знаменателя: $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
+            `Шаг 3: Умножь на $b_1 = ${b1}$.`
+          ],
+      explanation: isEn
+        ? `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${b1} \\cdot ${Math.pow(q, n - 1)} = ${ans}$.`
+        : `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${b1} \\cdot ${Math.pow(q, n - 1)} = ${ans}$.`
     };
   },
-  'm6_s3': () => {
+  'm6_s3': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const a1 = randInt(2, 6);
@@ -1367,22 +2080,36 @@ const TASK_GENERATORS = {
       const an = a1 + d * (n - 1);
       const sum = ((a1 + an) * n) / 2;
       const correct = `$${sum}$`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `$${an * n}$`,
-        `$${a1 + an}$`,
-        `$${sum - a1}$`
-      ]);
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          `$${an * n}$`,
+          `$${a1 + an}$`,
+          `$${sum - a1}$`
+        ],
+        lang
+      );
       return {
         patternId: 'm6_s3',
-        prompt: `Найдите сумму первых $${n}$ членов арифметической прогрессии, если $a_1 = ${a1}$ и $d = ${d}$.`,
+        prompt: isEn
+          ? `Find the sum of the first $${n}$ terms of an arithmetic progression with $a_1 = ${a1}$ and $d = ${d}$.`
+          : `Найдите сумму первых $${n}$ членов арифметической прогрессии, если $a_1 = ${a1}$ и $d = ${d}$.`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Сначала найди пятый член прогрессии: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
-          `Шаг 2: Используй формулу суммы $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
-          `Шаг 3: Подставь числа: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
-        ],
-        explanation: `$a_5 = ${an}$. Тогда $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${(a1 + an) / 2} \\cdot 5 = ${sum}$.`
+        hints: isEn
+          ? [
+              `Step 1: Find the 5th term: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
+              `Step 2: Use $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
+              `Step 3: Substitute: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
+            ]
+          : [
+              `Шаг 1: Сначала найди пятый член прогрессии: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
+              `Шаг 2: Используй формулу суммы $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
+              `Шаг 3: Подставь числа: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
+            ],
+        explanation: isEn
+          ? `$a_5 = ${an}$. Then $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${(a1 + an) / 2} \\cdot 5 = ${sum}$.`
+          : `$a_5 = ${an}$. Тогда $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${(a1 + an) / 2} \\cdot 5 = ${sum}$.`
       };
     }
     const b1 = pick([1, 2, 3]);
@@ -1390,95 +2117,157 @@ const TASK_GENERATORS = {
     const n = 4;
     const sumGeom = (b1 * (Math.pow(q, n) - 1)) / (q - 1);
     const correct = `$${sumGeom}$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$${b1 * Math.pow(q, n - 1)}$`,
-      `$${b1 * n + q}$`,
-      `$${sumGeom - b1}$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$${b1 * Math.pow(q, n - 1)}$`,
+        `$${b1 * n + q}$`,
+        `$${sumGeom - b1}$`
+      ],
+      lang
+    );
     return {
       patternId: 'm6_s3',
-      prompt: `Найдите сумму первых $${n}$ членов геометрической прогрессии, если $b_1 = ${b1}$ и $q = ${q}$.`,
+      prompt: isEn
+        ? `Find the sum of the first $${n}$ terms of a geometric progression with $b_1 = ${b1}$ and $q = ${q}$.`
+        : `Найдите сумму первых $${n}$ членов геометрической прогрессии, если $b_1 = ${b1}$ и $q = ${q}$.`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Выпиши первые $${n}$ членов прогрессии: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$ (или используй формулу $S_n = \\frac{b_1(q^n - 1)}{q - 1}$).`,
-        `Шаг 2: Сложи полученные члены прогрессии.`,
-        `Шаг 3: Проверь расчёт.`
-      ],
-      explanation: `Первые 4 члена: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Их сумма равна $${sumGeom}$.`
+      hints: isEn
+        ? [
+            `Step 1: Write the first $${n}$ terms: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$.`,
+            `Step 2: Add those terms together.`,
+            `Step 3: Check your addition.`
+          ]
+        : [
+            `Шаг 1: Выпиши первые $${n}$ членов прогрессии: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$ (или используй формулу $S_n = \\frac{b_1(q^n - 1)}{q - 1}$).`,
+            `Шаг 2: Сложи полученные члены прогрессии.`,
+            `Шаг 3: Проверь расчёт.`
+          ],
+      explanation: isEn
+        ? `First 4 terms: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Their sum is $${sumGeom}$.`
+        : `Первые 4 члена: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Их сумма равна $${sumGeom}$.`
     };
   },
-  'm7_s1': () => {
+  'm7_s1': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const x = randInt(1, 5);
     const y = randInt(1, 5);
     const sum = x + y;
     const diff = x - y;
     const correct = `$(${x}; ${y})$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$(${y}; ${x})$`,
-      `$(${x}; -${y})$`,
-      `$(${-x}; ${y})$`
-    ]);
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$(${y}; ${x})$`,
+        `$(${x}; -${y})$`,
+        `$(${-x}; ${y})$`
+      ],
+      lang
+    );
     return {
       patternId: 'm7_s1',
-      prompt: `Решите систему уравнений методом сложения: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`,
+      prompt: isEn
+        ? `Solve the system of equations by elimination: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`
+        : `Решите систему уравнений методом сложения: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Сложи левые и правые части уравнений: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
-        `Шаг 2: Переменная $y$ взаимно уничтожается, остаётся $2x = ${sum + diff}$, откуда $x = ${x}$.`,
-        `Шаг 3: Подставь $x = ${x}$ в первое уравнение и найди $y$.`
-      ],
-      explanation: `Складывая уравнения, получаем $2x = ${sum + diff} \\Rightarrow x = ${x}$. Тогда $y = ${sum} - ${x} = ${y}$. Ответ: $(${x}; ${y})$.`
+      hints: isEn
+        ? [
+            `Step 1: Add the two equations: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
+            `Step 2: $y$ cancels out, leaving $2x = ${sum + diff}$, so $x = ${x}$.`,
+            `Step 3: Substitute $x = ${x}$ into the first equation to find $y$.`
+          ]
+        : [
+            `Шаг 1: Сложи левые и правые части уравнений: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
+            `Шаг 2: Переменная $y$ взаимно уничтожается, остаётся $2x = ${sum + diff}$, откуда $x = ${x}$.`,
+            `Шаг 3: Подставь $x = ${x}$ в первое уравнение и найди $y$.`
+          ],
+      explanation: isEn
+        ? `Adding the equations gives $2x = ${sum + diff} \\Rightarrow x = ${x}$. Then $y = ${sum} - ${x} = ${y}$. Answer: $(${x}; ${y})$.`
+        : `Складывая уравнения, получаем $2x = ${sum + diff} \\Rightarrow x = ${x}$. Тогда $y = ${sum} - ${x} = ${y}$. Ответ: $(${x}; ${y})$.`
     };
   },
-  'm7_s2': () => {
+  'm7_s2': (lang = 'ru') => {
+    const isEn = lang === 'en';
     const mode = randInt(0, 1);
     if (mode === 0) {
       const p1 = randInt(25, 45);
       const p2 = randInt(15, 30);
       const total1 = 2 * p1 + p2;
       const total2 = p1 + 2 * p2;
-      const correct = `Тетрадь ${p1} руб., ручка ${p2} руб.`;
-      const { options, correctIndex } = buildOptions(correct, [
-        `Тетрадь ${p2} руб., ручка ${p1} руб.`,
-        `Тетрадь ${p1 + 5} руб., ручка ${p2 - 5} руб.`,
-        `Тетрадь ${p1 - 5} руб., ручка ${p2 + 5} руб.`
-      ]);
+      const correct = isEn
+        ? `Notebook $${p1}, pen $${p2}`
+        : `Тетрадь ${p1} руб., ручка ${p2} руб.`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn ? `Notebook $${p2}, pen $${p1}` : `Тетрадь ${p2} руб., ручка ${p1} руб.`,
+          isEn ? `Notebook $${p1 + 5}, pen $${p2 - 5}` : `Тетрадь ${p1 + 5} руб., ручка ${p2 - 5} руб.`,
+          isEn ? `Notebook $${p1 - 5}, pen $${p2 + 5}` : `Тетрадь ${p1 - 5} руб., ручка ${p2 + 5} руб.`
+        ],
+        lang
+      );
       return {
         patternId: 'm7_s2',
-        prompt: `Текстовая задача: За 2 тетради и 1 ручку заплатили $${total1}$ руб., а за 1 тетрадь и 2 ручки — $${total2}$ руб. Сколько стоят тетрадь и ручка по отдельности?`,
+        prompt: isEn
+          ? `Word problem: 2 notebooks and 1 pen cost $${total1}$, and 1 notebook and 2 pens cost $${total2}$. Find the price of one notebook and one pen.`
+          : `Текстовая задача: За 2 тетради и 1 ручку заплатили $${total1}$ руб., а за 1 тетрадь и 2 ручки — $${total2}$ руб. Сколько стоят тетрадь и ручка по отдельности?`,
         options,
         correctIndex,
-        hints: [
-          `Шаг 1: Обозначь цену тетради за $x$, а цену ручки за $y$.`,
-          `Шаг 2: Составь систему: $2x + y = ${total1}$ и $x + 2y = ${total2}$.`,
-          `Шаг 3: Сложи оба уравнения, чтобы получить $3x + 3y = ${total1 + total2}$, раздели на 3 ($x + y = ${(total1 + total2) / 3}$) и вычти из первого уравнения.`
-        ],
-        explanation: `Из системы $2x + y = ${total1}$ и $x + 2y = ${total2}$ получаем: тетрадь $x = ${p1}$ руб., ручка $y = ${p2}$ руб.`
+        hints: isEn
+          ? [
+              `Step 1: Let $x$ be the price of a notebook and $y$ be the price of a pen.`,
+              `Step 2: Write the system: $2x + y = ${total1}$ and $x + 2y = ${total2}$.`,
+              `Step 3: Add both equations to get $3x + 3y = ${total1 + total2}$, divide by 3, and solve.`
+            ]
+          : [
+              `Шаг 1: Обозначь цену тетради за $x$, а цену ручки за $y$.`,
+              `Шаг 2: Составь систему: $2x + y = ${total1}$ и $x + 2y = ${total2}$.`,
+              `Шаг 3: Сложи оба уравнения, чтобы получить $3x + 3y = ${total1 + total2}$, раздели на 3 ($x + y = ${(total1 + total2) / 3}$) и вычти из первого уравнения.`
+            ],
+        explanation: isEn
+          ? `From $2x + y = ${total1}$ and $x + 2y = ${total2}$, we get: notebook $${p1}$ and pen $${p2}$.`
+          : `Из системы $2x + y = ${total1}$ и $x + 2y = ${total2}$ получаем: тетрадь $x = ${p1}$ руб., ручка $y = ${p2}$ руб.`
       };
     }
     const x = randInt(2, 5);
     const y = randInt(1, 4);
     const sumSq = x * x + y * y;
     const sumLin = x + y;
-    const correct = `$(${x}; ${y})$ и $(${y}; ${x})$`;
-    const { options, correctIndex } = buildOptions(correct, [
-      `$(${x}; ${y})$`,
-      `$(${-x}; ${-y})$`,
-      `$(${sumLin}; ${sumSq})$`
-    ]);
+    const correct = isEn
+      ? `$(${x}; ${y})$ and $(${y}; ${x})$`
+      : `$(${x}; ${y})$ и $(${y}; ${x})$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [
+        `$(${x}; ${y})$`,
+        `$(${-x}; ${-y})$`,
+        `$(${sumLin}; ${sumSq})$`
+      ],
+      lang
+    );
     return {
       patternId: 'm7_s2',
-      prompt: `Решите систему уравнений: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`,
+      prompt: isEn
+        ? `Solve the system of equations: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`
+        : `Решите систему уравнений: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`,
       options,
       correctIndex,
-      hints: [
-        `Шаг 1: Вырази $y = ${sumLin} - x$ из первого уравнения и подставь во второе.`,
-        `Шаг 2: Раскрой скобки и приведи подобные: получится квадратное уравнение с корнями $${x}$ и $${y}$.`,
-        `Шаг 3: Для каждого $x$ найди соответствующее $y$ (их будет две пары).`
-      ],
-      explanation: `Подставляя $y = ${sumLin} - x$, получаем пары решений: $(${x}; ${y})$ и $(${y}; ${x})$.`
+      hints: isEn
+        ? [
+            `Step 1: Express $y = ${sumLin} - x$ from the first equation and substitute into the second.`,
+            `Step 2: Expand and simplify to get a quadratic equation with roots $${x}$ and $${y}$.`,
+            `Step 3: Find both solution pairs $(x; y)$.`
+          ]
+        : [
+            `Шаг 1: Вырази $y = ${sumLin} - x$ из первого уравнения и подставь во второе.`,
+            `Шаг 2: Раскрой скобки и приведи подобные: получится квадратное уравнение с корнями $${x}$ и $${y}$.`,
+            `Шаг 3: Для каждого $x$ найди соответствующее $y$ (их будет две пары).`
+          ],
+      explanation: isEn
+        ? `Substituting $y = ${sumLin} - x$ gives the solution pairs: $(${x}; ${y})$ and $(${y}; ${x})$.`
+        : `Подставляя $y = ${sumLin} - x$, получаем пары решений: $(${x}; ${y})$ и $(${y}; ${x})$.`
     };
   }
 };
@@ -1500,7 +2289,8 @@ const CURRICULUM = [
         titleEn: 'Simplifying Rational Fractions',
         generatorKey: 'm1_s1',
         count: 15,
-        theory: 'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.'
+        theory: 'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.',
+        theoryEn: 'To simplify a rational expression, factor the numerator and denominator first (factor out common terms or use special products like $a^2 - b^2 = (a - b)(a + b)$), then cancel common factors.'
       },
       {
         id: 'm1_s2',
@@ -1508,7 +2298,8 @@ const CURRICULUM = [
         titleEn: 'Integer Exponent Rules',
         generatorKey: 'm1_s2',
         count: 15,
-        theory: 'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.'
+        theory: 'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.',
+        theoryEn: 'For matching base $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$, and $(a^m)^n = a^{mn}$. Simplify products/powers first, then divide.'
       },
       {
         id: 'm1_s3',
@@ -1516,7 +2307,8 @@ const CURRICULUM = [
         titleEn: 'Negative Exponents',
         generatorKey: 'm1_s3',
         count: 15,
-        theory: 'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.'
+        theory: 'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.',
+        theoryEn: 'A negative exponent means taking the reciprocal: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). It flips the base into the denominator and does not make the number negative.'
       },
       {
         id: 'm1_s4',
@@ -1524,7 +2316,8 @@ const CURRICULUM = [
         titleEn: 'Adding & Subtracting Fractions',
         generatorKey: 'm1_s4',
         count: 15,
-        theory: 'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.'
+        theory: 'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.',
+        theoryEn: 'If denominators match, add or subtract numerators and keep the denominator. If denominators differ, find a common denominator first and simplify at the end.'
       },
       {
         id: 'm1_s5',
@@ -1532,7 +2325,8 @@ const CURRICULUM = [
         titleEn: 'Basic Absolute Value Equations',
         generatorKey: 'm1_s5',
         count: 15,
-        theory: 'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.'
+        theory: 'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.',
+        theoryEn: 'Absolute value $|x|$ is the distance from $0$ to $x$. For $a > 0$, $|x| = a$ has two solutions: $x = a$ and $x = -a$; for $a < 0$, there are no real solutions.'
       }
     ]
   },
@@ -1552,7 +2346,8 @@ const CURRICULUM = [
         titleEn: 'Evaluating Roots & $\\sqrt{a^2}$',
         generatorKey: 'm2_s1',
         count: 15,
-        theory: 'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
+        theory: 'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.',
+        theoryEn: 'The principal square root is always non-negative: $\\sqrt{a^2} = |a|$. You can evaluate each root or combine under a single radical: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
       },
       {
         id: 'm2_s2',
@@ -1560,7 +2355,8 @@ const CURRICULUM = [
         titleEn: 'Simplifying Square Roots',
         generatorKey: 'm2_s2',
         count: 15,
-        theory: 'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.'
+        theory: 'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.',
+        theoryEn: 'Factor out a square number from under the radical: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ for $k \\ge 0, m \\ge 0$.'
       },
       {
         id: 'm2_s3',
@@ -1568,7 +2364,8 @@ const CURRICULUM = [
         titleEn: 'Combining Like Radicals',
         generatorKey: 'm2_s3',
         count: 15,
-        theory: 'Складывать и вычитать можно только подобные радикалы — с одинаковым подкоренным выражением: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$. Само число под корнем при этом не меняется.'
+        theory: 'Складывать и вычитать можно только подобные радикалы — с одинаковым подкоренным выражением: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$. Само число под корнем при этом не меняется.',
+        theoryEn: 'Only like radicals (with the same radicand) can be combined: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$.'
       }
     ]
   },
@@ -1588,7 +2385,8 @@ const CURRICULUM = [
         titleEn: 'Incomplete Quadratic Equations',
         generatorKey: 'm3_s1',
         count: 15,
-        theory: 'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.'
+        theory: 'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.',
+        theoryEn: 'For $x^2 - c = 0$ ($c > 0$), $x = \\pm\\sqrt{c}$; for $x^2 + c = 0$ ($c > 0$), there are no real roots. For $x^2 - ax = 0$, factor out $x$: $x(x - a) = 0$.'
       },
       {
         id: 'm3_s2',
@@ -1596,7 +2394,8 @@ const CURRICULUM = [
         titleEn: 'Equations with Special Products',
         generatorKey: 'm3_s2',
         count: 15,
-        theory: 'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.'
+        theory: 'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.',
+        theoryEn: 'Expand special products first: $(a - b)(a + b) = a^2 - b^2$ and $(a - b)^2 = a^2 - 2ab + b^2$, then combine like terms and solve.'
       },
       {
         id: 'm3_s3',
@@ -1604,7 +2403,8 @@ const CURRICULUM = [
         titleEn: 'Discriminant & Vieta’s Theorem',
         generatorKey: 'm3_s3',
         count: 15,
-        theory: 'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.'
+        theory: 'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.',
+        theoryEn: 'For $ax^2 + bx + c = 0$, $D = b^2 - 4ac$ and $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. For $x^2 + px + q = 0$, Vieta’s formulas give $x_1 + x_2 = -p$ and $x_1 x_2 = q$.'
       },
       {
         id: 'm3_s4',
@@ -1612,7 +2412,8 @@ const CURRICULUM = [
         titleEn: 'Equation Word Problems',
         generatorKey: 'm3_s4',
         count: 15,
-        theory: 'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.'
+        theory: 'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.',
+        theoryEn: 'Define a variable $x$, write an equation from the problem statement (such as consecutive numbers or $d = r \\cdot t$), solve it, and keep valid solutions.'
       },
       {
         id: 'm3_s5',
@@ -1620,7 +2421,8 @@ const CURRICULUM = [
         titleEn: 'Rational Equations & Domain',
         generatorKey: 'm3_s5',
         count: 15,
-        theory: 'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.'
+        theory: 'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.',
+        theoryEn: 'A fraction equals zero when its numerator is zero and its denominator is not zero. Always check excluded values from the denominator.'
       }
     ]
   },
@@ -1640,7 +2442,8 @@ const CURRICULUM = [
         titleEn: 'Linear Inequalities',
         generatorKey: 'm4_s1',
         count: 15,
-        theory: 'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).'
+        theory: 'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).',
+        theoryEn: 'Solve linear inequalities like equations, but flip the inequality sign whenever you multiply or divide both sides by a negative number.'
       },
       {
         id: 'm4_s2',
@@ -1648,7 +2451,8 @@ const CURRICULUM = [
         titleEn: 'Quadratic Inequalities',
         generatorKey: 'm4_s2',
         count: 15,
-        theory: 'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.'
+        theory: 'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.',
+        theoryEn: 'Find the roots of the quadratic expression, mark them on a number line, and determine the sign on each interval.'
       },
       {
         id: 'm4_s3',
@@ -1656,7 +2460,8 @@ const CURRICULUM = [
         titleEn: 'Systems of Inequalities',
         generatorKey: 'm4_s3',
         count: 15,
-        theory: 'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).'
+        theory: 'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).',
+        theoryEn: 'The solution to a system of inequalities is the intersection of all individual solution sets.'
       }
     ]
   },
@@ -1676,7 +2481,8 @@ const CURRICULUM = [
         titleEn: 'Parabola: Direction & $y$-Intercept',
         generatorKey: 'm5_s1',
         count: 15,
-        theory: 'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.'
+        theory: 'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.',
+        theoryEn: 'For $y = ax^2 + bx + c$, the sign of $a$ sets whether the parabola opens up ($a > 0$) or down ($a < 0$), and $(0; c)$ is the $y$-intercept.'
       },
       {
         id: 'm5_s2',
@@ -1684,7 +2490,8 @@ const CURRICULUM = [
         titleEn: 'Slope Coefficient & Axis of Symmetry',
         generatorKey: 'm5_s2',
         count: 15,
-        theory: 'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.'
+        theory: 'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.',
+        theoryEn: 'Substitute a point’s coordinates $(x; y)$ into the function to find an unknown parameter; the axis of symmetry of a parabola is $x = -\\frac{b}{2a}$.'
       },
       {
         id: 'm5_s3',
@@ -1692,7 +2499,8 @@ const CURRICULUM = [
         titleEn: 'Hyperbola $y = k/x$ & Quadrants',
         generatorKey: 'm5_s3',
         count: 15,
-        theory: 'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.'
+        theory: 'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.',
+        theoryEn: 'For $y = \\frac{k}{x}$ ($x \\neq 0$), branches lie in Quadrants I & III when $k > 0$, and Quadrants II & IV when $k < 0$.'
       }
     ]
   },
@@ -1712,7 +2520,8 @@ const CURRICULUM = [
         titleEn: 'Arithmetic Progression ($a_n$)',
         generatorKey: 'm6_s1',
         count: 15,
-        theory: 'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.'
+        theory: 'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.',
+        theoryEn: 'In an arithmetic progression, each term adds a constant difference $d$: $a_n = a_1 + d(n - 1)$.'
       },
       {
         id: 'm6_s2',
@@ -1720,7 +2529,8 @@ const CURRICULUM = [
         titleEn: 'Geometric Progression ($b_n$)',
         generatorKey: 'm6_s2',
         count: 15,
-        theory: 'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.'
+        theory: 'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.',
+        theoryEn: 'In a geometric progression, each term multiplies by a constant ratio $q$: $b_n = b_1 \\cdot q^{n - 1}$.'
       },
       {
         id: 'm6_s3',
@@ -1728,7 +2538,8 @@ const CURRICULUM = [
         titleEn: 'Sum of Progressions ($S_n$)',
         generatorKey: 'm6_s3',
         count: 15,
-        theory: 'Сумма первых $n$ членов арифметической прогрессии равна $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Для геометрической прогрессии при $q \\neq 1$ применяется формула $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.'
+        theory: 'Сумма первых $n$ членов арифметической прогрессии равна $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Для геометрической прогрессии при $q \\neq 1$ применяется формула $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.',
+        theoryEn: 'Arithmetic sum: $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Geometric sum ($q \\neq 1$): $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.'
       }
     ]
   },
@@ -1748,7 +2559,8 @@ const CURRICULUM = [
         titleEn: 'Systems of Linear Equations',
         generatorKey: 'm7_s1',
         count: 15,
-        theory: 'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.'
+        theory: 'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.',
+        theoryEn: 'Elimination adds or subtracts equations to cancel one variable, then substitutes back to find $(x; y)$.'
       },
       {
         id: 'm7_s2',
@@ -1756,7 +2568,8 @@ const CURRICULUM = [
         titleEn: 'Nonlinear Systems & Word Problems',
         generatorKey: 'm7_s2',
         count: 15,
-        theory: 'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.'
+        theory: 'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.',
+        theoryEn: 'Express one variable from a linear equation and substitute into the second equation (or build a system from a word problem) to find all pairs.'
       }
     ]
   }
@@ -1778,20 +2591,30 @@ function getSublevelTitle(sub, lang) {
   return lang === 'en' && sub.titleEn ? sub.titleEn : sub.title;
 }
 
-function generateTaskByKey(key) {
-  const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
-  return gen();
+function getSublevelTheory(sub, lang) {
+  return lang === 'en' && sub.theoryEn ? sub.theoryEn : sub.theory;
 }
 
-function generateGraduatedTask(key, index, totalCount) {
+function generateTaskByKey(key, lang = 'ru') {
+  const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
+  return gen(lang);
+}
+
+function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
+  const isEn = lang === 'en';
   const isFinalComplex = totalCount >= 2 && index >= totalCount - 2;
   const isSecondComplex = index === totalCount - 1;
   const stageRatio = totalCount > 1 ? index / (totalCount - 1) : 0;
 
   if (!isFinalComplex) {
-    const baseTask = generateTaskByKey(key);
-    const tierLabel =
-      stageRatio < 0.35
+    const baseTask = generateTaskByKey(key, lang);
+    const tierLabel = isEn
+      ? stageRatio < 0.35
+        ? 'Foundations'
+        : stageRatio < 0.72
+          ? 'Intermediate'
+          : 'Challenge'
+      : stageRatio < 0.35
         ? 'Базовый уровень'
         : stageRatio < 0.72
           ? 'Средний уровень'
@@ -1821,19 +2644,27 @@ function generateGraduatedTask(key, index, totalCount) {
       ? allKeys[(currentIdx - 1 + (isSecondComplex ? -1 : 0) + allKeys.length) % allKeys.length]
       : allKeys[(currentIdx + 1) % allKeys.length];
 
-  const primaryTask = generateTaskByKey(key);
-  const secondaryTask = generateTaskByKey(prevKey);
+  const primaryTask = generateTaskByKey(key, lang);
+  const secondaryTask = generateTaskByKey(prevKey, lang);
 
-  const combinedPrompt = isSecondComplex
-    ? `Большая составная задача (текущая тема + предыдущие микротемы): Реши задание по текущей теме — ${primaryTask.prompt}\n\nСвязка с предыдущей микротемой: ${secondaryTask.explanation}`
-    : `Большая задача (опора на текущую микротему и пройденный материал): Выполни пример по текущей теме — ${primaryTask.prompt}\n\nПроверка по предыдущей микротеме: ${secondaryTask.explanation}`;
+  const combinedPrompt = isEn
+    ? isSecondComplex
+      ? `Capstone problem (current topic + prior topics): Solve this problem on the current topic — ${primaryTask.prompt}\n\nConnection to a previous topic: ${secondaryTask.explanation}`
+      : `Capstone problem (current topic + prior review): Solve this problem on the current topic — ${primaryTask.prompt}\n\nCheck with a previous topic: ${secondaryTask.explanation}`
+    : isSecondComplex
+      ? `Большая составная задача (текущая тема + предыдущие микротемы): Реши задание по текущей теме — ${primaryTask.prompt}\n\nСвязка с предыдущей микротемой: ${secondaryTask.explanation}`
+      : `Большая задача (опора на текущую микротему и пройденный материал): Выполни пример по текущей теме — ${primaryTask.prompt}\n\nПроверка по предыдущей микротеме: ${secondaryTask.explanation}`;
 
   const combinedHints = [
     ...(Array.isArray(primaryTask.hints) ? primaryTask.hints : []),
-    `Шаг связки с прошлыми темами: убедись, что ответ согласуется с правилом (${secondaryTask.options[secondaryTask.correctIndex]}).`
+    isEn
+      ? `Cross-topic check: verify your answer matches the rule (${secondaryTask.options[secondaryTask.correctIndex]}).`
+      : `Шаг связки с прошлыми темами: убедись, что ответ согласуется с правилом (${secondaryTask.options[secondaryTask.correctIndex]}).`
   ];
 
-  const combinedExplanation = `Решение по текущей микротеме: ${primaryTask.explanation}\n\nОпора на предыдущие микротемы: ${secondaryTask.explanation}`;
+  const combinedExplanation = isEn
+    ? `Current topic solution: ${primaryTask.explanation}\n\nRelated prior topic: ${secondaryTask.explanation}`
+    : `Решение по текущей микротеме: ${primaryTask.explanation}\n\nОпора на предыдущие микротемы: ${secondaryTask.explanation}`;
 
   return {
     patternId: primaryTask.patternId,
@@ -1842,9 +2673,13 @@ function generateGraduatedTask(key, index, totalCount) {
     correctIndex: primaryTask.correctIndex,
     hints: combinedHints,
     explanation: combinedExplanation,
-    difficultyTier: isSecondComplex
-      ? 'Большая задача 2/2'
-      : 'Большая задача 1/2',
+    difficultyTier: isEn
+      ? isSecondComplex
+        ? 'Capstone 2/2'
+        : 'Capstone 1/2'
+      : isSecondComplex
+        ? 'Большая задача 2/2'
+        : 'Большая задача 1/2',
     isComplexEnding: true
   };
 }
@@ -2143,7 +2978,7 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
                 }
                 className="px-3.5 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap transition cursor-pointer"
               >
-                {sec.title}
+                <MathText text={getFormulaSectionTitle(sec, lang)} />
               </button>
             );
           })}
@@ -2151,7 +2986,9 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
 
         <div className="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm sm:text-base font-bold">{currentSection.title}</h3>
+            <h3 className="text-sm sm:text-base font-bold">
+              <MathText text={getFormulaSectionTitle(currentSection, lang)} />
+            </h3>
             <span
               style={{
                 backgroundColor: 'var(--accent-soft)',
@@ -2159,7 +2996,7 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
               }}
               className="text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
             >
-              {currentSection.badge}
+              {getFormulaSectionBadge(currentSection, lang)}
             </span>
           </div>
 
@@ -2173,13 +3010,13 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
               className="p-4 rounded-xl border space-y-2"
             >
               <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                {item.name}
+                <MathText text={getFormulaItemName(item, lang)} />
               </div>
               <div className="text-base sm:text-lg font-semibold overflow-x-auto">
                 <MathText text={item.formula} />
               </div>
               <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
-                <MathText text={item.note} />
+                <MathText text={getFormulaItemNote(item, lang)} />
               </p>
             </div>
           ))}
@@ -3108,26 +3945,28 @@ function PracticeSessionView({
 
   const totalTasks = mode === 'mix' ? 5 : lessonMeta.sublevel.count;
 
-  const buildInitialQueue = () => {
-    if (mode === 'mix') {
-      const allKeys = Object.keys(TASK_GENERATORS);
+  const buildInitialQueue = useMemo(() => {
+    return () => {
+      if (mode === 'mix') {
+        const allKeys = Object.keys(TASK_GENERATORS);
+        const queue = [];
+        for (let i = 0; i < 5; i++) {
+          const useWeak = weakPatterns.length > 0 && i % 2 === 0;
+          const key = useWeak
+            ? weakPatterns[i % weakPatterns.length]
+            : allKeys[Math.floor(Math.random() * allKeys.length)];
+          queue.push(generateTaskByKey(key, lang));
+        }
+        return queue;
+      }
+
       const queue = [];
-      for (let i = 0; i < 5; i++) {
-        const useWeak = weakPatterns.length > 0 && i % 2 === 0;
-        const key = useWeak
-          ? weakPatterns[i % weakPatterns.length]
-          : allKeys[Math.floor(Math.random() * allKeys.length)];
-        queue.push(generateTaskByKey(key));
+      for (let i = 0; i < totalTasks; i++) {
+        queue.push(generateGraduatedTask(lessonMeta.sublevel.generatorKey, i, totalTasks, lang));
       }
       return queue;
-    }
-
-    const queue = [];
-    for (let i = 0; i < totalTasks; i++) {
-      queue.push(generateGraduatedTask(lessonMeta.sublevel.generatorKey, i, totalTasks));
-    }
-    return queue;
-  };
+    };
+  }, [mode, weakPatterns, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
 
   const [tasks, setTasks] = useState(buildInitialQueue);
   const safeStartIdx =
@@ -3186,8 +4025,8 @@ function PracticeSessionView({
 
   const handleSimilarExample = () => {
     const similarTask = currentTask.isComplexEnding
-      ? generateGraduatedTask(currentTask.patternId, currentIndex, totalTasks)
-      : generateTaskByKey(currentTask.patternId);
+      ? generateGraduatedTask(currentTask.patternId, currentIndex, totalTasks, lang)
+      : generateTaskByKey(currentTask.patternId, lang);
     setTasks((prev) => {
       const next = [...prev];
       next[currentIndex] = similarTask;
@@ -3376,6 +4215,7 @@ function PracticeSessionView({
 
   const isCorrectChoice = isSubmitted && selectedOption === currentTask.correctIndex;
   const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
+  const theoryText = getSublevelTheory(lessonMeta.sublevel, lang);
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
@@ -3433,7 +4273,7 @@ function PracticeSessionView({
         }}
         className="rounded-2xl border p-4 sm:p-7 space-y-6"
       >
-        {mode === 'lesson' && lessonMeta.sublevel.theory && (
+        {mode === 'lesson' && theoryText && (
           <div
             style={{
               backgroundColor: 'var(--bg-control)',
@@ -3449,7 +4289,7 @@ function PracticeSessionView({
               {lang === 'en' ? 'Topic summary' : 'Краткая теория к микротеме'}
             </div>
             <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm leading-relaxed">
-              <MathText text={lessonMeta.sublevel.theory} />
+              <MathText text={theoryText} />
             </p>
           </div>
         )}
@@ -3677,7 +4517,7 @@ function DiagnosticView({
     CURRICULUM.forEach((mod) => {
       const sampleKeys = mod.sublevels.slice(0, 2).map((s) => s.generatorKey);
       sampleKeys.forEach((key) => {
-        const task = generateTaskByKey(key);
+        const task = generateTaskByKey(key, lang);
         list.push({
           ...task,
           moduleId: mod.id,
@@ -4169,7 +5009,7 @@ export default function App() {
 
         {view === 'lesson' && (
           <PracticeSessionView
-            key={`lesson-${sessionKey}-${activeLesson.moduleId}-${activeLesson.sublevelId}`}
+            key={`lesson-${sessionKey}-${activeLesson.moduleId}-${activeLesson.sublevelId}-${lang}`}
             mode="lesson"
             moduleId={activeLesson.moduleId}
             sublevelId={activeLesson.sublevelId}
@@ -4187,7 +5027,7 @@ export default function App() {
 
         {view === 'mix' && (
           <PracticeSessionView
-            key={`mix-${sessionKey}`}
+            key={`mix-${sessionKey}-${lang}`}
             mode="mix"
             moduleId={activeLesson.moduleId}
             sublevelId={activeLesson.sublevelId}
@@ -4205,7 +5045,7 @@ export default function App() {
 
         {view === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${sessionKey}`}
+            key={`diag-${sessionKey}-${lang}`}
             onBack={() => setView('dashboard')}
             onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
             onSaveDiagnostic={handleSaveDiagnostic}
