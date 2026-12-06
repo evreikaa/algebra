@@ -1,0 +1,3335 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Calculator,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  Filter,
+  Layers,
+  Lightbulb,
+  Palette,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Target,
+  Trash2,
+  Trophy,
+  X,
+  XCircle
+} from 'lucide-react';
+
+// ============================================================================
+// 1. ЦВЕТОВЫЕ ТЕМЫ (CSS-ПЕРЕМЕННЫЕ)
+// ============================================================================
+const COLOR_THEMES = {
+  graphite: {
+    id: 'graphite',
+    name: 'Графит',
+    swatch: '#6366f1',
+    isLight: false,
+    vars: {
+      '--bg-app': '#0b0e17',
+      '--bg-surface': '#121726',
+      '--bg-surface-elevated': '#182034',
+      '--bg-control': '#101522',
+      '--bg-control-hover': '#1a2338',
+      '--text-primary': '#f1f5f9',
+      '--text-secondary': '#cbd5e1',
+      '--text-muted': '#8b9bb4',
+      '--border-subtle': 'rgba(148, 163, 184, 0.14)',
+      '--border-strong': 'rgba(148, 163, 184, 0.28)',
+      '--accent': '#6366f1',
+      '--accent-hover': '#4f46e5',
+      '--accent-soft': 'rgba(99, 102, 241, 0.15)',
+      '--accent-border': 'rgba(99, 102, 241, 0.42)',
+      '--accent-text': '#a5b4fc'
+    }
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Изумруд',
+    swatch: '#10b981',
+    isLight: false,
+    vars: {
+      '--bg-app': '#08120f',
+      '--bg-surface': '#0e1d18',
+      '--bg-surface-elevated': '#142922',
+      '--bg-control': '#0c1915',
+      '--bg-control-hover': '#162425',
+      '--text-primary': '#ecfdf5',
+      '--text-secondary': '#bbf7d0',
+      '--text-muted': '#7ca998',
+      '--border-subtle': 'rgba(16, 185, 129, 0.15)',
+      '--border-strong': 'rgba(16, 185, 129, 0.30)',
+      '--accent': '#10b981',
+      '--accent-hover': '#059669',
+      '--accent-soft': 'rgba(16, 185, 129, 0.15)',
+      '--accent-border': 'rgba(16, 185, 129, 0.42)',
+      '--accent-text': '#6ee7b7'
+    }
+  },
+  plum: {
+    id: 'plum',
+    name: 'Слива',
+    swatch: '#a855f7',
+    isLight: false,
+    vars: {
+      '--bg-app': '#100a19',
+      '--bg-surface': '#191026',
+      '--bg-surface-elevated': '#231636',
+      '--bg-control': '#150e20',
+      '--bg-control-hover': '#27193c',
+      '--text-primary': '#faf5ff',
+      '--text-secondary': '#e9d5ff',
+      '--text-muted': '#a18ec0',
+      '--border-subtle': 'rgba(168, 85, 247, 0.16)',
+      '--border-strong': 'rgba(168, 85, 247, 0.30)',
+      '--accent': '#a855f7',
+      '--accent-hover': '#9333ea',
+      '--accent-soft': 'rgba(168, 85, 247, 0.16)',
+      '--accent-border': 'rgba(168, 85, 247, 0.44)',
+      '--accent-text': '#d8b4fe'
+    }
+  },
+  notebook: {
+    id: 'notebook',
+    name: 'Тетрадь',
+    swatch: '#2563eb',
+    isLight: true,
+    vars: {
+      '--bg-app': '#f4f6fb',
+      '--bg-surface': '#ffffff',
+      '--bg-surface-elevated': '#eef2ff',
+      '--bg-control': '#f8fafc',
+      '--bg-control-hover': '#e2e8f0',
+      '--text-primary': '#0f172a',
+      '--text-secondary': '#334155',
+      '--text-muted': '#64748b',
+      '--border-subtle': 'rgba(15, 23, 42, 0.10)',
+      '--border-strong': 'rgba(15, 23, 42, 0.22)',
+      '--accent': '#2563eb',
+      '--accent-hover': '#1d4ed8',
+      '--accent-soft': 'rgba(37, 99, 235, 0.10)',
+      '--accent-border': 'rgba(37, 99, 235, 0.35)',
+      '--accent-text': '#1d4ed8'
+    }
+  }
+};
+
+// ============================================================================
+// 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX С УМНЫМ ФОЛЛБЭКОМ И ОЖИДАНИЕМ ЗАГРУЗКИ)
+// ============================================================================
+function renderPlainFormulaHtml(rawInput) {
+  const escapeHtml = (s) =>
+    String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const formatMathExpr = (expr) => {
+    let out = String(expr || '').trim();
+    out = out
+      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, n, d) => {
+        return `<span class="inline-flex flex-col items-center align-middle mx-1 leading-none text-xs sm:text-sm"><span class="border-b border-current pb-0.5 px-1">${formatMathExpr(n)}</span><span class="pt-0.5 px-1">${formatMathExpr(d)}</span></span>`;
+      })
+      .replace(/\\sqrt\{([^{}]+)\}/g, (_, inner) => {
+        return `<span class="inline-flex items-center align-middle mx-0.5"><span class="mr-0.5">√</span><span class="border-t border-current pt-0.5">${formatMathExpr(inner)}</span></span>`;
+      })
+      .replace(/\\cdot/g, '·')
+      .replace(/\\times/g, '×')
+      .replace(/\\pm/g, '±')
+      .replace(/\\neq/g, '≠')
+      .replace(/\\le/g, '≤')
+      .replace(/\\ge/g, '≥')
+      .replace(/\\infty/g, '∞')
+      .replace(/\\varnothing/g, '∅')
+      .replace(/\\Rightarrow/g, '⇒')
+      .replace(/\\Leftrightarrow/g, '⇔')
+      .replace(/\\text\{([^{}]+)\}/g, '$1')
+      .replace(/\\begin\{cases\}|\\end\{cases\}|\\\\/g, ' ; ')
+      .replace(/\\quad/g, ' ');
+
+    out = escapeHtml(out)
+      .replace(/&lt;span class=&quot;([^&]+)&quot;&gt;/g, '<span class="$1">')
+      .replace(/&lt;\/span&gt;/g, '</span>');
+
+    out = out.replace(/\^\{([^{}]+)\}/g, '<sup class="text-[0.72em] leading-none">$1</sup>');
+    out = out.replace(/\^([0-9a-zA-Z-]+)/g, '<sup class="text-[0.72em] leading-none">$1</sup>');
+    out = out.replace(/_\{([^{}]+)\}/g, '<sub class="text-[0.72em] leading-none">$1</sub>');
+    out = out.replace(/_([0-9a-zA-Z]+)/g, '<sub class="text-[0.72em] leading-none">$1</sub>');
+    out = out.replace(/[{}]/g, '');
+    return out;
+  };
+
+  const parts = String(rawInput || '').split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
+  return parts
+    .map((seg) => {
+      if (!seg) return '';
+      if (seg.startsWith('$$') && seg.endsWith('$$')) {
+        return `<div class="my-2 overflow-x-auto text-center">${formatMathExpr(seg.slice(2, -2))}</div>`;
+      }
+      if (seg.startsWith('$') && seg.endsWith('$')) {
+        return `<span class="mx-0.5 inline-flex items-center align-middle">${formatMathExpr(seg.slice(1, -1))}</span>`;
+      }
+      return escapeHtml(seg).replace(/\n/g, '<br/>');
+    })
+    .join('');
+}
+
+function MathText({ text, block = false, className = '' }) {
+  const containerRef = useRef(null);
+  const [katexReadyTick, setKatexReadyTick] = useState(0);
+
+  const plainHtml = useMemo(() => renderPlainFormulaHtml(text), [text]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.katex && typeof window.katex.render === 'function') return;
+
+    const timer = window.setInterval(() => {
+      if (window.katex && typeof window.katex.render === 'function') {
+        setKatexReadyTick((t) => t + 1);
+        window.clearInterval(timer);
+      }
+    }, 200);
+
+    const stopTimer = window.setTimeout(() => {
+      window.clearInterval(timer);
+    }, 5000);
+
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(stopTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const katexGlobal = typeof window !== 'undefined' ? window.katex : null;
+    if (!katexGlobal || typeof katexGlobal.render !== 'function') {
+      el.innerHTML = plainHtml;
+      return;
+    }
+
+    try {
+      const raw = String(text || '');
+      const segments = raw.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
+      el.textContent = '';
+
+      segments.forEach((seg) => {
+        if (!seg) return;
+        if (seg.startsWith('$$') && seg.endsWith('$$')) {
+          const span = document.createElement('div');
+          span.className = 'my-2 overflow-x-auto';
+          katexGlobal.render(seg.slice(2, -2).trim(), span, {
+            displayMode: true,
+            throwOnError: false
+          });
+          el.appendChild(span);
+        } else if (seg.startsWith('$') && seg.endsWith('$')) {
+          const span = document.createElement('span');
+          span.className = 'mx-0.5 inline-block align-middle';
+          katexGlobal.render(seg.slice(1, -1).trim(), span, {
+            displayMode: false,
+            throwOnError: false
+          });
+          el.appendChild(span);
+        } else {
+          const lines = seg.split('\n');
+          lines.forEach((line, lIdx) => {
+            if (lIdx > 0) {
+              el.appendChild(document.createElement('br'));
+            }
+            if (line) {
+              el.appendChild(document.createTextNode(line));
+            }
+          });
+        }
+      });
+    } catch {
+      el.innerHTML = plainHtml;
+    }
+  }, [text, plainHtml, katexReadyTick]);
+
+  if (block) {
+    return (
+      <div
+        ref={containerRef}
+        className={`leading-relaxed break-words ${className}`}
+      />
+    );
+  }
+
+  return (
+    <span
+      ref={containerRef}
+      className={`leading-relaxed break-words ${className}`}
+    />
+  );
+}
+
+// ============================================================================
+// 3. СПРАВОЧНИК ФОРМУЛ И ТЕОРИИ (8–9 КЛАСС)
+// ============================================================================
+const FORMULA_SECTIONS = [
+  {
+    id: 'fsu',
+    title: 'Формулы сокращённого умножения (ФСУ)',
+    badge: 'База 7–9 класс',
+    items: [
+      { name: 'Квадрат суммы', formula: '$(a + b)^2 = a^2 + 2ab + b^2$', note: 'Не забывай удвоенное произведение $2ab$ в середине!' },
+      { name: 'Квадрат разности', formula: '$(a - b)^2 = a^2 - 2ab + b^2$', note: 'Знак перед $2ab$ минус, а у $b^2$ всегда плюс.' },
+      { name: 'Разность квадратов', formula: '$a^2 - b^2 = (a - b)(a + b)$', note: 'Сумма квадратов $a^2 + b^2$ на множители по этой формуле не раскладывается.' }
+    ]
+  },
+  {
+    id: 'quad',
+    title: 'Квадратные уравнения, Виет и трёхчлен',
+    badge: '8–9 класс',
+    items: [
+      { name: 'Общий вид', formula: '$ax^2 + bx + c = 0, \\quad a \\neq 0$', note: 'Сначала перенеси всё в одну часть и приведи подобные слагаемые.' },
+      { name: 'Дискриминант', formula: '$D = b^2 - 4ac$', note: 'Если $D > 0$ — два корня; $D = 0$ — один корень; $D < 0$ — нет действительных корней.' },
+      { name: 'Корни уравнения', formula: '$x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$', note: 'При $D = 0$ корень один: $x = -\\frac{b}{2a}$.' },
+      { name: 'Теорема Виета ($a = 1$)', formula: '$x_1 + x_2 = -p, \\quad x_1 \\cdot x_2 = q$', note: 'Удобно для быстрой проверки корней приведённого уравнения $x^2 + px + q = 0$.' },
+      { name: 'Разложение квадратного трёхчлена', formula: '$ax^2 + bx + c = a(x - x_1)(x - x_2)$', note: 'Применяется при сокращении дробей и решении неравенств методом интервалов.' }
+    ]
+  },
+  {
+    id: 'roots_pow',
+    title: 'Степени и квадратные корни',
+    badge: '8 класс',
+    items: [
+      { name: 'Свойства степеней', formula: '$a^m \\cdot a^n = a^{m+n}, \\quad \\frac{a^m}{a^n} = a^{m-n}, \\quad (a^m)^n = a^{mn}$', note: 'Основания при перемножении и делении должны быть одинаковыми.' },
+      { name: 'Отрицательный показатель', formula: '$a^{-n} = \\frac{1}{a^n} \\quad (a \\neq 0)$', note: 'Минус в показателе степени переворачивает число в дробь, а не делает его отрицательным.' },
+      { name: 'Произведение и частное корней', formula: '$\\sqrt{ab} = \\sqrt{a}\\sqrt{b}, \\quad \\sqrt{\\frac{a}{b}} = \\frac{\\sqrt{a}}{\\sqrt{b}}$', note: 'Подкоренные выражения должны быть неотрицательными (знаменатель не равен $0$).' },
+      { name: 'Корень из квадрата', formula: '$\\sqrt{a^2} = |a|$', note: 'Всегда неотрицательное число! Например, $\\sqrt{(-5)^2} = 5$.' }
+    ]
+  },
+  {
+    id: 'frac_eq',
+    title: 'Дроби, модули и дробно-рациональные уравнения',
+    badge: '8–9 класс',
+    items: [
+      { name: 'Сложение дробей с разными знаменателями', formula: '$\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$', note: 'Сначала приводим к общему знаменателю, затем складываем или вычитаем числители.' },
+      { name: 'Дробное уравнение ($\\text{ОДЗ}$)', formula: '$\\frac{A(x)}{B(x)} = 0 \\Leftrightarrow A(x) = 0, \\quad B(x) \\neq 0$', note: 'Обязательно проверяй, чтобы знаменатель не обратился в ноль!' },
+      { name: 'Модуль числа и уравнение $|x| = a$', formula: '$|x| = a \\Leftrightarrow x = a \\text{ или } x = -a \\quad (a \\ge 0)$', note: 'Расстояние от начала отсчёта не может быть отрицательным.' }
+    ]
+  },
+  {
+    id: 'ineq_sys',
+    title: 'Неравенства, системы неравенств и уравнений',
+    badge: '8–9 класс',
+    items: [
+      { name: 'Деление на отрицательное число', formula: '$-2x > 6 \\Rightarrow x < -3$', note: 'При умножении или делении обеих частей неравенства на отрицательное число знак разворачивается!' },
+      { name: 'Метод интервалов', formula: '$(x - x_1)(x - x_2) > 0$', note: 'Отмечаем корни на числовой прямой и чередуем знаки интервалов справа налево.' },
+      { name: 'Системы неравенств', formula: '$\\begin{cases} x > a \\\\ x > b \\end{cases}$', note: 'Решение системы — пересечение промежутков (где выполнены оба условия сразу).' },
+      { name: 'Метод сложения в системах', formula: '$\\begin{cases} x + y = S \\\\ x - y = D \\end{cases} \\Rightarrow 2x = S + D$', note: 'Складываем или вычитаем уравнения, чтобы избавиться от одной переменной.' }
+    ]
+  },
+  {
+    id: 'functions_graphs',
+    title: 'Функции и графики (Парабола, гипербола)',
+    badge: '8–9 класс',
+    items: [
+      { name: 'Уравнение параболы и вершина', formula: '$y = ax^2 + bx + c, \\quad x_0 = -\\frac{b}{2a}$', note: 'Если $a > 0$ — ветви вверх; если $a < 0$ — ветви вниз.' },
+      { name: 'Пересечение с осью $Oy$', formula: '$(0; c)$', note: 'Свободный член $c$ показывает высоту пересечения с осью $Oy$.' },
+      { name: 'Гипербола и обратная пропорциональность', formula: '$y = \\frac{k}{x} \\quad (x \\neq 0)$', note: 'При $k > 0$ ветви в I и III четвертях; при $k < 0$ — во II и IV. Значение $x = 0$ исключено.' }
+    ]
+  },
+  {
+    id: 'progressions',
+    title: 'Арифметическая и геометрическая прогрессии',
+    badge: '9 класс',
+    items: [
+      { name: 'n-й член арифм. прогрессии', formula: '$a_n = a_1 + d(n - 1)$', note: '$d = a_{n+1} - a_n$ — разность прогрессии.' },
+      { name: 'Сумма $n$ членов арифм. прогрессии', formula: '$S_n = \\frac{a_1 + a_n}{2} \\cdot n$', note: 'Удобно, когда известны первый и последний складываемые члены.' },
+      { name: 'n-й член геом. прогрессии', formula: '$b_n = b_1 \\cdot q^{n-1}$', note: '$q = \\frac{b_{n+1}}{b_n}$ — знаменатель прогрессии.' },
+      { name: 'Сумма $n$ членов геом. прогрессии', formula: '$S_n = \\frac{b_1(q^n - 1)}{q - 1} \\quad (q \\neq 1)$', note: 'Используй, когда нужно сложить несколько первых членов.' }
+    ]
+  }
+];
+
+// ============================================================================
+// 4. ГЕНЕРАТОР ЗАДАЧ И УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС)
+// ============================================================================
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function gcd(a, b) {
+  let x = Math.abs(Math.trunc(a));
+  let y = Math.abs(Math.trunc(b));
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function formatFractionLatex(num, den) {
+  if (den === 0) return '0';
+  const sign = num * den < 0 ? '-' : '';
+  const absNum = Math.abs(Math.trunc(num));
+  const absDen = Math.abs(Math.trunc(den));
+  const divisor = gcd(absNum, absDen);
+  const n = absNum / divisor;
+  const d = absDen / divisor;
+  if (d === 1) return `${sign}${n}`;
+  return `${sign}\\frac{${n}}{${d}}`;
+}
+
+function normalizeOptionKey(str) {
+  return String(str)
+    .replace(/\$/g, '')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+function buildOptions(correct, distractors) {
+  const used = new Set([normalizeOptionKey(correct)]);
+  const uniqueDistractors = [];
+
+  for (const item of distractors) {
+    const key = normalizeOptionKey(item);
+    if (!used.has(key)) {
+      used.add(key);
+      uniqueDistractors.push(item);
+    }
+    if (uniqueDistractors.length === 3) break;
+  }
+
+  const fallbackPool = [
+    '$0$',
+    '$1$',
+    '$-1$',
+    '$2$',
+    '$-2$',
+    '$\\frac{1}{2}$',
+    'корней нет'
+  ];
+
+  let idx = 0;
+  while (uniqueDistractors.length < 3 && idx < fallbackPool.length) {
+    const cand = fallbackPool[idx++];
+    const key = normalizeOptionKey(cand);
+    if (!used.has(key)) {
+      used.add(key);
+      uniqueDistractors.push(cand);
+    }
+  }
+
+  const combined = [correct, ...uniqueDistractors.slice(0, 3)];
+  for (let i = combined.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [combined[i], combined[j]] = [combined[j], combined[i]];
+  }
+
+  return {
+    options: combined,
+    correctIndex: combined.indexOf(correct)
+  };
+}
+
+function fmtSigned(val, suffix = '') {
+  if (val === 0) return '';
+  const absVal = Math.abs(val);
+  const coeffText = absVal === 1 && suffix ? '' : `${absVal}`;
+  if (val > 0) {
+    return ` + ${coeffText}${suffix}`;
+  }
+  return ` - ${coeffText}${suffix}`;
+}
+
+const TASK_GENERATORS = {
+  // --- МОДУЛЬ 1: Рациональные дроби, степени и модули ---
+  'm1_s1': () => {
+    const mode = randInt(0, 2);
+    if (mode === 0) {
+      const a = randInt(2, 7);
+      const b = randInt(2, 5);
+      const correct = `$\\frac{x - ${a}}{${b}}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$\\frac{x + ${a}}{${b}}$`,
+        `$\\frac{x - ${a}}{x + ${a}}$`,
+        `$${b}(x - ${a})$`
+      ]);
+      return {
+        patternId: 'm1_s1',
+        prompt: `Сократите рациональную дробь: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Разложи числитель $x^2 - ${a * a}$ по формуле разности квадратов: $(x - ${a})(x + ${a})$.`,
+          `Шаг 2: В знаменателе вынеси общий множитель $${b}$ за скобку: $${b}(x + ${a})$.`,
+          `Шаг 3: Сократи общую скобку $(x + ${a})$ сверху и снизу.`
+        ],
+        explanation: `$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}} = \\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
+      };
+    }
+    if (mode === 1) {
+      const a = randInt(2, 6);
+      const correct = `$\\frac{x - ${a}}{x + ${a}}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$\\frac{x + ${a}}{x - ${a}}$`,
+        `$\\frac{1}{x + ${a}}$`,
+        `$x - ${a}$`
+      ]);
+      return {
+        patternId: 'm1_s1',
+        prompt: `Сократите рациональную дробь: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Числитель $x^2 - ${2 * a}x + ${a * a}$ — это квадрат разности $(x - ${a})^2$.`,
+          `Шаг 2: Знаменатель $x^2 - ${a * a}$ — разность квадратов $(x - ${a})(x + ${a})$.`,
+          `Шаг 3: Сократи одну скобку $(x - ${a})$ сверху и снизу.`
+        ],
+        explanation: `$\\frac{(x - ${a})^2}{(x - ${a})(x + ${a})} = \\frac{x - ${a}}{x + ${a}}$.`
+      };
+    }
+    const k = randInt(2, 5);
+    const a = randInt(2, 6);
+    const correct = `$\\frac{1}{${k}}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${k}$`,
+      `$\\frac{x - ${a}}{${k}}$`,
+      `$\\frac{1}{x - ${a}}$`
+    ]);
+    return {
+      patternId: 'm1_s1',
+      prompt: `Сократите дробь: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Вынеси общий множитель $${k}$ в числителе: $${k}(x - ${a})$.`,
+        `Шаг 2: Вынеси общий множитель $${k * k}$ в знаменателе: $${k * k}(x - ${a})$.`,
+        `Шаг 3: Сократи скобку $(x - ${a})$ и дробь $\\frac{${k}}{${k * k}}$.`
+      ],
+      explanation: `$\\frac{${k}(x - ${a})}{${k * k}(x - ${a})} = \\frac{1}{${k}}$.`
+    };
+  },
+  'm1_s2': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const n1 = randInt(4, 7);
+      const n2 = randInt(3, 6);
+      const n3 = randInt(2, n1 + n2 - 1);
+      const ansPow = n1 + n2 - n3;
+      const correct = `$a^{${ansPow}}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$a^{${n1 * n2 - n3}}$`,
+        `$a^{${n1 + n2 + n3}}$`,
+        `$a^{${ansPow + 2}}$`
+      ]);
+      return {
+        patternId: 'm1_s2',
+        prompt: `Упростите выражение со степенями: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: При умножении степеней с одинаковым основанием показатели складываются: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
+          `Шаг 2: При делении степеней с одинаковым основанием показатели вычитаются.`,
+          `Шаг 3: Посчитай итоговый показатель: $${n1} + ${n2} - ${n3}$.`
+        ],
+        explanation: `$\\frac{a^{${n1 + n2}}}{a^{${n3}}} = a^{${n1 + n2} - ${n3}} = a^{${ansPow}}$.`
+      };
+    }
+    const inner = randInt(2, 4);
+    const outer = randInt(2, 3);
+    const divPow = randInt(1, inner * outer - 1);
+    const ansPow = inner * outer - divPow;
+    const correct = `$x^{${ansPow}}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$x^{${inner + outer - divPow}}$`,
+      `$x^{${inner * outer + divPow}}$`,
+      `$x^{${ansPow + 1}}$`
+    ]);
+    return {
+      patternId: 'm1_s2',
+      prompt: `Упростите выражение: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: При возведении степени в степень показатели перемножаются: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
+        `Шаг 2: Раздели полученную степень на $x^{${divPow}}$, вычтя показатели.`,
+        `Шаг 3: Итоговый показатель равен $${inner * outer} - ${divPow}$.`
+      ],
+      explanation: `$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}} = \\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${ansPow}}$.`
+    };
+  },
+  'm1_s3': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const base = pick([2, 3, 5]);
+      const negPow = randInt(2, 3);
+      const denom = Math.pow(base, negPow);
+      const correct = `$\\frac{1}{${denom}}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$-${denom}$`,
+        `$-\\frac{1}{${denom}}$`,
+        `$${denom}$`
+      ]);
+      return {
+        patternId: 'm1_s3',
+        prompt: `Вычислите значение степени с отрицательным показателем: $$${base}^{-${negPow}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Вспомни определение отрицательной степени: $a^{-n} = \\frac{1}{a^n}$.`,
+          `Шаг 2: Отрицательный показатель не делает число отрицательным — он переворачивает его в дробь.`,
+          `Шаг 3: Возведи $${base}$ в степень $${negPow}$ в знаменателе.`
+        ],
+        explanation: `$${base}^{-${negPow}} = \\frac{1}{${base}^{${negPow}}} = \\frac{1}{${denom}}$.`
+      };
+    }
+    const base = pick([2, 3]);
+    const p1 = -2;
+    const p2 = 3;
+    const ans = Math.pow(base, p1 + p2);
+    const correct = `$${ans}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$\\frac{1}{${ans}}$`,
+      `$-${ans}$`,
+      `$${Math.pow(base, p2)}$`
+    ]);
+    return {
+      patternId: 'm1_s3',
+      prompt: `Найдите значение произведения: $$${base}^{-2} \\cdot ${base}^{3}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Основания одинаковые ($${base}$), поэтому при умножении показатели складываются: $-2 + 3 = 1$.`,
+        `Шаг 2: Получаем $${base}^{1}$.`,
+        `Шаг 3: Любое число в первой степени равно самому числу.`
+      ],
+      explanation: `$${base}^{-2} \\cdot ${base}^{3} = ${base}^{-2 + 3} = ${base}^{1} = ${ans}$.`
+    };
+  },
+  'm1_s4': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const a = randInt(2, 6);
+      const b = randInt(2, 5);
+      const c = randInt(1, 4);
+      const d = randInt(2, 5);
+      const numCoeff = a * d + b * c;
+      const denVal = b * d;
+      const divisor = gcd(numCoeff, denVal);
+      const nFinal = numCoeff / divisor;
+      const dFinal = denVal / divisor;
+      const numStr = nFinal === 1 ? 'x' : `${nFinal}x`;
+      const correct = dFinal === 1 ? `$${numStr}$` : `$\\frac{${numStr}}{${dFinal}}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$\\frac{${a + c}x}{${b + d}}$`,
+        `$\\frac{${Math.abs(a * d - b * c)}x}{${denVal}}$`,
+        `$\\frac{${numCoeff}x}{${b + d}}$`
+      ]);
+      return {
+        patternId: 'm1_s4',
+        prompt: `Сложите алгебраические дроби с разными знаменателями: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Приведи дроби к общему знаменателю $${denVal}$ (или НОК знаменателей $${b}$ и $${d}$).`,
+          `Шаг 2: Домножь числители на дополнительные множители и сложи их: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
+          `Шаг 3: Если возможно, сократи полученную дробь.`
+        ],
+        explanation: `Приводим к общему знаменателю: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, после сокращения получаем ${correct}.`
+      };
+    }
+    const k = randInt(2, 5);
+    const m = randInt(2, 5);
+    const correct = `$\\frac{${k + m}}{x}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$\\frac{${k + m}}{2x}$`,
+      `$\\frac{${k * m}}{x^2}$`,
+      `$\\frac{${Math.abs(k - m)}}{x}$`
+    ]);
+    return {
+      patternId: 'm1_s4',
+      prompt: `Выполните сложение дробей: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Знаменатели уже одинаковые и равны $x$ ($x \\neq 0$).`,
+        `Шаг 2: Знаменатель $x$ оставляем прежним, а числители складываем: $${k} + ${m}$.`,
+        `Шаг 3: Запиши результат в виде дроби со знаменателем $x$.`
+      ],
+      explanation: `$\\frac{${k}}{x} + \\frac{${m}}{x} = \\frac{${k} + ${m}}{x} = \\frac{${k + m}}{x}$.`
+    };
+  },
+  'm1_s5': () => {
+    const r = randInt(2, 8);
+    const correct = `$${r}$ и $-${r}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${r}$`,
+      `корней нет`,
+      `$0$ и $${r}$`
+    ]);
+    return {
+      patternId: 'm1_s5',
+      prompt: `Решите уравнение с модулем: $$|x| = ${r}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Модуль числа — это его расстояние от нуля на координатной прямой.`,
+        `Шаг 2: На расстоянии $${r}$ от нуля находятся два числа: положительное $${r}$ и отрицательное $-${r}$.`,
+        `Шаг 3: Запиши оба корня.`
+      ],
+      explanation: `Уравнение $|x| = ${r}$ (при $${r} \\ge 0$) имеет два корня: $x_1 = ${r}$ и $x_2 = -${r}$.`
+    };
+  },
+
+  // --- МОДУЛЬ 2: Квадратные корни ---
+  'm2_s1': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const a = pick([2, 3, 5]);
+      const b = pick([2, 3, 5]);
+      const k = randInt(2, 4);
+      const ans = k * a * b;
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${ans * 2}$`,
+        `$${k * (a + b)}$`,
+        `$${Math.round(ans / 2)}$`
+      ]);
+      return {
+        patternId: 'm2_s1',
+        prompt: `Найдите значение выражения: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Извлеки каждый квадратный корень отдельно: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
+          `Шаг 2: Перемножь полученные числа: $${k} \\cdot ${a} \\cdot ${b}$.`,
+          `Шаг 3: Проверь умножение.`
+        ],
+        explanation: `$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}} = ${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
+      };
+    }
+    const base = pick([2, 3, 5, 7]);
+    const square = base * base;
+    const correct = `$${base}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$-${base}$`,
+      `$${square}$`,
+      `$\\sqrt{${base}}$`
+    ]);
+    return {
+      patternId: 'm2_s1',
+      prompt: `Вычислите: $$\\sqrt{(-${base})^2}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Сначала возведи $-${base}$ в квадрат: $(- ${base})^2 = ${square}$.`,
+        `Шаг 2: Арифметический квадратный корень всегда неотрицателен: $\\sqrt{a^2} = |a|$.`,
+        `Шаг 3: Найди $|- ${base}|$.`
+      ],
+      explanation: `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
+    };
+  },
+  'm2_s2': () => {
+    const inside = pick([2, 3, 5, 6, 7]);
+    const outer = randInt(2, 5);
+    const totalInside = outer * outer * inside;
+    const correct = `$${outer}\\sqrt{${inside}}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${outer * inside}\\sqrt{${inside}}$`,
+      `$${inside}\\sqrt{${outer}}$`,
+      `$${outer * outer}\\sqrt{${inside}}$`
+    ]);
+    return {
+      patternId: 'm2_s2',
+      prompt: `Вынесите множитель из-под знака корня: $$\\sqrt{${totalInside}}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Представь $${totalInside}$ как произведение квадрата числа и другого множителя: $${outer * outer} \\cdot ${inside}$.`,
+        `Шаг 2: Вынеси корень из полного квадрата: $\\sqrt{${outer * outer}} = ${outer}$.`,
+        `Шаг 3: Под корнем останется $${inside}$.`
+      ],
+      explanation: `$\\sqrt{${totalInside}} = \\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
+    };
+  },
+  'm2_s3': () => {
+    const inside = pick([2, 3, 5]);
+    const m1 = randInt(2, 4);
+    const m2 = randInt(2, 4);
+    const m3 = randInt(1, m1 + m2 - 1);
+    const coeff = m1 + m2 - m3;
+    const correct = `$${coeff}\\sqrt{${inside}}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${coeff}\\sqrt{${inside * 3}}$`,
+      `$${m1 + m2 + m3}\\sqrt{${inside}}$`,
+      `$${Math.max(1, coeff - 1)}\\sqrt{${inside}}$`
+    ]);
+    return {
+      patternId: 'm2_s3',
+      prompt: `Упростите выражение с подобными радикалами: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Все слагаемые содержат одинаковый корень $\\sqrt{${inside}}$ — их можно складывать и вычитать как подобные слагаемые.`,
+        `Шаг 2: Вычисли коэффициент перед корнем: $${m1} + ${m2} - ${m3}$.`,
+        `Шаг 3: Само подкоренное выражение $${inside}$ при сложении подобных корней не меняется.`
+      ],
+      explanation: `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
+    };
+  },
+
+  // --- МОДУЛЬ 3: Квадратные уравнения, Виет, ФСУ и текстовые задачи ---
+  'm3_s1': () => {
+    const mode = randInt(0, 2);
+    if (mode === 0) {
+      const k = randInt(2, 7);
+      const b = randInt(1, 6);
+      const c = b + k * k;
+      const correct = `$${k}$ и $-${k}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${k}$`,
+        `корней нет`,
+        `$0$ и $${k}$`
+      ]);
+      return {
+        patternId: 'm3_s1',
+        prompt: `Решите неполное квадратное уравнение: $$x^2 - ${b} = ${c - b}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Перенеси $-${b}$ в правую часть с противоположным знаком: $x^2 = ${c - b} + ${b}$.`,
+          `Шаг 2: Получаешь $x^2 = ${k * k}$.`,
+          `Шаг 3: Не забудь про оба корня — положительный и отрицательный.`
+        ],
+        explanation: `$x^2 = ${k * k} \\Rightarrow x_1 = ${k},\\; x_2 = -${k}$.`
+      };
+    }
+    if (mode === 1) {
+      const neg = randInt(2, 9);
+      const correct = `корней нет`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${neg}$ и $-${neg}$`,
+        `$0$`,
+        `$${neg}$`
+      ]);
+      return {
+        patternId: 'm3_s1',
+        prompt: `Сколько действительных корней имеет уравнение: $$x^2 + ${neg} = 0$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Перенеси $${neg}$ в правую часть: $x^2 = -${neg}$.`,
+          `Шаг 2: Квадрат любого действительного числа не может быть отрицательным.`,
+          `Шаг 3: Значит, действительных корней нет.`
+        ],
+        explanation: `$x^2 = -${neg} < 0$ — действительных корней нет.`
+      };
+    }
+    const a = randInt(2, 6);
+    const correct = `$0$ и $${a}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${a}$`,
+      `$0$ и $-${a}$`,
+      `корней нет`
+    ]);
+    return {
+      patternId: 'm3_s1',
+      prompt: `Решите неполное квадратное уравнение: $$x^2 - ${a}x = 0$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Здесь нет свободного члена — вынеси общий множитель $x$ за скобку: $x(x - ${a}) = 0$.`,
+        `Шаг 2: Произведение равно нулю, когда хотя бы один множитель равен нулю.`,
+        `Шаг 3: Приравняй к нулю $x$ и $(x - ${a})$ по отдельности.`
+      ],
+      explanation: `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
+    };
+  },
+  'm3_s2': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const a = randInt(2, 5);
+      const r = randInt(2, 4);
+      const rhs = r * r + a * a;
+      const correct = `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${a}$ и $-${a}$`,
+        `$${r}$`,
+        `корней нет`
+      ]);
+      return {
+        patternId: 'm3_s2',
+        prompt: `Решите уравнение с разностью квадратов $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Раскрой произведение $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
+          `Шаг 2: Взаимно уничтожь $x^2$ в обеих частях уравнения.`,
+          `Шаг 3: Перенеси числа и найди $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
+        ],
+        explanation: `После раскрытия и приведения подобных получаем $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+      };
+    }
+    const k = randInt(2, 5);
+    const r = randInt(2, 5);
+    const correct = `$${r}$ и $-${r}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${k}$ и $-${k}$`,
+      `$${r}$`,
+      `$0$ и $${r}$`
+    ]);
+    return {
+      patternId: 'm3_s2',
+      prompt: `Решите уравнение с квадратом разности $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Раскрой скобку $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
+        `Шаг 2: Сложи $-${2 * k}x + ${2 * k}x = 0$, остаётся $x^2 + ${k * k} = ${r * r + k * k}$.`,
+        `Шаг 3: Вычти $${k * k}$ из обеих частей: $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
+      ],
+      explanation: `$(x - ${k})^2 + ${2 * k}x = x^2 + ${k * k} = ${r * r + k * k} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+    };
+  },
+  'm3_s3': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const x1 = randInt(1, 5);
+      const x2 = randInt(x1 + 1, 8);
+      const b = -(x1 + x2);
+      const c = x1 * x2;
+      const disc = b * b - 4 * c;
+      const correct = `$${x1}$ и $${x2}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$-${x1}$ и $-${x2}$`,
+        `$-${x1}$ и $${x2}$`,
+        `$${x1}$ и $-${x2}$`
+      ]);
+      return {
+        patternId: 'm3_s3',
+        prompt: `Найдите корни квадратного уравнения через дискриминант: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Выпиши коэффициенты: $a = 1$, $b = ${b}$, $c = ${c}$.`,
+          `Шаг 2: Посчитай дискриминант $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
+          `Шаг 3: Подставь в формулу $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ и найди оба корня.`
+        ],
+        explanation: `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. Корни уравнения: $x_1 = ${x1}$ и $x_2 = ${x2}$.`
+      };
+    }
+    const r1 = randInt(2, 6);
+    const r2 = randInt(2, 6);
+    const sumR = r1 + r2;
+    const prodR = r1 * r2;
+    const correct = `Сумма $${sumR}$, произведение $${prodR}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `Сумма $-${sumR}$, произведение $${prodR}$`,
+      `Сумма $${sumR}$, произведение $-${prodR}$`,
+      `Сумма $${prodR}$, произведение $${sumR}$`
+    ]);
+    return {
+      patternId: 'm3_s3',
+      prompt: `По теореме Виета найдите сумму и произведение корней уравнения: $$x^2 - ${sumR}x + ${prodR} = 0$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: В приведённом квадратном уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.`,
+        `Шаг 2: Здесь $p = -${sumR}$, значит сумма корней равна $-(-${sumR}) = ${sumR}$.`,
+        `Шаг 3: Свободный член $q = ${prodR}$ равен произведению корней.`
+      ],
+      explanation: `По теореме Виета: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
+    };
+  },
+  'm3_s4': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const n = randInt(4, 9);
+      const prod = n * (n + 1);
+      const correct = `$${n}$ и $${n + 1}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${n - 1}$ и $${n}$`,
+        `$${n + 1}$ и $${n + 2}$`,
+        `$${n - 2}$ и $${n + 2}$`
+      ]);
+      return {
+        patternId: 'm3_s4',
+        prompt: `Текстовая задача: Произведение двух последовательных натуральных чисел равно $${prod}$. Найдите эти числа.`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Пусть меньшее число равно $x$, тогда следующее за ним натуральное число равно $x + 1$.`,
+          `Шаг 2: Запиши уравнение: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
+          `Шаг 3: Выбери натуральный корень $x = ${n}$ и найди следующее число.`
+        ],
+        explanation: `$x(x + 1) = ${prod}$. Натуральный корень $x = ${n}$, следующее число — ${n + 1}.`
+      };
+    }
+    const v = randInt(40, 70);
+    const t = randInt(2, 4);
+    const s = v * t;
+    const correct = `$${v}$ км/ч`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${v + 10}$ км/ч`,
+      `$${v - 10}$ км/ч`,
+      `$${Math.round(s / (t + 1))}$ км/ч`
+    ]);
+    return {
+      patternId: 'm3_s4',
+      prompt: `Текстовая задача: Автомобиль проехал $${s}$ км за $${t}$ ч с постоянной скоростью. Найдите скорость автомобиля.`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Вспомни формулу пути: $S = v \\cdot t$, откуда скорость $v = \\frac{S}{t}$.`,
+        `Шаг 2: Подставь расстояние $S = ${s}$ км и время $t = ${t}$ ч.`,
+        `Шаг 3: Раздели $${s}$ на $${t}$.`
+      ],
+      explanation: `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ км/ч.`
+    };
+  },
+  'm3_s5': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const root = randInt(2, 6);
+      const wrongRoot = randInt(1, 5);
+      const bCoef = -(root + wrongRoot);
+      const cCoef = root * wrongRoot;
+      const correct = `$${root}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$-${wrongRoot}$`,
+        `$${wrongRoot}$`,
+        `корней нет`
+      ]);
+      return {
+        patternId: 'm3_s5',
+        prompt: `Решите дробно-рациональное уравнение (с учётом $\\text{ОДЗ}$: $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Дробь равна нулю, когда числитель равен нулю, а знаменатель не равен нулю ($x \\neq -${wrongRoot}$).`,
+          `Шаг 2: Числитель раскладывается как $(x - ${root})(x + ${wrongRoot}) = 0$, откуда кандидаты в корни: $x = ${root}$ и $x = -${wrongRoot}$.`,
+          `Шаг 3: Исключи корень $x = -${wrongRoot}$, так как он обращает знаменатель в ноль.`
+        ],
+        explanation: `По ОДЗ $x \\neq -${wrongRoot}$. Числитель равен нулю при $x = ${root}$ и $x = -${wrongRoot}$, но $-${wrongRoot}$ не подходит по ОДЗ. Ответ: $${root}$.`
+      };
+    }
+    const a = randInt(2, 5);
+    const k = randInt(2, 6);
+    const ans = a * k;
+    const correct = `$${ans}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${k}$`,
+      `$-${ans}$`,
+      `$\\frac{${k}}{${a}}$`
+    ]);
+    return {
+      patternId: 'm3_s5',
+      prompt: `Решите дробное уравнение ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Убедись, что знаменатель $${a} \\neq 0$.`,
+        `Шаг 2: Умножь обе части уравнения на $${a}$, чтобы избавиться от дроби.`,
+        `Шаг 3: Вычисли $x = ${k} \\cdot ${a}$.`
+      ],
+      explanation: `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
+    };
+  },
+
+  // --- МОДУЛЬ 4: Неравенства и системы неравенств ---
+  'm4_s1': () => {
+    const a = randInt(2, 5);
+    const bound = randInt(2, 6);
+    const rhs = -a * bound;
+    const correct = `$x < ${bound}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$x > ${bound}$`,
+      `$x < -${bound}$`,
+      `$x > -${bound}$`
+    ]);
+    return {
+      patternId: 'm4_s1',
+      prompt: `Решите линейное неравенство: $$-${a}x > ${rhs}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Чтобы выразить $x$, раздели обе части неравенства на $-${a}$.`,
+        `Шаг 2: При делении на отрицательное число знак неравенства меняется на противоположный ($>$ на $<$).`,
+        `Шаг 3: Посчитай правую часть: $\\frac{${rhs}}{-${a}}$.`
+      ],
+      explanation: `Делим на $-${a}$ и меняем знак: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
+    };
+  },
+  'm4_s2': () => {
+    const r = randInt(2, 6);
+    const correct = `$(-\\infty; -${r}) \\cup (${r}; +\\infty)$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$(-${r}; ${r})$`,
+      `$(${r}; +\\infty)$`,
+      `$(-\\infty; ${r})$`
+    ]);
+    return {
+      patternId: 'm4_s2',
+      prompt: `Решите квадратное неравенство: $$x^2 - ${r * r} > 0$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Разложи левую часть: $(x - ${r})(x + ${r}) > 0$.`,
+        `Шаг 2: Корни выражения — точки $-${r}$ и $${r}$. Ветви параболы направлены вверх.`,
+        `Шаг 3: Нам нужно, чтобы значение было строго больше нуля — это крайние интервалы.`
+      ],
+      explanation: `$(x - ${r})(x + ${r}) > 0$ выполняется при $x < -${r}$ или $x > ${r}$, то есть на $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
+    };
+  },
+  'm4_s3': () => {
+    const low = randInt(1, 4);
+    const high = randInt(low + 2, 8);
+    const correct = `$(${high}; +\\infty)$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$(${low}; ${high})$`,
+      `$(-\\infty; ${low})$`,
+      `$(${low}; +\\infty)$`
+    ]);
+    return {
+      patternId: 'm4_s3',
+      prompt: `Найдите решение системы неравенств: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: В системе оба неравенства должны выполняться одновременно.`,
+        `Шаг 2: Если число больше $${high}$, то оно автоматически больше и меньшего числа $${low}$.`,
+        `Шаг 3: Пересечение лучей $(${low}; +\\infty)$ и $(${high}; +\\infty)$ — это $(${high}; +\\infty)$.`
+      ],
+      explanation: `Одновременно $x > ${low}$ и $x > ${high}$ выполняется при $x > ${high}$, то есть на $(${high}; +\\infty)$.`
+    };
+  },
+
+  // --- МОДУЛЬ 5: Функции и графики ---
+  'm5_s1': () => {
+    const up = randInt(0, 1) === 1;
+    const a = up ? randInt(1, 4) : -randInt(1, 4);
+    const c = randInt(-6, 6);
+    const correct = up ? `Ветви вверх, пересекает $Oy$ в $(0; ${c})$` : `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      up ? `Ветви вниз, пересекает $Oy$ в $(0; ${c})$` : `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`,
+      `Ветви вверх, пересекает $Oy$ в $(0; ${-c})$`,
+      `Прямая линия с углом наклона $${a}$`
+    ]);
+    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+    return {
+      patternId: 'm5_s1',
+      prompt: `Определите направление ветвей и точку пересечения с осью $Oy$ для параболы: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Посмотри на знак старшего коэффициента $a = ${a}$ при $x^2$: он задаёт направление ветвей параболы.`,
+        `Шаг 2: Чтобы найти пересечение с осью $Oy$, подставь $x = 0$.`,
+        `Шаг 3: При $x = 0$ остаётся свободный член $y = ${c}$.`
+      ],
+      explanation: `Так как $a = ${a}$, ветви направлены ${up ? 'вверх' : 'вниз'}, а при $x = 0$ получаем $y = ${c}$ — точка $(0; ${c})$.`
+    };
+  },
+  'm5_s2': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const k = randInt(2, 6);
+      const xVal = randInt(2, 5);
+      const yPoint = k * xVal - k;
+      const correct = `$${k}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${yPoint}$`,
+        `$-${k}$`,
+        `$${xVal}$`
+      ]);
+      return {
+        patternId: 'm5_s2',
+        prompt: `График функции $y = kx - ${k}$ проходит через точку $A(${xVal}; ${yPoint})$. Найдите коэффициент $k$.`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Первая координата точки — это $x = ${xVal}$, вторая — $y = ${yPoint}$.`,
+          `Шаг 2: Подставь эти числа в уравнение прямой: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
+          `Шаг 3: Реши полученное линейное уравнение относительно $k$.`
+        ],
+        explanation: `Подставляем $x = ${xVal}, y = ${yPoint}$: $${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
+      };
+    }
+    const x0 = randInt(-3, 3);
+    const y0 = randInt(-4, 4);
+    const a = pick([1, -1, 2]);
+    const b = -2 * a * x0;
+    const c = a * x0 * x0 + y0;
+    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+    const correct = `$x = ${x0}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$x = ${y0}$`,
+      `$x = ${-x0}$`,
+      `$y = ${y0}$`
+    ]);
+    return {
+      patternId: 'm5_s2',
+      prompt: `Найдите ось симметрии параболы: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Ось симметрии параболы проходит вертикально через её вершину: её уравнение имеет вид $x = x_0$.`,
+        `Шаг 2: Вычисли $x_0 = -\\frac{b}{2a}$ для $a = ${a}$ и $b = ${b}$.`,
+        `Шаг 3: Запиши уравнение прямой $x = ${x0}$.`
+      ],
+      explanation: `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. Ось симметрии параболы — прямая $x = ${x0}$.`
+    };
+  },
+  'm5_s3': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const k = pick([4, 6, 8, 12]);
+      const xVal = pick([2, 3, 4]);
+      const ansText = formatFractionLatex(k, xVal);
+      const negAnsText = ansText.startsWith('-') ? ansText.slice(1) : `-${ansText}`;
+      const correct = `$${ansText}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${negAnsText}$`,
+        `$${k * xVal}$`,
+        `$${xVal}$`
+      ]);
+      return {
+        patternId: 'm5_s3',
+        prompt: `Гипербола задана формулой $y = \\frac{${k}}{x}$. Найдите значение функции $y$ при $x = ${xVal}$.`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Подставь значение $x = ${xVal}$ в формулу гиперболы $y = \\frac{${k}}{x}$.`,
+          `Шаг 2: Убедись, что $x \\neq 0$ — здесь $${xVal} \\neq 0$, точка лежит на графике.`,
+          `Шаг 3: Вычисли значение дроби и при необходимости сократи её.`
+        ],
+        explanation: `Подставляем $x = ${xVal}$: $y = \\frac{${k}}{${xVal}} = ${ansText}$.`
+      };
+    }
+    const k = randInt(2, 7);
+    const correct = `I и III четвертях`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `II и IV четвертях`,
+      `I и II четвертях`,
+      `III и IV четвертях`
+    ]);
+    return {
+      patternId: 'm5_s3',
+      prompt: `В каких координатных четвертях расположены ветви гиперболы $y = \\frac{${k}}{x}$?`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Обрати внимание на знак коэффициента $k = ${k}$ в числителе.`,
+        `Шаг 2: Коэффициент положительный ($k > 0$), значит при $x > 0$ будет $y > 0$, а при $x < 0$ будет $y < 0$.`,
+        `Шаг 3: Вспомни номера четвертей, где знаки $x$ и $y$ совпадают.`
+      ],
+      explanation: `При $k = ${k} > 0$ ветви гиперболы лежат в I ($x>0, y>0$) и III ($x<0, y<0$) четвертях.`
+    };
+  },
+
+  // --- МОДУЛЬ 6: Прогрессии ---
+  'm6_s1': () => {
+    const a1 = randInt(2, 10);
+    const d = randInt(2, 6);
+    const n = randInt(5, 8);
+    const ans = a1 + d * (n - 1);
+    const correct = `$${ans}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${a1 + d * n}$`,
+      `$${a1 * n + d}$`,
+      `$${ans - d}$`
+    ]);
+    return {
+      patternId: 'm6_s1',
+      prompt: `В арифметической прогрессии $a_1 = ${a1}$, разность $d = ${d}$. Найдите $a_{${n}}$.`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Формула $n$-го члена арифметической прогрессии: $a_n = a_1 + d(n - 1)$.`,
+        `Шаг 2: Подставь числа: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
+        `Шаг 3: Сначала выполни умножение $${d} \\cdot ${n - 1}$, затем прибавь $${a1}$.`
+      ],
+      explanation: `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${a1} + ${d * (n - 1)} = ${ans}$.`
+    };
+  },
+  'm6_s2': () => {
+    const b1 = pick([1, 2, 3]);
+    const q = pick([2, 3]);
+    const n = randInt(3, 5);
+    const ans = b1 * Math.pow(q, n - 1);
+    const correct = `$${ans}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${b1 * Math.pow(q, n)}$`,
+      `$${b1 + q * (n - 1)}$`,
+      `$${ans * q}$`
+    ]);
+    return {
+      patternId: 'm6_s2',
+      prompt: `В геометрической прогрессии $b_1 = ${b1}$, знаменатель $q = ${q}$. Найдите $b_{${n}}$.`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Формула $n$-го члена геометрической прогрессии: $b_n = b_1 \\cdot q^{n - 1}$.`,
+        `Шаг 2: Найди степень знаменателя: $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
+        `Шаг 3: Умножь на $b_1 = ${b1}$.`
+      ],
+      explanation: `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${b1} \\cdot ${Math.pow(q, n - 1)} = ${ans}$.`
+    };
+  },
+  'm6_s3': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const a1 = randInt(2, 6);
+      const d = randInt(2, 4);
+      const n = 5;
+      const an = a1 + d * (n - 1);
+      const sum = ((a1 + an) * n) / 2;
+      const correct = `$${sum}$`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `$${an * n}$`,
+        `$${a1 + an}$`,
+        `$${sum - a1}$`
+      ]);
+      return {
+        patternId: 'm6_s3',
+        prompt: `Найдите сумму первых $${n}$ членов арифметической прогрессии, если $a_1 = ${a1}$ и $d = ${d}$.`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Сначала найди пятый член прогрессии: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
+          `Шаг 2: Используй формулу суммы $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
+          `Шаг 3: Подставь числа: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
+        ],
+        explanation: `$a_5 = ${an}$. Тогда $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${(a1 + an) / 2} \\cdot 5 = ${sum}$.`
+      };
+    }
+    const b1 = pick([1, 2, 3]);
+    const q = 2;
+    const n = 4;
+    const sumGeom = (b1 * (Math.pow(q, n) - 1)) / (q - 1);
+    const correct = `$${sumGeom}$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$${b1 * Math.pow(q, n - 1)}$`,
+      `$${b1 * n + q}$`,
+      `$${sumGeom - b1}$`
+    ]);
+    return {
+      patternId: 'm6_s3',
+      prompt: `Найдите сумму первых $${n}$ членов геометрической прогрессии, если $b_1 = ${b1}$ и $q = ${q}$.`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Выпиши первые $${n}$ членов прогрессии: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$ (или используй формулу $S_n = \\frac{b_1(q^n - 1)}{q - 1}$).`,
+        `Шаг 2: Сложи полученные члены прогрессии.`,
+        `Шаг 3: Проверь расчёт.`
+      ],
+      explanation: `Первые 4 члена: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Их сумма равна $${sumGeom}$.`
+    };
+  },
+
+  // --- МОДУЛЬ 7: Системы уравнений ---
+  'm7_s1': () => {
+    const x = randInt(1, 5);
+    const y = randInt(1, 5);
+    const sum = x + y;
+    const diff = x - y;
+    const correct = `$(${x}; ${y})$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$(${y}; ${x})$`,
+      `$(${x}; -${y})$`,
+      `$(${-x}; ${y})$`
+    ]);
+    return {
+      patternId: 'm7_s1',
+      prompt: `Решите систему уравнений методом сложения: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Сложи левые и правые части уравнений: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
+        `Шаг 2: Переменная $y$ взаимно уничтожается, остаётся $2x = ${sum + diff}$, откуда $x = ${x}$.`,
+        `Шаг 3: Подставь $x = ${x}$ в первое уравнение и найди $y$.`
+      ],
+      explanation: `Складывая уравнения, получаем $2x = ${sum + diff} \\Rightarrow x = ${x}$. Тогда $y = ${sum} - ${x} = ${y}$. Ответ: $(${x}; ${y})$.`
+    };
+  },
+  'm7_s2': () => {
+    const mode = randInt(0, 1);
+    if (mode === 0) {
+      const p1 = randInt(25, 45);
+      const p2 = randInt(15, 30);
+      const total1 = 2 * p1 + p2;
+      const total2 = p1 + 2 * p2;
+      const correct = `Тетрадь ${p1} руб., ручка ${p2} руб.`;
+      const { options, correctIndex } = buildOptions(correct, [
+        `Тетрадь ${p2} руб., ручка ${p1} руб.`,
+        `Тетрадь ${p1 + 5} руб., ручка ${p2 - 5} руб.`,
+        `Тетрадь ${p1 - 5} руб., ручка ${p2 + 5} руб.`
+      ]);
+      return {
+        patternId: 'm7_s2',
+        prompt: `Текстовая задача: За 2 тетради и 1 ручку заплатили $${total1}$ руб., а за 1 тетрадь и 2 ручки — $${total2}$ руб. Сколько стоят тетрадь и ручка по отдельности?`,
+        options,
+        correctIndex,
+        hints: [
+          `Шаг 1: Обозначь цену тетради за $x$, а цену ручки за $y$.`,
+          `Шаг 2: Составь систему: $2x + y = ${total1}$ и $x + 2y = ${total2}$.`,
+          `Шаг 3: Сложи оба уравнения, чтобы получить $3x + 3y = ${total1 + total2}$, раздели на 3 ($x + y = ${(total1 + total2) / 3}$) и вычти из первого уравнения.`
+        ],
+        explanation: `Из системы $2x + y = ${total1}$ и $x + 2y = ${total2}$ получаем: тетрадь $x = ${p1}$ руб., ручка $y = ${p2}$ руб.`
+      };
+    }
+    const x = randInt(2, 5);
+    const y = randInt(1, 4);
+    const sumSq = x * x + y * y;
+    const sumLin = x + y;
+    const correct = `$(${x}; ${y})$ и $(${y}; ${x})$`;
+    const { options, correctIndex } = buildOptions(correct, [
+      `$(${x}; ${y})$`,
+      `$(${-x}; ${-y})$`,
+      `$(${sumLin}; ${sumSq})$`
+    ]);
+    return {
+      patternId: 'm7_s2',
+      prompt: `Решите систему уравнений: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`,
+      options,
+      correctIndex,
+      hints: [
+        `Шаг 1: Вырази $y = ${sumLin} - x$ из первого уравнения и подставь во второе.`,
+        `Шаг 2: Раскрой скобки и приведи подобные: получится квадратное уравнение с корнями $${x}$ и $${y}$.`,
+        `Шаг 3: Для каждого $x$ найди соответствующее $y$ (их будет две пары).`
+      ],
+      explanation: `Подставляя $y = ${sumLin} - x$, получаем пары решений: $(${x}; ${y})$ и $(${y}; ${x})$.`
+    };
+  }
+};
+
+const CURRICULUM = [
+  {
+    id: 'mod1',
+    grade: '8 класс',
+    title: 'Рациональные дроби, степени и модули',
+    description: 'Сокращение дробей, свойства степеней, отрицательные показатели, сложение дробей и уравнения с модулем.',
+    color: 'from-sky-500 to-blue-600',
+    sublevels: [
+      {
+        id: 'm1_s1',
+        title: 'Сокращение рациональных дробей',
+        generatorKey: 'm1_s1',
+        count: 15,
+        theory: 'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.'
+      },
+      {
+        id: 'm1_s2',
+        title: 'Свойства степеней с целым показателем',
+        generatorKey: 'm1_s2',
+        count: 15,
+        theory: 'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.'
+      },
+      {
+        id: 'm1_s3',
+        title: 'Отрицательные степени чисел',
+        generatorKey: 'm1_s3',
+        count: 15,
+        theory: 'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.'
+      },
+      {
+        id: 'm1_s4',
+        title: 'Сложение и вычитание дробей',
+        generatorKey: 'm1_s4',
+        count: 15,
+        theory: 'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.'
+      },
+      {
+        id: 'm1_s5',
+        title: 'Простейшие уравнения с модулем',
+        generatorKey: 'm1_s5',
+        count: 15,
+        theory: 'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.'
+      }
+    ]
+  },
+  {
+    id: 'mod2',
+    grade: '8 класс',
+    title: 'Квадратные корни',
+    description: 'Вычисление радикалов, вынесение множителя из-под корня и действия с подобными корнями.',
+    color: 'from-cyan-500 to-teal-600',
+    sublevels: [
+      {
+        id: 'm2_s1',
+        title: 'Вычисление корней и $\\sqrt{a^2}$',
+        generatorKey: 'm2_s1',
+        count: 15,
+        theory: 'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
+      },
+      {
+        id: 'm2_s2',
+        title: 'Вынесение множителя из-под корня',
+        generatorKey: 'm2_s2',
+        count: 15,
+        theory: 'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.'
+      },
+      {
+        id: 'm2_s3',
+        title: 'Сложение и вычитание радикалов',
+        generatorKey: 'm2_s3',
+        count: 15,
+        theory: 'Складывать и вычитать можно только подобные радикалы — с одинаковым подкоренным выражением: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$. Само число под корнем при этом не меняется.'
+      }
+    ]
+  },
+  {
+    id: 'mod3',
+    grade: '8–9 класс',
+    title: 'Квадратные уравнения и ФСУ',
+    description: 'Неполные уравнения, скобки с ФСУ, дискриминант и теорема Виета, дробно-рациональные уравнения и текстовые задачи.',
+    color: 'from-indigo-500 to-violet-600',
+    sublevels: [
+      {
+        id: 'm3_s1',
+        title: 'Неполные квадратные уравнения',
+        generatorKey: 'm3_s1',
+        count: 15,
+        theory: 'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.'
+      },
+      {
+        id: 'm3_s2',
+        title: 'Уравнения со скобками и ФСУ',
+        generatorKey: 'm3_s2',
+        count: 15,
+        theory: 'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.'
+      },
+      {
+        id: 'm3_s3',
+        title: 'Дискриминант и теорема Виета',
+        generatorKey: 'm3_s3',
+        count: 15,
+        theory: 'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.'
+      },
+      {
+        id: 'm3_s4',
+        title: 'Текстовые задачи на уравнения',
+        generatorKey: 'm3_s4',
+        count: 15,
+        theory: 'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.'
+      },
+      {
+        id: 'm3_s5',
+        title: 'Дробно-рациональные уравнения и ОДЗ',
+        generatorKey: 'm3_s5',
+        count: 15,
+        theory: 'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.'
+      }
+    ]
+  },
+  {
+    id: 'mod4',
+    grade: '8–9 класс',
+    title: 'Неравенства и системы неравенств',
+    description: 'Линейные неравенства со сменой знака, квадратные неравенства методом интервалов и системы неравенств.',
+    color: 'from-amber-500 to-orange-600',
+    sublevels: [
+      {
+        id: 'm4_s1',
+        title: 'Линейные неравенства',
+        generatorKey: 'm4_s1',
+        count: 15,
+        theory: 'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).'
+      },
+      {
+        id: 'm4_s2',
+        title: 'Квадратные неравенства',
+        generatorKey: 'm4_s2',
+        count: 15,
+        theory: 'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.'
+      },
+      {
+        id: 'm4_s3',
+        title: 'Системы неравенств',
+        generatorKey: 'm4_s3',
+        count: 15,
+        theory: 'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).'
+      }
+    ]
+  },
+  {
+    id: 'mod5',
+    grade: '8–9 класс',
+    title: 'Функции и графики',
+    description: 'Парабола, направление ветвей, ось симметрии, пересечение с осями и гипербола.',
+    color: 'from-fuchsia-500 to-pink-600',
+    sublevels: [
+      {
+        id: 'm5_s1',
+        title: 'Парабола: ветви и точка на $Oy$',
+        generatorKey: 'm5_s1',
+        count: 15,
+        theory: 'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.'
+      },
+      {
+        id: 'm5_s2',
+        title: 'Коэффициент прямой и ось параболы',
+        generatorKey: 'm5_s2',
+        count: 15,
+        theory: 'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.'
+      },
+      {
+        id: 'm5_s3',
+        title: 'Гипербола $y = k/x$ и четверти',
+        generatorKey: 'm5_s3',
+        count: 15,
+        theory: 'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.'
+      }
+    ]
+  },
+  {
+    id: 'mod6',
+    grade: '9 класс',
+    title: 'Прогрессии',
+    description: 'Арифметическая и геометрическая прогрессии, $n$-й член и сумма первых членов.',
+    color: 'from-emerald-500 to-green-600',
+    sublevels: [
+      {
+        id: 'm6_s1',
+        title: 'Арифметическая прогрессия ($a_n$)',
+        generatorKey: 'm6_s1',
+        count: 15,
+        theory: 'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.'
+      },
+      {
+        id: 'm6_s2',
+        title: 'Геометрическая прогрессия ($b_n$)',
+        generatorKey: 'm6_s2',
+        count: 15,
+        theory: 'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.'
+      },
+      {
+        id: 'm6_s3',
+        title: 'Сумма членов прогрессии ($S_n$)',
+        generatorKey: 'm6_s3',
+        count: 15,
+        theory: 'Сумма первых $n$ членов арифметической прогрессии равна $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Для геометрической прогрессии при $q \\neq 1$ применяется формула $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.'
+      }
+    ]
+  },
+  {
+    id: 'mod7',
+    grade: '8–9 класс',
+    title: 'Системы уравнений',
+    description: 'Системы линейных и нелинейных уравнений, метод сложения и текстовые задачи.',
+    color: 'from-rose-500 to-red-600',
+    sublevels: [
+      {
+        id: 'm7_s1',
+        title: 'Системы линейных уравнений',
+        generatorKey: 'm7_s1',
+        count: 15,
+        theory: 'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.'
+      },
+      {
+        id: 'm7_s2',
+        title: 'Нелинейные системы и текстовые задачи',
+        generatorKey: 'm7_s2',
+        count: 15,
+        theory: 'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.'
+      }
+    ]
+  }
+];
+
+function generateTaskByKey(key) {
+  const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
+  return gen();
+}
+
+function generateGraduatedTask(key, index, totalCount) {
+  const isFinalComplex = totalCount >= 2 && index >= totalCount - 2;
+  const isSecondComplex = index === totalCount - 1;
+  const stageRatio = totalCount > 1 ? index / (totalCount - 1) : 0;
+
+  if (!isFinalComplex) {
+    const baseTask = generateTaskByKey(key);
+    const tierLabel =
+      stageRatio < 0.35
+        ? 'Базовый уровень'
+        : stageRatio < 0.72
+          ? 'Средний уровень'
+          : 'Повышенный уровень';
+
+    const scaledHints =
+      stageRatio < 0.35 && Array.isArray(baseTask.hints)
+        ? baseTask.hints
+        : stageRatio < 0.72 && Array.isArray(baseTask.hints)
+          ? baseTask.hints.slice(0, Math.max(1, baseTask.hints.length - 1))
+          : Array.isArray(baseTask.hints)
+            ? [baseTask.hints[0]]
+            : [];
+
+    return {
+      ...baseTask,
+      hints: scaledHints,
+      difficultyTier: tierLabel,
+      isComplexEnding: false
+    };
+  }
+
+  const allKeys = Object.keys(TASK_GENERATORS);
+  const currentIdx = Math.max(0, allKeys.indexOf(key));
+  const prevKey =
+    currentIdx > 0
+      ? allKeys[(currentIdx - 1 + (isSecondComplex ? -1 : 0) + allKeys.length) % allKeys.length]
+      : allKeys[(currentIdx + 1) % allKeys.length];
+
+  const primaryTask = generateTaskByKey(key);
+  const secondaryTask = generateTaskByKey(prevKey);
+
+  const combinedPrompt = isSecondComplex
+    ? `Большая составная задача (текущая тема + предыдущие микротемы): Реши задание по текущей теме — ${primaryTask.prompt}\n\nСвязка с предыдущей микротемой: ${secondaryTask.explanation}`
+    : `Большая задача (опора на текущую микротему и пройденный материал): Выполни пример по текущей теме — ${primaryTask.prompt}\n\nПроверка по предыдущей микротеме: ${secondaryTask.explanation}`;
+
+  const combinedHints = [
+    ...(Array.isArray(primaryTask.hints) ? primaryTask.hints : []),
+    `Шаг связки с прошлыми темами: убедись, что ответ согласуется с правилом (${secondaryTask.options[secondaryTask.correctIndex]}).`
+  ];
+
+  const combinedExplanation = `Решение по текущей микротеме: ${primaryTask.explanation}\n\nОпора на предыдущие микротемы: ${secondaryTask.explanation}`;
+
+  return {
+    patternId: primaryTask.patternId,
+    prompt: combinedPrompt,
+    options: primaryTask.options,
+    correctIndex: primaryTask.correctIndex,
+    hints: combinedHints,
+    explanation: combinedExplanation,
+    difficultyTier: isSecondComplex
+      ? 'Большая задача 2/2'
+      : 'Большая задача 1/2',
+    isComplexEnding: true
+  };
+}
+
+function findLessonMeta(moduleId, sublevelId) {
+  for (const mod of CURRICULUM) {
+    if (!moduleId || mod.id === moduleId) {
+      const sub = mod.sublevels.find((s) => s.id === sublevelId);
+      if (sub) return { module: mod, sublevel: sub };
+    }
+  }
+  const firstMod = CURRICULUM[0];
+  return { module: firstMod, sublevel: firstMod.sublevels[0] };
+}
+
+// ============================================================================
+// 5. ЛОКАЛЬНОЕ ХРАНИЛИЩЕ ПРОГРЕССА И ТЕМЫ (БЕЗ ОБЛАКА И АККАУНТОВ)
+// ============================================================================
+const STORAGE_KEY = 'algebra89_local_progress_v2';
+
+const DEFAULT_PROGRESS = {
+  themeId: 'graphite',
+  streak: 0,
+  totalSolved: 0,
+  sublevelStats: {},
+  weakPatterns: [],
+  diagnosticResults: null,
+  lastSession: null
+};
+
+function loadProgress() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return { ...DEFAULT_PROGRESS };
+    }
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PROGRESS };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PROGRESS };
+
+    return {
+      themeId: COLOR_THEMES[parsed.themeId] ? parsed.themeId : 'graphite',
+      streak: typeof parsed.streak === 'number' && parsed.streak >= 0 ? parsed.streak : 0,
+      totalSolved: typeof parsed.totalSolved === 'number' && parsed.totalSolved >= 0 ? parsed.totalSolved : 0,
+      sublevelStats:
+        parsed.sublevelStats && typeof parsed.sublevelStats === 'object'
+          ? parsed.sublevelStats
+          : {},
+      weakPatterns: Array.isArray(parsed.weakPatterns) ? parsed.weakPatterns.slice(0, 20) : [],
+      diagnosticResults:
+        parsed.diagnosticResults && typeof parsed.diagnosticResults === 'object'
+          ? parsed.diagnosticResults
+          : null,
+      lastSession:
+        parsed.lastSession && typeof parsed.lastSession === 'object'
+          ? parsed.lastSession
+          : null
+    };
+  } catch {
+    return { ...DEFAULT_PROGRESS };
+  }
+}
+
+function writeProgressToStorage(data) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+  } catch {
+    // Игнорируем ошибки квоты или приватного режима браузера
+  }
+}
+
+// ============================================================================
+// 6. МОДАЛЬНОЕ ОКНО СПРАВОЧНИКА ФОРМУЛ
+// ============================================================================
+function FormulaModal({ open, onClose }) {
+  const [activeTab, setActiveTab] = useState(FORMULA_SECTIONS[0].id);
+
+  if (!open) return null;
+
+  const currentSection =
+    FORMULA_SECTIONS.find((s) => s.id === activeTab) || FORMULA_SECTIONS[0];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-strong)',
+          color: 'var(--text-primary)'
+        }}
+        className="w-full max-w-3xl max-h-[88vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{ borderColor: 'var(--border-subtle)' }}
+          className="px-5 py-4 border-b flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)'
+              }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center"
+            >
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold">Справочник формул и правил</h2>
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+                Открывай в любой момент во время практики
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            aria-label="Закрыть справочник"
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)'
+            }}
+            className="p-2.5 rounded-xl border hover:opacity-80 transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-control)'
+          }}
+          className="px-4 py-2.5 border-b flex gap-2 overflow-x-auto"
+        >
+          {FORMULA_SECTIONS.map((sec) => {
+            const active = sec.id === currentSection.id;
+            return (
+              <button
+                key={sec.id}
+                onClick={() => setActiveTab(sec.id)}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--accent)',
+                        color: '#ffffff',
+                        borderColor: 'var(--accent)'
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-surface)',
+                        color: 'var(--text-secondary)',
+                        borderColor: 'var(--border-subtle)'
+                      }
+                }
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+              >
+                {sec.title}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm sm:text-base font-bold">{currentSection.title}</h3>
+            <span
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)'
+              }}
+              className="text-xs font-semibold px-2.5 py-1 rounded-lg"
+            >
+              {currentSection.badge}
+            </span>
+          </div>
+
+          {currentSection.items.map((item, idx) => (
+            <div
+              key={idx}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="p-4 rounded-xl border space-y-2"
+            >
+              <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+                {item.name}
+              </div>
+              <div className="text-base sm:text-lg font-semibold">
+                <MathText text={item.formula} />
+              </div>
+              <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+                <MathText text={item.note} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. ГЛАВНЫЙ ЭКРАН ВЫБОРА ТЕМ И НАСТРОЕК ОФОРМЛЕНИЯ
+// ============================================================================
+function DashboardView({
+  progress,
+  onSelectTheme,
+  onStartLesson,
+  onStartDiagnostic,
+  onStartMix,
+  onOpenFormulas,
+  onResetProgress
+}) {
+  const [gradeFilter, setGradeFilter] = useState('all');
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const filteredModules = useMemo(() => {
+    if (gradeFilter === 'all') return CURRICULUM;
+    return CURRICULUM.filter((m) => m.grade.includes(gradeFilter));
+  }, [gradeFilter]);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-text)'
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                Тест уровня
+              </span>
+              {progress.diagnosticResults && (
+                <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                  Пройден ранее
+                </span>
+              )}
+            </div>
+            <h2 className="text-lg font-bold">Диагностика знаний (8–9 класс)</h2>
+            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+              Быстро покажет сильные и слабые разделы и подскажет, с какой темы лучше начать практику.
+            </p>
+          </div>
+          <button
+            onClick={onStartDiagnostic}
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: '#ffffff'
+            }}
+            className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
+          >
+            <Target className="w-4 h-4" />
+            Пройти диагностику
+          </button>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                style={{
+                  backgroundColor: 'var(--accent-soft)',
+                  color: 'var(--accent-text)'
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                Память в долгую
+              </span>
+              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                5 задач вперемешку
+              </span>
+            </div>
+            <h2 className="text-lg font-bold">Микс-повторение и сложные примеры</h2>
+            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+              Перемешивает задачи из разных тем и делает упор на примеры, в которых ты ошибался.
+            </p>
+          </div>
+          <div className="flex gap-2.5">
+            <button
+              onClick={onStartMix}
+              style={{
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
+              }}
+              className="flex-1 py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              Запустить микс
+            </button>
+            <button
+              onClick={onOpenFormulas}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}
+              className="py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              Формулы
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            style={{ color: 'var(--text-muted)' }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
+          >
+            <Palette className="w-4 h-4" />
+            Тема оформления:
+          </span>
+          {Object.values(COLOR_THEMES).map((theme) => {
+            const active = progress.themeId === theme.id;
+            return (
+              <button
+                key={theme.id}
+                onClick={() => onSelectTheme(theme.id)}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--accent)',
+                        color: 'var(--text-primary)'
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-control)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)'
+                      }
+                }
+                className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+              >
+                <span
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: theme.swatch }}
+                />
+                {theme.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            style={{ color: 'var(--text-muted)' }}
+            className="inline-flex items-center gap-1 text-xs font-semibold mr-1"
+          >
+            <Filter className="w-3.5 h-3.5" />
+            Класс:
+          </span>
+          {[
+            { id: 'all', label: 'Все темы' },
+            { id: '8', label: '8 класс' },
+            { id: '9', label: '9 класс' }
+          ].map((tab) => {
+            const active = gradeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setGradeFilter(tab.id)}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--accent)',
+                        color: '#ffffff',
+                        borderColor: 'var(--accent)'
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-control)',
+                        color: 'var(--text-secondary)',
+                        borderColor: 'var(--border-subtle)'
+                      }
+                }
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+            <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
+            Темы курса алгебры (8–9 класс)
+          </h2>
+          <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+            Выбирай любую тему в любом порядке
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4">
+          {filteredModules.map((mod, mIdx) => {
+            const diagScore = progress.diagnosticResults?.[mod.id];
+            const completedSublevels = mod.sublevels.filter(
+              (s) => (progress.sublevelStats?.[s.id]?.bestCorrect || 0) >= Math.max(1, s.count - 1)
+            ).length;
+
+            return (
+              <div
+                key={mod.id}
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+                className="rounded-2xl border p-5 space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-xs font-bold px-2.5 py-0.5 rounded-lg text-white bg-gradient-to-r ${mod.color}`}
+                      >
+                        Раздел {mIdx + 1} • {mod.grade}
+                      </span>
+                      <span style={{ color: 'var(--text-muted)' }} className="text-xs font-medium">
+                        Освоено тем: {completedSublevels} из {mod.sublevels.length}
+                      </span>
+                      {typeof diagScore === 'number' && (
+                        <span
+                          style={{
+                            backgroundColor: 'var(--accent-soft)',
+                            color: 'var(--accent-text)'
+                          }}
+                          className="text-xs font-semibold px-2 py-0.5 rounded-lg"
+                        >
+                          Тест: {diagScore}%
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold">
+                      <MathText text={mod.title} />
+                    </h3>
+                    <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
+                      <MathText text={mod.description} />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {mod.sublevels.map((sub, sIdx) => {
+                    const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
+                    const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
+
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => onStartLesson(mod.id, sub.id, 0)}
+                        style={{
+                          backgroundColor: 'var(--bg-control)',
+                          borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
+                        }}
+                        className="p-3.5 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
+                              Урок {mIdx + 1}.{sIdx + 1}
+                            </span>
+                            {isMastered ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Пройдено
+                              </span>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                                {sub.count} задач
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm font-semibold leading-snug">
+                            <MathText text={sub.title} />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                            Рекорд: {st.bestCorrect}/{sub.count}
+                          </span>
+                          <span
+                            style={{ color: 'var(--accent-text)' }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
+                          >
+                            Открыть
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Прогресс и настройки сохраняются локально в этом браузере.
+        </div>
+
+        {!confirmReset ? (
+          <button
+            onClick={() => setConfirmReset(true)}
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)'
+            }}
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto hover:opacity-90 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Сбросить прогресс
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                onResetProgress();
+                setConfirmReset(false);
+              }}
+              className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
+            >
+              Подтвердить сброс
+            </button>
+            <button
+              onClick={() => setConfirmReset(false)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+            >
+              Отмена
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 8. ТРЕНАЖЁР УРОКА И МИКС-ПОВТОРЕНИЯ (4 ВАРИАНТА, ПОДСКАЗКИ, АНАЛОГИ)
+// ============================================================================
+function PracticeSessionView({
+  mode,
+  moduleId,
+  sublevelId,
+  initialTaskIndex,
+  weakPatterns,
+  onBack,
+  onOpenFormulas,
+  onRecordResult,
+  onUpdateCheckpoint,
+  onSelectLesson
+}) {
+  const lessonMeta = useMemo(
+    () => findLessonMeta(moduleId, sublevelId),
+    [moduleId, sublevelId]
+  );
+
+  const totalTasks = mode === 'mix' ? 5 : lessonMeta.sublevel.count;
+
+  const buildInitialQueue = () => {
+    if (mode === 'mix') {
+      const allKeys = Object.keys(TASK_GENERATORS);
+      const queue = [];
+      for (let i = 0; i < 5; i++) {
+        const useWeak = weakPatterns.length > 0 && i % 2 === 0;
+        const key = useWeak
+          ? weakPatterns[i % weakPatterns.length]
+          : allKeys[Math.floor(Math.random() * allKeys.length)];
+        queue.push(generateTaskByKey(key));
+      }
+      return queue;
+    }
+
+    const queue = [];
+    for (let i = 0; i < totalTasks; i++) {
+      queue.push(generateGraduatedTask(lessonMeta.sublevel.generatorKey, i, totalTasks));
+    }
+    return queue;
+  };
+
+  const [tasks, setTasks] = useState(buildInitialQueue);
+  const safeStartIdx =
+    typeof initialTaskIndex === 'number' && initialTaskIndex >= 0 && initialTaskIndex < totalTasks
+      ? initialTaskIndex
+      : 0;
+  const [currentIndex, setCurrentIndex] = useState(safeStartIdx);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [hintsShown, setHintsShown] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [sessionAnswered, setSessionAnswered] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
+
+  const currentTask = tasks[currentIndex] || tasks[0];
+  const lastSavedCheckpointRef = useRef('');
+
+  useEffect(() => {
+    if (mode === 'lesson' && !isCompleted) {
+      const checkpointKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:${currentIndex}`;
+      if (lastSavedCheckpointRef.current !== checkpointKey) {
+        lastSavedCheckpointRef.current = checkpointKey;
+        onUpdateCheckpoint({
+          moduleId: lessonMeta.module.id,
+          sublevelId: lessonMeta.sublevel.id,
+          taskIndex: currentIndex
+        });
+      }
+    }
+  }, [mode, isCompleted, lessonMeta.module.id, lessonMeta.sublevel.id, currentIndex, onUpdateCheckpoint]);
+
+  const handleChooseOption = (idx) => {
+    if (isSubmitted || isCompleted) return;
+    setSelectedOption(idx);
+    setIsSubmitted(true);
+
+    const isRight = idx === currentTask.correctIndex;
+    setSessionAnswered((prev) => prev + 1);
+    if (isRight) {
+      setSessionCorrect((prev) => prev + 1);
+    }
+
+    onRecordResult({
+      mode,
+      moduleId: lessonMeta.module.id,
+      sublevelId: lessonMeta.sublevel.id,
+      patternId: currentTask.patternId,
+      isRight
+    });
+  };
+
+  const handleRevealHint = () => {
+    if (!currentTask.hints) return;
+    setHintsShown((prev) => Math.min(currentTask.hints.length, prev + 1));
+  };
+
+  const handleSimilarExample = () => {
+    const similarTask = currentTask.isComplexEnding
+      ? generateGraduatedTask(currentTask.patternId, currentIndex, totalTasks)
+      : generateTaskByKey(currentTask.patternId);
+    setTasks((prev) => {
+      const next = [...prev];
+      next[currentIndex] = similarTask;
+      return next;
+    });
+    setSelectedOption(null);
+    setIsSubmitted(false);
+    setHintsShown(0);
+  };
+
+  const handleNextTask = () => {
+    if (currentIndex + 1 >= totalTasks) {
+      setIsCompleted(true);
+      return;
+    }
+    setCurrentIndex((prev) => prev + 1);
+    setSelectedOption(null);
+    setIsSubmitted(false);
+    setHintsShown(0);
+  };
+
+  const handleRestartSameTopic = () => {
+    setTasks(buildInitialQueue());
+    setCurrentIndex(0);
+    setSelectedOption(null);
+    setIsSubmitted(false);
+    setHintsShown(0);
+    setSessionCorrect(0);
+    setSessionAnswered(0);
+    setIsCompleted(false);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (isCompleted) return;
+      if (!isSubmitted && ['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < currentTask.options.length) {
+          e.preventDefault();
+          handleChooseOption(idx);
+        }
+      } else if (isSubmitted && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        handleNextTask();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  if (isCompleted) {
+    const accuracy = sessionAnswered > 0 ? Math.round((sessionCorrect / sessionAnswered) * 100) : 0;
+    const nextSublevel =
+      mode === 'lesson'
+        ? (() => {
+            const idx = lessonMeta.module.sublevels.findIndex(
+              (s) => s.id === lessonMeta.sublevel.id
+            );
+            if (idx >= 0 && idx + 1 < lessonMeta.module.sublevels.length) {
+              return {
+                moduleId: lessonMeta.module.id,
+                sublevel: lessonMeta.module.sublevels[idx + 1]
+              };
+            }
+            const mIdx = CURRICULUM.findIndex((m) => m.id === lessonMeta.module.id);
+            if (mIdx >= 0 && mIdx + 1 < CURRICULUM.length) {
+              const nextM = CURRICULUM[mIdx + 1];
+              return {
+                moduleId: nextM.id,
+                sublevel: nextM.sublevels[0]
+              };
+            }
+            return null;
+          })()
+        : null;
+
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--accent-border)'
+          }}
+          className="rounded-2xl border p-6 sm:p-8 text-center space-y-5"
+        >
+          <div
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-text)'
+            }}
+            className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
+          >
+            <Trophy className="w-7 h-7" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-bold">
+              {mode === 'mix' ? 'Микс-повторение завершено' : 'Урок завершён'}
+            </h2>
+            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+              {mode === 'mix' ? (
+                'Отличная тренировка памяти и распознавания типов задач.'
+              ) : (
+                <MathText text={lessonMeta.sublevel.title} />
+              )}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+            <div
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="p-3.5 rounded-xl border"
+            >
+              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+                Верно решено
+              </div>
+              <div className="text-xl font-bold mt-0.5">
+                {sessionCorrect} / {totalTasks}
+              </div>
+            </div>
+            <div
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="p-3.5 rounded-xl border"
+            >
+              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+                Точность
+              </div>
+              <div className="text-xl font-bold mt-0.5">{accuracy}%</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              onClick={onBack}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)'
+              }}
+              className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
+            >
+              К списку тем
+            </button>
+            <button
+              onClick={handleRestartSameTopic}
+              style={{
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderColor: 'var(--border-strong)'
+              }}
+              className="px-4 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Ещё раз с новыми числами
+            </button>
+            {nextSublevel && (
+              <button
+                onClick={() => onSelectLesson(nextSublevel.moduleId, nextSublevel.sublevel.id, 0)}
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff'
+                }}
+                className="px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                Следующий урок
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isCorrectChoice = isSubmitted && selectedOption === currentTask.correctIndex;
+  const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          onClick={onBack}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
+        >
+          ← Все темы
+        </button>
+
+        <div className="flex items-center gap-2">
+          <span
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)'
+            }}
+            className="px-3 py-2 rounded-xl border text-xs font-semibold"
+          >
+            Задача {currentIndex + 1} из {totalTasks}
+          </span>
+          <button
+            onClick={onOpenFormulas}
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--accent-text)'
+            }}
+            className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4" />
+            Формулы
+          </button>
+        </div>
+      </div>
+
+      <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
+        <div
+          className="h-full transition-all duration-300"
+          style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
+        />
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-5 sm:p-7 space-y-6"
+      >
+        {mode === 'lesson' && lessonMeta.sublevel.theory && (
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--accent-border)'
+            }}
+            className="p-4 rounded-xl border space-y-1.5"
+          >
+            <div
+              style={{ color: 'var(--accent-text)' }}
+              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Краткая теория к микротеме
+            </div>
+            <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm leading-relaxed">
+              <MathText text={lessonMeta.sublevel.theory} />
+            </p>
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
+              {mode === 'mix' ? (
+                'Микс-повторение'
+              ) : (
+                <>
+                  <MathText text={lessonMeta.module.title} /> • <MathText text={lessonMeta.sublevel.title} />
+                </>
+              )}
+            </div>
+            {currentTask.difficultyTier && (
+              <span
+                style={{
+                  backgroundColor: currentTask.isComplexEnding ? 'var(--accent)' : 'var(--accent-soft)',
+                  color: currentTask.isComplexEnding ? '#ffffff' : 'var(--accent-text)'
+                }}
+                className="text-xs font-semibold px-2.5 py-1 rounded-lg"
+              >
+                {currentTask.difficultyTier}
+              </span>
+            )}
+          </div>
+          <div className="text-lg sm:text-2xl font-bold leading-snug">
+            <MathText text={currentTask.prompt} block />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {currentTask.options.map((opt, idx) => {
+            const isSelected = selectedOption === idx;
+            const isRightOption = idx === currentTask.correctIndex;
+
+            let borderColor = 'var(--border-strong)';
+            let bgColor = 'var(--bg-control)';
+            let badgeBg = 'var(--bg-surface-elevated)';
+            let badgeText = 'var(--text-secondary)';
+
+            if (isSubmitted) {
+              if (isRightOption) {
+                borderColor = '#10b981';
+                bgColor = 'rgba(16, 185, 129, 0.14)';
+                badgeBg = '#10b981';
+                badgeText = '#ffffff';
+              } else if (isSelected) {
+                borderColor = '#f43f5e';
+                bgColor = 'rgba(244, 63, 94, 0.14)';
+                badgeBg = '#f43f5e';
+                badgeText = '#ffffff';
+              }
+            } else if (isSelected) {
+              borderColor = 'var(--accent)';
+              bgColor = 'var(--accent-soft)';
+            }
+
+            return (
+              <button
+                key={idx}
+                disabled={isSubmitted}
+                onClick={() => handleChooseOption(idx)}
+                style={{
+                  backgroundColor: bgColor,
+                  borderColor
+                }}
+                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px]"
+              >
+                <span
+                  style={{
+                    backgroundColor: badgeBg,
+                    color: badgeText
+                  }}
+                  className="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0"
+                >
+                  {idx + 1}
+                </span>
+                <span className="text-sm sm:text-base font-semibold flex-1">
+                  <MathText text={opt} />
+                </span>
+                {isSubmitted && isRightOption && (
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                )}
+                {isSubmitted && isSelected && !isRightOption && (
+                  <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {!isSubmitted && Array.isArray(currentTask.hints) && currentTask.hints.length > 0 && (
+          <div className="space-y-3 pt-1">
+            <button
+              onClick={handleRevealHint}
+              disabled={hintsShown >= currentTask.hints.length}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: hintsShown >= currentTask.hints.length ? 'var(--text-muted)' : 'var(--accent-text)'
+              }}
+              className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            >
+              <Lightbulb className="w-4 h-4" />
+              {hintsShown < currentTask.hints.length
+                ? `Пошаговая подсказка (${hintsShown}/${currentTask.hints.length})`
+                : 'Все подсказки открыты'}
+            </button>
+
+            {hintsShown > 0 && (
+              <div className="space-y-2">
+                {currentTask.hints.slice(0, hintsShown).map((hint, hIdx) => (
+                  <div
+                    key={hIdx}
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent-border)',
+                      color: 'var(--text-primary)'
+                    }}
+                    className="p-3.5 rounded-xl border text-xs sm:text-sm"
+                  >
+                    <MathText text={hint} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isSubmitted && (
+          <div
+            style={{
+              backgroundColor: isCorrectChoice
+                ? 'rgba(16, 185, 129, 0.10)'
+                : 'rgba(244, 63, 94, 0.10)',
+              borderColor: isCorrectChoice
+                ? 'rgba(16, 185, 129, 0.35)'
+                : 'rgba(244, 63, 94, 0.35)'
+            }}
+            className="p-4 sm:p-5 rounded-xl border space-y-4"
+          >
+            <div className="flex items-start gap-2.5">
+              {isCorrectChoice ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              ) : (
+                <XCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1 text-sm">
+                <div className="font-bold">
+                  {isCorrectChoice ? 'Верно!' : 'Есть ошибка — разберём шаг за шагом:'}
+                </div>
+                <div style={{ color: 'var(--text-secondary)' }}>
+                  <MathText text={currentTask.explanation} />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+              {!isCorrectChoice ? (
+                <button
+                  onClick={handleSimilarExample}
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)'
+                  }}
+                  className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Решить похожий пример
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <button
+                onClick={handleNextTask}
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff'
+                }}
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
+              >
+                {currentIndex + 1 >= totalTasks ? 'Завершить сессию' : 'Следующая задача'}
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 9. ДИАГНОСТИЧЕСКИЙ ТЕСТ ПО ВСЕМ МОДУЛЯМ 8–9 КЛАССА
+// ============================================================================
+function DiagnosticView({
+  onBack,
+  onJumpToTopic,
+  onSaveDiagnostic
+}) {
+  const questions = useMemo(() => {
+    const list = [];
+    CURRICULUM.forEach((mod) => {
+      const sampleKeys = mod.sublevels.slice(0, 2).map((s) => s.generatorKey);
+      sampleKeys.forEach((key) => {
+        const task = generateTaskByKey(key);
+        list.push({
+          ...task,
+          moduleId: mod.id,
+          moduleTitle: mod.title
+        });
+      });
+    });
+    return list;
+  }, []);
+
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [finished, setFinished] = useState(false);
+
+  const currentQ = questions[step];
+
+  const handleAnswer = (idx) => {
+    if (selected !== null) return;
+    setSelected(idx);
+    const isRight = idx === currentQ.correctIndex;
+    const nextAnswers = [
+      ...answers,
+      { moduleId: currentQ.moduleId, isRight }
+    ];
+    setAnswers(nextAnswers);
+
+    setTimeout(() => {
+      if (step + 1 < questions.length) {
+        setStep((prev) => prev + 1);
+        setSelected(null);
+      } else {
+        const scores = {};
+        CURRICULUM.forEach((m) => {
+          const modAns = nextAnswers.filter((a) => a.moduleId === m.id);
+          const rightCount = modAns.filter((a) => a.isRight).length;
+          scores[m.id] = modAns.length > 0 ? Math.round((rightCount / modAns.length) * 100) : 0;
+        });
+        onSaveDiagnostic(scores);
+        setFinished(true);
+      }
+    }, 320);
+  };
+
+  if (finished) {
+    const scores = {};
+    CURRICULUM.forEach((m) => {
+      const modAns = answers.filter((a) => a.moduleId === m.id);
+      const rightCount = modAns.filter((a) => a.isRight).length;
+      scores[m.id] = modAns.length > 0 ? Math.round((rightCount / modAns.length) * 100) : 0;
+    });
+
+    const priorityModule =
+      CURRICULUM.find((m) => scores[m.id] < 100) || CURRICULUM[0];
+
+    return (
+      <div className="max-w-3xl mx-auto space-y-5">
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="rounded-2xl border p-6 sm:p-8 space-y-6"
+        >
+          <div className="space-y-1">
+            <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
+              Итоги диагностики
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold">Карта тем 8–9 классов</h2>
+            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+              Нажми на любую тему, чтобы сразу перейти к практике.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {CURRICULUM.map((m, idx) => {
+              const pct = scores[m.id] ?? 0;
+              return (
+                <div
+                  key={m.id}
+                  style={{
+                    backgroundColor: 'var(--bg-control)',
+                    borderColor: 'var(--border-subtle)'
+                  }}
+                  className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex items-center justify-between text-sm font-semibold">
+                      <span>
+                        {idx + 1}. <MathText text={m.title} />
+                      </span>
+                      <span style={{ color: 'var(--accent-text)' }}>{pct}%</span>
+                    </div>
+                    <div
+                      className="w-full h-2 rounded-full overflow-hidden"
+                      style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
+                    >
+                      <div
+                        className="h-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => onJumpToTopic(m.id, m.sublevels[0].id)}
+                    style={{
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      borderColor: 'var(--border-strong)'
+                    }}
+                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 hover:opacity-90 cursor-pointer"
+                  >
+                    К теме →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              onClick={onBack}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)'
+              }}
+              className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
+            >
+              На главную
+            </button>
+            <button
+              onClick={() => onJumpToTopic(priorityModule.id, priorityModule.sublevels[0].id)}
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: '#ffffff'
+              }}
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+            >
+              Начать с: {priorityModule.title} →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          onClick={onBack}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer"
+        >
+          ← На главную
+        </button>
+        <span
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+          className="px-3.5 py-2 rounded-xl border text-xs font-semibold"
+        >
+          Вопрос {step + 1} из {questions.length}
+        </span>
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-5 sm:p-7 space-y-5"
+      >
+        <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
+          <MathText text={currentQ.moduleTitle} />
+        </div>
+        <div className="text-lg sm:text-2xl font-bold">
+          <MathText text={currentQ.prompt} block />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {currentQ.options.map((opt, idx) => {
+            const isPicked = selected === idx;
+            return (
+              <button
+                key={idx}
+                disabled={selected !== null}
+                onClick={() => handleAnswer(idx)}
+                style={{
+                  backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
+                  borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
+                }}
+                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer"
+              >
+                <span
+                  style={{
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    color: 'var(--text-secondary)'
+                  }}
+                  className="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0"
+                >
+                  {idx + 1}
+                </span>
+                <span className="text-sm sm:text-base font-semibold">
+                  <MathText text={opt} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 10. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
+// ============================================================================
+export default function App() {
+  const [progress, setProgress] = useState(() => loadProgress());
+  const [view, setView] = useState('dashboard');
+  const [sessionKey, setSessionKey] = useState(0);
+  const [activeLesson, setActiveLesson] = useState(() => {
+    const saved = progress.lastSession;
+    if (saved?.moduleId && saved?.sublevelId) {
+      return {
+        moduleId: saved.moduleId,
+        sublevelId: saved.sublevelId,
+        taskIndex: saved.taskIndex || 0
+      };
+    }
+    return {
+      moduleId: CURRICULUM[0].id,
+      sublevelId: CURRICULUM[0].sublevels[0].id,
+      taskIndex: 0
+    };
+  });
+  const [formulasOpen, setFormulasOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const cssId = 'katex-stylesheet-cdn';
+    if (!document.getElementById(cssId)) {
+      const link = document.createElement('link');
+      link.id = cssId;
+      link.rel = 'stylesheet';
+      link.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
+      document.head.appendChild(link);
+    }
+
+    const scriptId = 'katex-script-cdn';
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement('script');
+      script.id = scriptId;
+      script.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }, []);
+
+  const updateProgress = (updater) => {
+    setProgress((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      writeProgressToStorage(next);
+      return next;
+    });
+  };
+
+  const handleSelectTheme = (themeId) => {
+    if (!COLOR_THEMES[themeId]) return;
+    updateProgress((prev) => ({
+      ...prev,
+      themeId
+    }));
+  };
+
+  const handleStartLesson = (moduleId, sublevelId, taskIndex = 0) => {
+    const meta = findLessonMeta(moduleId, sublevelId);
+    setActiveLesson({
+      moduleId: meta.module.id,
+      sublevelId: meta.sublevel.id,
+      taskIndex
+    });
+    setSessionKey((k) => k + 1);
+    setView('lesson');
+  };
+
+  const handleStartMix = () => {
+    setSessionKey((k) => k + 1);
+    setView('mix');
+  };
+
+  const handleStartDiagnostic = () => {
+    setSessionKey((k) => k + 1);
+    setView('diagnostic');
+  };
+
+  const handleRecordResult = ({ sublevelId, patternId, isRight }) => {
+    updateProgress((prev) => {
+      const prevSub = prev.sublevelStats?.[sublevelId] || {
+        bestCorrect: 0,
+        lastCorrect: 0,
+        attempts: 0
+      };
+      const nextLastCorrect = isRight ? prevSub.lastCorrect + 1 : prevSub.lastCorrect;
+      const nextBestCorrect = Math.max(prevSub.bestCorrect, nextLastCorrect);
+
+      let nextWeak = Array.isArray(prev.weakPatterns) ? [...prev.weakPatterns] : [];
+      if (!isRight && patternId) {
+        nextWeak = [patternId, ...nextWeak.filter((p) => p !== patternId)].slice(0, 12);
+      } else if (isRight && patternId) {
+        nextWeak = nextWeak.filter((p) => p !== patternId);
+      }
+
+      return {
+        ...prev,
+        streak: isRight ? prev.streak + 1 : 0,
+        totalSolved: isRight ? prev.totalSolved + 1 : prev.totalSolved,
+        sublevelStats: {
+          ...prev.sublevelStats,
+          [sublevelId]: {
+            bestCorrect: nextBestCorrect,
+            lastCorrect: nextLastCorrect,
+            attempts: prevSub.attempts + 1
+          }
+        },
+        weakPatterns: nextWeak
+      };
+    });
+  };
+
+  const handleUpdateCheckpoint = (checkpoint) => {
+    updateProgress((prev) => ({
+      ...prev,
+      lastSession: checkpoint
+    }));
+  };
+
+  const handleSaveDiagnostic = (scores) => {
+    updateProgress((prev) => ({
+      ...prev,
+      diagnosticResults: scores
+    }));
+  };
+
+  const handleResetProgress = () => {
+    const currentTheme = progress.themeId;
+    const resetState = {
+      ...DEFAULT_PROGRESS,
+      themeId: currentTheme
+    };
+    writeProgressToStorage(resetState);
+    setProgress(resetState);
+    setView('dashboard');
+  };
+
+  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.graphite;
+
+  return (
+    <div
+      style={{
+        ...currentTheme.vars,
+        backgroundColor: 'var(--bg-app)',
+        color: 'var(--text-primary)'
+      }}
+      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden"
+    >
+      <header
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="sticky top-0 z-30 border-b backdrop-blur-xs"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <button
+            onClick={() => setView('dashboard')}
+            className="flex items-center gap-3 text-left cursor-pointer"
+          >
+            <div
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: '#ffffff'
+              }}
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+            >
+              <Calculator className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-base sm:text-lg font-bold leading-tight">
+                Алгебра 8–9
+              </div>
+              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+                Практический тренажёр
+              </div>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => setFormulasOpen(true)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
+              }}
+              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Формулы</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+        {view === 'dashboard' && (
+          <DashboardView
+            progress={progress}
+            onSelectTheme={handleSelectTheme}
+            onStartLesson={handleStartLesson}
+            onStartDiagnostic={handleStartDiagnostic}
+            onStartMix={handleStartMix}
+            onOpenFormulas={() => setFormulasOpen(true)}
+            onResetProgress={handleResetProgress}
+          />
+        )}
+
+        {view === 'lesson' && (
+          <PracticeSessionView
+            key={`lesson-${sessionKey}-${activeLesson.moduleId}-${activeLesson.sublevelId}`}
+            mode="lesson"
+            moduleId={activeLesson.moduleId}
+            sublevelId={activeLesson.sublevelId}
+            initialTaskIndex={activeLesson.taskIndex}
+            weakPatterns={progress.weakPatterns}
+            onBack={() => setView('dashboard')}
+            onOpenFormulas={() => setFormulasOpen(true)}
+            onRecordResult={handleRecordResult}
+            onUpdateCheckpoint={handleUpdateCheckpoint}
+            onSelectLesson={handleStartLesson}
+          />
+        )}
+
+        {view === 'mix' && (
+          <PracticeSessionView
+            key={`mix-${sessionKey}`}
+            mode="mix"
+            moduleId={activeLesson.moduleId}
+            sublevelId={activeLesson.sublevelId}
+            initialTaskIndex={0}
+            weakPatterns={progress.weakPatterns}
+            onBack={() => setView('dashboard')}
+            onOpenFormulas={() => setFormulasOpen(true)}
+            onRecordResult={handleRecordResult}
+            onUpdateCheckpoint={handleUpdateCheckpoint}
+            onSelectLesson={handleStartLesson}
+          />
+        )}
+
+        {view === 'diagnostic' && (
+          <DiagnosticView
+            key={`diag-${sessionKey}`}
+            onBack={() => setView('dashboard')}
+            onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
+            onSaveDiagnostic={handleSaveDiagnostic}
+          />
+        )}
+      </main>
+
+      <FormulaModal open={formulasOpen} onClose={() => setFormulasOpen(false)} />
+    </div>
+  );
+}
