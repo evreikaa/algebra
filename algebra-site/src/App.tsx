@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   Calculator,
   Check,
@@ -8,6 +9,7 @@ import {
   ClipboardCheck,
   Copy,
   Download,
+  FileText,
   Filter,
   Flame,
   Globe,
@@ -16,6 +18,7 @@ import {
   Palette,
   Play,
   RotateCcw,
+  Search,
   Share2,
   Shuffle,
   Sparkles,
@@ -2595,6 +2598,14 @@ function getSublevelTheory(sub, lang) {
   return lang === 'en' && sub.theoryEn ? sub.theoryEn : sub.theory;
 }
 
+function findLessonMetaByGeneratorKey(genKey) {
+  for (const mod of CURRICULUM) {
+    const sub = mod.sublevels.find((s) => s.generatorKey === genKey || s.id === genKey);
+    if (sub) return { module: mod, sublevel: sub };
+  }
+  return { module: CURRICULUM[0], sublevel: CURRICULUM[0].sublevels[0] };
+}
+
 function generateTaskByKey(key, lang = 'ru') {
   const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
   return gen(lang);
@@ -2719,6 +2730,52 @@ function computeCourseStats(progress) {
     totalSublevels,
     coursePct
   };
+}
+
+function computeWeakTopics(progress, lang = 'ru') {
+  const weakList = [];
+  const weakSet = new Set(Array.isArray(progress.weakPatterns) ? progress.weakPatterns : []);
+
+  for (const mod of CURRICULUM) {
+    for (const sub of mod.sublevels) {
+      const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
+      const bestPct = sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
+      const diagPct =
+        typeof progress.diagnosticResults?.[mod.id] === 'number'
+          ? progress.diagnosticResults[mod.id]
+          : null;
+      const hasPatternError = weakSet.has(sub.generatorKey);
+
+      const effectivePct =
+        st.attempts > 0
+          ? bestPct
+          : diagPct !== null
+            ? diagPct
+            : hasPatternError
+              ? 20
+              : null;
+
+      if (effectivePct !== null && (effectivePct < 80 || hasPatternError)) {
+        weakList.push({
+          moduleId: mod.id,
+          moduleTitle: getModuleTitle(mod, lang),
+          sublevelId: sub.id,
+          sublevelTitle: getSublevelTitle(sub, lang),
+          generatorKey: sub.generatorKey,
+          pct: effectivePct,
+          hasPatternError,
+          attempts: st.attempts
+        });
+      }
+    }
+  }
+
+  weakList.sort((a, b) => {
+    if (a.hasPatternError !== b.hasPatternError) return a.hasPatternError ? -1 : 1;
+    return a.pct - b.pct;
+  });
+
+  return weakList.slice(0, 3);
 }
 
 // ============================================================================
@@ -2887,15 +2944,138 @@ function decodeTransferCode(inputStr) {
 }
 
 // ============================================================================
-// 6. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ И ПЕРЕНОС ПРОГРЕССА
+// 6. КОМПОНЕНТ ЭКСПОРТА ИТОГОВ СЕССИИ / ДИАГНОСТИКИ
+// ============================================================================
+function ExportSummaryBar({ titleText, lines, filenamePrefix, lang }) {
+  const [copied, setCopied] = useState(false);
+
+  const reportText = useMemo(() => {
+    const dateStr = new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU');
+    return [
+      `=== ${titleText} (${dateStr}) ===`,
+      ...lines
+    ].join('\n');
+  }, [titleText, lines, lang]);
+
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(reportText);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = reportText;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Игнорируем ошибку буфера обмена
+    }
+  };
+
+  const handleDownload = () => {
+    try {
+      const blob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Игнорируем ошибку скачивания
+    }
+  };
+
+  return (
+    <div
+      style={{
+        backgroundColor: 'var(--bg-control)',
+        borderColor: 'var(--border-subtle)'
+      }}
+      className="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left"
+    >
+      <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+        <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-text)' }} />
+        <span>
+          {lang === 'en' ? 'Export session summary:' : 'Экспорт итогов:'}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={handleCopy}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-primary)'
+          }}
+          className="px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+        >
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied
+            ? lang === 'en'
+              ? 'Copied'
+              : 'Скопировано'
+            : lang === 'en'
+              ? 'Copy summary'
+              : 'Скопировать отчёт'}
+        </button>
+
+        <button
+          onClick={handleDownload}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+          className="px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {lang === 'en' ? 'Save .txt' : 'Скачать .txt'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ (С ПОИСКОМ) И ПЕРЕНОС ПРОГРЕССА
 // ============================================================================
 function FormulaModal({ open, onClose, lang, accentTextColor }) {
-  const [activeTab, setActiveTab] = useState(FORMULA_SECTIONS[0].id);
+  const [activeTab, setActiveTab] = useState('all');
+  const [query, setQuery] = useState('');
 
   if (!open) return null;
 
-  const currentSection =
-    FORMULA_SECTIONS.find((s) => s.id === activeTab) || FORMULA_SECTIONS[0];
+  const q = query.trim().toLowerCase();
+
+  const visibleSections = FORMULA_SECTIONS.map((sec) => {
+    if (activeTab !== 'all' && sec.id !== activeTab) {
+      return { ...sec, filteredItems: [] };
+    }
+    if (!q) {
+      return { ...sec, filteredItems: sec.items };
+    }
+    const secTitleMatch =
+      getFormulaSectionTitle(sec, lang).toLowerCase().includes(q) ||
+      sec.title.toLowerCase().includes(q) ||
+      (sec.titleEn && sec.titleEn.toLowerCase().includes(q));
+
+    const matchedItems = sec.items.filter((item) => {
+      const nameStr = `${item.name} ${item.nameEn || ''} ${getFormulaItemName(item, lang)}`.toLowerCase();
+      const noteStr = `${item.note} ${item.noteEn || ''} ${getFormulaItemNote(item, lang)}`.toLowerCase();
+      const formulaStr = String(item.formula || '').toLowerCase();
+      return secTitleMatch || nameStr.includes(q) || noteStr.includes(q) || formulaStr.includes(q);
+    });
+
+    return { ...sec, filteredItems: matchedItems };
+  }).filter((sec) => sec.filteredItems.length > 0);
 
   return (
     <div
@@ -2931,8 +3111,8 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
               </h2>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
                 {lang === 'en'
-                  ? 'Open anytime during practice sessions'
-                  : 'Открывай в любой момент во время практики'}
+                  ? 'Search formulas, rules, or pick a section'
+                  : 'Быстрый поиск по формулам и правилам или выбор раздела'}
               </p>
             </div>
           </div>
@@ -2950,6 +3130,44 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
           </button>
         </div>
 
+        {/* Строка поиска в справочнике */}
+        <div
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-control)'
+          }}
+          className="px-4 py-2.5 border-b flex items-center gap-2.5"
+        >
+          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              lang === 'en'
+                ? 'Search discriminant, Vieta, progression, root, fraction...'
+                : 'Поиск: дискриминант, Виет, прогрессия, корень, дробь...'
+            }
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-primary)'
+            }}
+            className="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery('')}
+              style={{ color: 'var(--text-muted)' }}
+              className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer shrink-0"
+              aria-label={lang === 'en' ? 'Clear search' : 'Очистить поиск'}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Вкладки разделов */}
         <div
           style={{
             borderColor: 'var(--border-subtle)',
@@ -2957,8 +3175,28 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
           }}
           className="px-3 sm:px-4 py-2.5 border-b flex gap-2 overflow-x-auto"
         >
+          <button
+            onClick={() => setActiveTab('all')}
+            style={
+              activeTab === 'all'
+                ? {
+                    backgroundColor: 'var(--accent)',
+                    color: accentTextColor,
+                    borderColor: 'var(--accent)'
+                  }
+                : {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--text-secondary)',
+                    borderColor: 'var(--border-subtle)'
+                  }
+            }
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+          >
+            {lang === 'en' ? 'All sections' : 'Все разделы'}
+          </button>
+
           {FORMULA_SECTIONS.map((sec) => {
-            const active = sec.id === currentSection.id;
+            const active = sec.id === activeTab;
             return (
               <button
                 key={sec.id}
@@ -2984,42 +3222,76 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
           })}
         </div>
 
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm sm:text-base font-bold">
-              <MathText text={getFormulaSectionTitle(currentSection, lang)} />
-            </h3>
-            <span
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                color: 'var(--accent-text)'
-              }}
-              className="text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
-            >
-              {getFormulaSectionBadge(currentSection, lang)}
-            </span>
-          </div>
-
-          {currentSection.items.map((item, idx) => (
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          {visibleSections.length === 0 ? (
             <div
-              key={idx}
               style={{
                 backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)'
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-muted)'
               }}
-              className="p-4 rounded-xl border space-y-2"
+              className="p-8 rounded-2xl border text-center text-sm space-y-2"
             >
-              <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                <MathText text={getFormulaItemName(item, lang)} />
+              <div className="font-semibold">
+                {lang === 'en' ? 'No matching formulas found' : 'Ничего не найдено по запросу'}
               </div>
-              <div className="text-base sm:text-lg font-semibold overflow-x-auto">
-                <MathText text={item.formula} />
-              </div>
-              <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
-                <MathText text={getFormulaItemNote(item, lang)} />
-              </p>
+              <button
+                onClick={() => {
+                  setQuery('');
+                  setActiveTab('all');
+                }}
+                style={{ color: 'var(--accent-text)' }}
+                className="text-xs font-semibold underline cursor-pointer"
+              >
+                {lang === 'en' ? 'Reset filters' : 'Сбросить поиск и фильтр'}
+              </button>
             </div>
-          ))}
+          ) : (
+            visibleSections.map((sec) => (
+              <div key={sec.id} className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm sm:text-base font-bold">
+                    <MathText text={getFormulaSectionTitle(sec, lang)} />
+                  </h3>
+                  <span
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      color: 'var(--accent-text)'
+                    }}
+                    className="text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
+                  >
+                    {getFormulaSectionBadge(sec, lang)}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {sec.filteredItems.map((item, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        backgroundColor: 'var(--bg-control)',
+                        borderColor: 'var(--border-subtle)'
+                      }}
+                      className="p-4 rounded-xl border space-y-2"
+                    >
+                      <div
+                        className="text-xs font-semibold uppercase tracking-wide"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        <MathText text={getFormulaItemName(item, lang)} />
+                      </div>
+                      <div className="text-base sm:text-lg font-semibold overflow-x-auto">
+                        <MathText text={item.formula} />
+                      </div>
+                      <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+                        <MathText text={getFormulaItemNote(item, lang)} />
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
@@ -3324,7 +3596,7 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress, lang, ac
 }
 
 // ============================================================================
-// 7. ГЛАВНЫЙ ЭКРАН: СВОДКА ПРОГРЕССА, ЯЗЫК, ТЕМЫ И РАЗДЕЛЫ КУРСА
+// 8. ГЛАВНЫЙ ЭКРАН: СВОДКА, СЛАБЫЕ МЕСТА, ПОИСК, ЯЗЫК, ТЕМЫ И РАЗДЕЛЫ
 // ============================================================================
 function DashboardView({
   progress,
@@ -3335,19 +3607,41 @@ function DashboardView({
   onStartLesson,
   onStartDiagnostic,
   onStartMix,
+  onStartMistakes,
   onOpenFormulas,
   onOpenTransfer,
   onResetProgress
 }) {
   const [gradeFilter, setGradeFilter] = useState('all');
+  const [topicSearch, setTopicSearch] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const filteredModules = useMemo(() => {
-    if (gradeFilter === 'all') return CURRICULUM;
-    return CURRICULUM.filter((m) => m.grade.includes(gradeFilter));
-  }, [gradeFilter]);
-
   const stats = useMemo(() => computeCourseStats(progress), [progress]);
+  const weakTopics = useMemo(() => computeWeakTopics(progress, lang), [progress, lang]);
+
+  const filteredModules = useMemo(() => {
+    const q = topicSearch.trim().toLowerCase();
+    return CURRICULUM.map((mod) => {
+      if (gradeFilter !== 'all' && !mod.grade.includes(gradeFilter)) {
+        return { ...mod, filteredSublevels: [] };
+      }
+      if (!q) {
+        return { ...mod, filteredSublevels: mod.sublevels };
+      }
+      const modMatch =
+        getModuleTitle(mod, lang).toLowerCase().includes(q) ||
+        getModuleDescription(mod, lang).toLowerCase().includes(q) ||
+        mod.title.toLowerCase().includes(q) ||
+        (mod.titleEn && mod.titleEn.toLowerCase().includes(q));
+
+      const matchedSubs = mod.sublevels.filter((sub) => {
+        const subText = `${sub.title} ${sub.titleEn || ''} ${getSublevelTitle(sub, lang)} ${getSublevelTheory(sub, lang)}`.toLowerCase();
+        return modMatch || subText.includes(q);
+      });
+
+      return { ...mod, filteredSublevels: matchedSubs };
+    }).filter((mod) => mod.filteredSublevels.length > 0);
+  }, [gradeFilter, topicSearch, lang]);
 
   const resumeMeta = useMemo(() => {
     if (!progress.lastSession?.sublevelId) return null;
@@ -3364,6 +3658,8 @@ function DashboardView({
       totalCount: found.sublevel.count
     };
   }, [progress.lastSession, lang]);
+
+  const weakCount = Array.isArray(progress.weakPatterns) ? progress.weakPatterns.length : 0;
 
   return (
     <div className="space-y-6">
@@ -3477,7 +3773,89 @@ function DashboardView({
         )}
       </div>
 
-      {/* Диагностика и микс */}
+      {/* Блок «Слабые места» и «Работа над ошибками» */}
+      {(weakTopics.length > 0 || weakCount > 0) && (
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'rgba(245, 158, 11, 0.35)'
+          }}
+          className="rounded-2xl border p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+                <AlertTriangle className="w-4 h-4" />
+                {lang === 'en' ? 'Weak Spots & Error Review' : 'Слабые места и работа над ошибками'}
+              </div>
+              <h2 className="text-base sm:text-lg font-bold">
+                {lang === 'en'
+                  ? 'Topics worth tightening up first'
+                  : 'Темы, которые стоит подтянуть в первую очередь'}
+              </h2>
+            </div>
+
+            <button
+              onClick={onStartMistakes}
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
+              }}
+              className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer shrink-0"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {lang === 'en'
+                ? weakCount > 0
+                  ? `Error review (${weakCount})`
+                  : 'Error review'
+                : weakCount > 0
+                  ? `Работа над ошибками (${weakCount})`
+                  : 'Работа над ошибками'}
+            </button>
+          </div>
+
+          {weakTopics.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {weakTopics.map((item) => (
+                <div
+                  key={item.sublevelId}
+                  style={{
+                    backgroundColor: 'var(--bg-control)',
+                    borderColor: 'var(--border-subtle)'
+                  }}
+                  className="p-3.5 rounded-xl border flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span style={{ color: 'var(--text-muted)' }} className="truncate">
+                        <MathText text={item.moduleTitle} />
+                      </span>
+                      <span className="font-bold text-amber-400 shrink-0">{item.pct}%</span>
+                    </div>
+                    <div className="text-sm font-bold leading-snug">
+                      <MathText text={item.sublevelTitle} />
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => onStartLesson(item.moduleId, item.sublevelId, 0)}
+                    style={{
+                      backgroundColor: 'var(--bg-surface-elevated)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)'
+                    }}
+                    className="w-full py-2 px-3 rounded-lg border text-xs font-semibold hover:opacity-90 cursor-pointer"
+                  >
+                    {lang === 'en' ? 'Practice topic →' : 'Подтянуть тему →'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Диагностика, микс и работа над ошибками */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
           style={{
@@ -3550,15 +3928,15 @@ function DashboardView({
               </span>
             </div>
             <h2 className="text-lg font-bold">
-              {lang === 'en' ? 'Mixed Review & Hard Problems' : 'Микс-повторение и сложные примеры'}
+              {lang === 'en' ? 'Mixed Review & Error Drills' : 'Микс-повторение и работа над ошибками'}
             </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
               {lang === 'en'
-                ? 'Shuffles problems from different topics and focuses on patterns you missed.'
-                : 'Перемешивает задачи из разных тем и делает упор на примеры, в которых ты ошибался.'}
+                ? 'Shuffle mixed topics or focus specifically on problem types where you made mistakes.'
+                : 'Перемешивай задачи из разных тем или запускай целевую работу над ошибками.'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={onStartMix}
               style={{
@@ -3566,10 +3944,22 @@ function DashboardView({
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="flex-1 min-w-[140px] py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+              className="flex-1 min-w-[125px] py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
-              {lang === 'en' ? 'Start mix' : 'Запустить микс'}
+              {lang === 'en' ? 'Mix' : 'Микс'}
+            </button>
+            <button
+              onClick={onStartMistakes}
+              style={{
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderColor: 'var(--accent-border)',
+                color: 'var(--accent-text)'
+              }}
+              className="flex-1 min-w-[145px] py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {lang === 'en' ? 'Mistakes' : 'Ошибки'}
             </button>
             <button
               onClick={onOpenFormulas}
@@ -3578,7 +3968,7 @@ function DashboardView({
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)'
               }}
-              className="py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+              className="py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
               {lang === 'en' ? 'Formulas' : 'Формулы'}
@@ -3716,139 +4106,194 @@ function DashboardView({
         </div>
       </div>
 
-      {/* Разделы и уроки */}
+      {/* Разделы и уроки + быстрый поиск по темам */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
             <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
             {lang === 'en' ? 'Algebra Topics (Grades 8–9)' : 'Темы курса алгебры (8–9 класс)'}
           </h2>
-          <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-            {lang === 'en' ? 'Pick any topic in any order' : 'Выбирай любую тему в любом порядке'}
-          </span>
+
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text-muted)' }}
+            />
+            <input
+              type="text"
+              value={topicSearch}
+              onChange={(e) => setTopicSearch(e.target.value)}
+              placeholder={
+                lang === 'en' ? 'Search topics or rules...' : 'Поиск по темам и правилам...'
+              }
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
+              }}
+              className="w-full pl-9 pr-8 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none"
+            />
+            {topicSearch && (
+              <button
+                onClick={() => setTopicSearch('')}
+                style={{ color: 'var(--text-muted)' }}
+                className="p-1 rounded-lg hover:opacity-80 cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2"
+                aria-label={lang === 'en' ? 'Clear topic search' : 'Очистить поиск тем'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
-          {filteredModules.map((mod, mIdx) => {
-            const diagScore = progress.diagnosticResults?.[mod.id];
-            const completedSublevels = mod.sublevels.filter(
-              (s) => (progress.sublevelStats?.[s.id]?.bestCorrect || 0) >= Math.max(1, s.count - 1)
-            ).length;
+        {filteredModules.length === 0 ? (
+          <div
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)'
+            }}
+            className="rounded-2xl border p-8 text-center text-sm space-y-2"
+          >
+            <div className="font-semibold">
+              {lang === 'en' ? 'No topics match your search' : 'Подходящих тем не найдено'}
+            </div>
+            <button
+              onClick={() => {
+                setTopicSearch('');
+                setGradeFilter('all');
+              }}
+              style={{ color: 'var(--accent-text)' }}
+              className="text-xs font-semibold underline cursor-pointer"
+            >
+              {lang === 'en' ? 'Show all topics' : 'Показать все темы'}
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4">
+            {filteredModules.map((mod) => {
+              const originalIdx = CURRICULUM.findIndex((m) => m.id === mod.id);
+              const diagScore = progress.diagnosticResults?.[mod.id];
+              const completedSublevels = mod.sublevels.filter(
+                (s) => (progress.sublevelStats?.[s.id]?.bestCorrect || 0) >= Math.max(1, s.count - 1)
+              ).length;
 
-            return (
-              <div
-                key={mod.id}
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)'
-                }}
-                className="rounded-2xl border p-4 sm:p-5 space-y-4"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-xs font-bold px-2.5 py-0.5 rounded-lg text-white bg-gradient-to-r ${mod.color}`}
-                      >
-                        {lang === 'en' ? `Section ${mIdx + 1}` : `Раздел ${mIdx + 1}`} • {getModuleGrade(mod, lang)}
-                      </span>
-                      <span style={{ color: 'var(--text-muted)' }} className="text-xs font-medium">
-                        {lang === 'en'
-                          ? `Completed: ${completedSublevels} of ${mod.sublevels.length}`
-                          : `Освоено тем: ${completedSublevels} из ${mod.sublevels.length}`}
-                      </span>
-                      {typeof diagScore === 'number' && (
+              return (
+                <div
+                  key={mod.id}
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)'
+                  }}
+                  className="rounded-2xl border p-4 sm:p-5 space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
-                          style={{
-                            backgroundColor: 'var(--accent-soft)',
-                            color: 'var(--accent-text)'
-                          }}
-                          className="text-xs font-semibold px-2 py-0.5 rounded-lg"
+                          className={`text-xs font-bold px-2.5 py-0.5 rounded-lg text-white bg-gradient-to-r ${mod.color}`}
                         >
-                          {lang === 'en' ? `Test: ${diagScore}%` : `Тест: ${diagScore}%`}
+                          {lang === 'en' ? `Section ${originalIdx + 1}` : `Раздел ${originalIdx + 1}`} • {getModuleGrade(mod, lang)}
                         </span>
-                      )}
+                        <span style={{ color: 'var(--text-muted)' }} className="text-xs font-medium">
+                          {lang === 'en'
+                            ? `Completed: ${completedSublevels} of ${mod.sublevels.length}`
+                            : `Освоено тем: ${completedSublevels} из ${mod.sublevels.length}`}
+                        </span>
+                        {typeof diagScore === 'number' && (
+                          <span
+                            style={{
+                              backgroundColor: 'var(--accent-soft)',
+                              color: 'var(--accent-text)'
+                            }}
+                            className="text-xs font-semibold px-2 py-0.5 rounded-lg"
+                          >
+                            {lang === 'en' ? `Test: ${diagScore}%` : `Тест: ${diagScore}%`}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base sm:text-lg font-bold">
+                        <MathText text={getModuleTitle(mod, lang)} />
+                      </h3>
+                      <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
+                        <MathText text={getModuleDescription(mod, lang)} />
+                      </p>
                     </div>
-                    <h3 className="text-base sm:text-lg font-bold">
-                      <MathText text={getModuleTitle(mod, lang)} />
-                    </h3>
-                    <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
-                      <MathText text={getModuleDescription(mod, lang)} />
-                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {mod.filteredSublevels.map((sub) => {
+                      const sIdx = mod.sublevels.findIndex((item) => item.id === sub.id);
+                      const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
+                      const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
+                      const subPct =
+                        sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
+
+                      return (
+                        <button
+                          key={sub.id}
+                          onClick={() => onStartLesson(mod.id, sub.id, 0)}
+                          style={{
+                            backgroundColor: 'var(--bg-control)',
+                            borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
+                          }}
+                          className="p-3.5 sm:p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
+                                {lang === 'en' ? `Lesson ${originalIdx + 1}.${sIdx + 1}` : `Урок ${originalIdx + 1}.${sIdx + 1}`}
+                              </span>
+                              {isMastered ? (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  {lang === 'en' ? 'Done' : 'Пройдено'}
+                                </span>
+                              ) : (
+                                <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                                  {lang === 'en' ? `${sub.count} problems` : `${sub.count} задач`}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-semibold leading-snug">
+                              <MathText text={getSublevelTitle(sub, lang)} />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5 pt-1">
+                            <div
+                              className="w-full h-1.5 rounded-full overflow-hidden"
+                              style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
+                            >
+                              <div
+                                className="h-full transition-all"
+                                style={{ width: `${subPct}%`, backgroundColor: isMastered ? '#10b981' : 'var(--accent)' }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                                {lang === 'en'
+                                  ? `Best: ${st.bestCorrect}/${sub.count} (${subPct}%)`
+                                  : `Рекорд: ${st.bestCorrect}/${sub.count} (${subPct}%)`}
+                              </span>
+                              <span
+                                style={{ color: 'var(--accent-text)' }}
+                                className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
+                              >
+                                {lang === 'en' ? 'Open' : 'Открыть'}
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {mod.sublevels.map((sub, sIdx) => {
-                    const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
-                    const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
-                    const subPct =
-                      sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
-
-                    return (
-                      <button
-                        key={sub.id}
-                        onClick={() => onStartLesson(mod.id, sub.id, 0)}
-                        style={{
-                          backgroundColor: 'var(--bg-control)',
-                          borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
-                        }}
-                        className="p-3.5 sm:p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
-                              {lang === 'en' ? `Lesson ${mIdx + 1}.${sIdx + 1}` : `Урок ${mIdx + 1}.${sIdx + 1}`}
-                            </span>
-                            {isMastered ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                {lang === 'en' ? 'Done' : 'Пройдено'}
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                                {lang === 'en' ? `${sub.count} problems` : `${sub.count} задач`}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-sm font-semibold leading-snug">
-                            <MathText text={getSublevelTitle(sub, lang)} />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5 pt-1">
-                          <div
-                            className="w-full h-1.5 rounded-full overflow-hidden"
-                            style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
-                          >
-                            <div
-                              className="h-full transition-all"
-                              style={{ width: `${subPct}%`, backgroundColor: isMastered ? '#10b981' : 'var(--accent)' }}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                              {lang === 'en'
-                                ? `Best: ${st.bestCorrect}/${sub.count} (${subPct}%)`
-                                : `Рекорд: ${st.bestCorrect}/${sub.count} (${subPct}%)`}
-                            </span>
-                            <span
-                              style={{ color: 'var(--accent-text)' }}
-                              className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
-                            >
-                              {lang === 'en' ? 'Open' : 'Открыть'}
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Нижняя панель: перенос между устройствами и сброс */}
@@ -3922,7 +4367,7 @@ function DashboardView({
 }
 
 // ============================================================================
-// 8. ТРЕНАЖЁР УРОКА И МИКС-ПОВТОРЕНИЯ (4 ВАРИАНТА, ПОДСКАЗКИ, АНАЛОГИ)
+// 9. ТРЕНАЖЁР УРОКА, МИКСА И РАБОТЫ НАД ОШИБКАМИ
 // ============================================================================
 function PracticeSessionView({
   mode,
@@ -3930,6 +4375,7 @@ function PracticeSessionView({
   sublevelId,
   initialTaskIndex,
   weakPatterns,
+  sublevelStats,
   lang,
   accentTextColor,
   onBack,
@@ -3943,14 +4389,36 @@ function PracticeSessionView({
     [moduleId, sublevelId]
   );
 
-  const totalTasks = mode === 'mix' ? 5 : lessonMeta.sublevel.count;
+  const totalTasks = mode === 'lesson' ? lessonMeta.sublevel.count : 5;
 
   const buildInitialQueue = useMemo(() => {
     return () => {
+      const allKeys = Object.keys(TASK_GENERATORS);
+
+      if (mode === 'mistakes') {
+        const prioritized = [];
+        for (let i = 0; i < totalTasks; i++) {
+          if (weakPatterns.length > 0) {
+            const key = weakPatterns[i % weakPatterns.length];
+            prioritized.push(generateTaskByKey(key, lang));
+          } else {
+            const sortedSublevels = CURRICULUM.flatMap((m) => m.sublevels).sort((a, b) => {
+              const pa = (sublevelStats?.[a.id]?.bestCorrect || 0) / Math.max(1, a.count);
+              const pb = (sublevelStats?.[b.id]?.bestCorrect || 0) / Math.max(1, b.count);
+              return pa - pb;
+            });
+            const fallbackKey =
+              sortedSublevels[i % sortedSublevels.length]?.generatorKey ||
+              allKeys[i % allKeys.length];
+            prioritized.push(generateTaskByKey(fallbackKey, lang));
+          }
+        }
+        return prioritized;
+      }
+
       if (mode === 'mix') {
-        const allKeys = Object.keys(TASK_GENERATORS);
         const queue = [];
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < totalTasks; i++) {
           const useWeak = weakPatterns.length > 0 && i % 2 === 0;
           const key = useWeak
             ? weakPatterns[i % weakPatterns.length]
@@ -3966,7 +4434,7 @@ function PracticeSessionView({
       }
       return queue;
     };
-  }, [mode, weakPatterns, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
+  }, [mode, weakPatterns, sublevelStats, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
 
   const [tasks, setTasks] = useState(buildInitialQueue);
   const safeStartIdx =
@@ -3979,6 +4447,7 @@ function PracticeSessionView({
   const [hintsShown, setHintsShown] = useState(0);
   const [sessionCorrect, setSessionCorrect] = useState(0);
   const [sessionAnswered, setSessionAnswered] = useState(0);
+  const [mistakeTopicsHit, setMistakeTopicsHit] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
 
   const currentTask = tasks[currentIndex] || tasks[0];
@@ -4007,6 +4476,10 @@ function PracticeSessionView({
     setSessionAnswered((prev) => prev + 1);
     if (isRight) {
       setSessionCorrect((prev) => prev + 1);
+    } else {
+      const meta = findLessonMetaByGeneratorKey(currentTask.patternId);
+      const label = getSublevelTitle(meta.sublevel, lang).replace(/\$/g, '');
+      setMistakeTopicsHit((prev) => (prev.includes(label) ? prev : [...prev, label]));
     }
 
     onRecordResult({
@@ -4056,6 +4529,7 @@ function PracticeSessionView({
     setHintsShown(0);
     setSessionCorrect(0);
     setSessionAnswered(0);
+    setMistakeTopicsHit([]);
     setIsCompleted(false);
   };
 
@@ -4079,6 +4553,31 @@ function PracticeSessionView({
 
   if (isCompleted) {
     const accuracy = sessionAnswered > 0 ? Math.round((sessionCorrect / sessionAnswered) * 100) : 0;
+    const sessionTitle =
+      mode === 'mistakes'
+        ? lang === 'en'
+          ? 'Error Review Session'
+          : 'Работа над ошибками'
+        : mode === 'mix'
+          ? lang === 'en'
+            ? 'Mixed Review Session'
+            : 'Микс-повторение'
+          : getSublevelTitle(lessonMeta.sublevel, lang).replace(/\$/g, '');
+
+    const summaryLines = [
+      lang === 'en' ? `Mode/Topic: ${sessionTitle}` : `Режим/Тема: ${sessionTitle}`,
+      lang === 'en'
+        ? `Correct: ${sessionCorrect} of ${totalTasks} (${accuracy}%)`
+        : `Верно: ${sessionCorrect} из ${totalTasks} (${accuracy}%)`,
+      mistakeTopicsHit.length > 0
+        ? lang === 'en'
+          ? `Topics with errors: ${mistakeTopicsHit.join(', ')}`
+          : `Темы с ошибками: ${mistakeTopicsHit.join(', ')}`
+        : lang === 'en'
+          ? 'Topics with errors: none'
+          : 'Темы с ошибками: нет'
+    ];
+
     const nextSublevel =
       mode === 'lesson'
         ? (() => {
@@ -4124,21 +4623,25 @@ function PracticeSessionView({
 
           <div className="space-y-1.5">
             <h2 className="text-xl sm:text-2xl font-bold">
-              {mode === 'mix'
+              {mode === 'mistakes'
                 ? lang === 'en'
-                  ? 'Mixed review complete'
-                  : 'Микс-повторение завершено'
-                : lang === 'en'
-                  ? 'Lesson complete'
-                  : 'Урок завершён'}
+                  ? 'Error review complete'
+                  : 'Работа над ошибками завершена'
+                : mode === 'mix'
+                  ? lang === 'en'
+                    ? 'Mixed review complete'
+                    : 'Микс-повторение завершено'
+                  : lang === 'en'
+                    ? 'Lesson complete'
+                    : 'Урок завершён'}
             </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              {mode === 'mix' ? (
-                lang === 'en'
-                  ? 'Great practice for long-term recall and recognizing problem types.'
-                  : 'Отличная тренировка памяти и распознавания типов задач.'
-              ) : (
+              {mode === 'lesson' ? (
                 <MathText text={getSublevelTitle(lessonMeta.sublevel, lang)} />
+              ) : lang === 'en' ? (
+                'Great practice for long-term recall and eliminating recurring mistakes.'
+              ) : (
+                'Отличная тренировка памяти и закрепление сложных примеров.'
               )}
             </p>
           </div>
@@ -4172,7 +4675,18 @@ function PracticeSessionView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <ExportSummaryBar
+            titleText={
+              lang === 'en'
+                ? `Algebra 8–9 Session Summary (${accuracy}%)`
+                : `Итоги сессии по алгебре 8–9 (${accuracy}%)`
+            }
+            lines={summaryLines}
+            filenamePrefix={`algebra-${mode}`}
+            lang={lang}
+          />
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
               onClick={onBack}
               style={{
@@ -4216,6 +4730,7 @@ function PracticeSessionView({
   const isCorrectChoice = isSubmitted && selectedOption === currentTask.correctIndex;
   const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
   const theoryText = getSublevelTheory(lessonMeta.sublevel, lang);
+  const taskTopicMeta = findLessonMetaByGeneratorKey(currentTask.patternId);
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
@@ -4297,7 +4812,11 @@ function PracticeSessionView({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-              {mode === 'mix' ? (
+              {mode === 'mistakes' ? (
+                <>
+                  {lang === 'en' ? 'Error review' : 'Работа над ошибками'} • <MathText text={getSublevelTitle(taskTopicMeta.sublevel, lang)} />
+                </>
+              ) : mode === 'mix' ? (
                 lang === 'en' ? 'Mixed review' : 'Микс-повторение'
               ) : (
                 <>
@@ -4503,7 +5022,7 @@ function PracticeSessionView({
 }
 
 // ============================================================================
-// 9. ДИАГНОСТИЧЕСКИЙ ТЕСТ ПО ВСЕМ МОДУЛЯМ 8–9 КЛАССА
+// 10. ДИАГНОСТИЧЕСКИЙ ТЕСТ ПО ВСЕМ МОДУЛЯМ 8–9 КЛАССА
 // ============================================================================
 function DiagnosticView({
   onBack,
@@ -4570,8 +5089,20 @@ function DiagnosticView({
       scores[m.id] = modAns.length > 0 ? Math.round((rightCount / modAns.length) * 100) : 0;
     });
 
+    const totalRight = answers.filter((a) => a.isRight).length;
+    const overallPct = questions.length > 0 ? Math.round((totalRight / questions.length) * 100) : 0;
     const priorityModule =
       CURRICULUM.find((m) => scores[m.id] < 100) || CURRICULUM[0];
+
+    const diagLines = [
+      lang === 'en'
+        ? `Overall score: ${totalRight}/${questions.length} (${overallPct}%)`
+        : `Общий результат: ${totalRight}/${questions.length} (${overallPct}%)`,
+      ...CURRICULUM.map((m, i) => {
+        const title = getModuleTitle(m, lang).replace(/\$/g, '');
+        return `${i + 1}. ${title}: ${scores[m.id] ?? 0}%`;
+      })
+    ];
 
     return (
       <div className="max-w-3xl mx-auto space-y-5">
@@ -4587,7 +5118,9 @@ function DiagnosticView({
               {lang === 'en' ? 'Diagnostic Results' : 'Итоги диагностики'}
             </div>
             <h2 className="text-xl sm:text-2xl font-bold">
-              {lang === 'en' ? 'Grades 8–9 Topic Map' : 'Карта тем 8–9 классов'}
+              {lang === 'en'
+                ? `Grades 8–9 Topic Map (${overallPct}%)`
+                : `Карта тем 8–9 классов (${overallPct}%)`}
             </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
               {lang === 'en'
@@ -4640,6 +5173,17 @@ function DiagnosticView({
               );
             })}
           </div>
+
+          <ExportSummaryBar
+            titleText={
+              lang === 'en'
+                ? `Algebra 8–9 Diagnostic (${overallPct}%)`
+                : `Диагностика по алгебре 8–9 (${overallPct}%)`
+            }
+            lines={diagLines}
+            filenamePrefix="algebra-diagnostic"
+            lang={lang}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
@@ -4747,7 +5291,7 @@ function DiagnosticView({
 }
 
 // ============================================================================
-// 10. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
+// 11. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
 // ============================================================================
 export default function App() {
   const [progress, setProgress] = useState(() => loadProgress());
@@ -4771,40 +5315,23 @@ export default function App() {
   const [formulasOpen, setFormulasOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const cssId = 'katex-stylesheet-cdn';
-    if (!document.getElementById(cssId)) {
-      const link = document.createElement('link');
-      link.id = cssId;
-      link.rel = 'stylesheet';
-      link.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css';
-      document.head.appendChild(link);
-    }
-
-    const scriptId = 'katex-script-cdn';
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement('script');
-      script.id = scriptId;
-      script.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
+  const lang = progress.lang === 'en' ? 'en' : 'ru';
+  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
+  const accentTextColor = getAccentButtonTextColor(currentTheme);
 
   const updateProgress = (updater) => {
     setProgress((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
-      writeProgressToStorage(next);
-      return next;
+      const sanitized = sanitizeProgressPayload(next) || prev;
+      writeProgressToStorage(sanitized);
+      return sanitized;
     });
   };
 
   const handleSelectLang = (nextLang) => {
-    if (nextLang !== 'ru' && nextLang !== 'en') return;
     updateProgress((prev) => ({
       ...prev,
-      lang: nextLang
+      lang: nextLang === 'en' ? 'en' : 'ru'
     }));
   };
 
@@ -4816,66 +5343,53 @@ export default function App() {
     }));
   };
 
-  const handleStartLesson = (moduleId, sublevelId, taskIndex = 0) => {
-    const meta = findLessonMeta(moduleId, sublevelId);
-    setActiveLesson({
-      moduleId: meta.module.id,
-      sublevelId: meta.sublevel.id,
-      taskIndex
-    });
-    setSessionKey((k) => k + 1);
-    setView('lesson');
+  const handleUpdateCheckpoint = ({ moduleId, sublevelId, taskIndex }) => {
+    updateProgress((prev) => ({
+      ...prev,
+      lastSession: { moduleId, sublevelId, taskIndex }
+    }));
   };
 
-  const handleStartMix = () => {
-    setSessionKey((k) => k + 1);
-    setView('mix');
-  };
-
-  const handleStartDiagnostic = () => {
-    setSessionKey((k) => k + 1);
-    setView('diagnostic');
-  };
-
-  const handleRecordResult = ({ sublevelId, patternId, isRight }) => {
+  const handleRecordResult = ({ mode, sublevelId, patternId, isRight }) => {
     updateProgress((prev) => {
-      const prevSub = prev.sublevelStats?.[sublevelId] || {
+      const nextStreak = isRight ? prev.streak + 1 : 0;
+      const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
+
+      const prevSub = prev.sublevelStats[sublevelId] || {
         bestCorrect: 0,
         lastCorrect: 0,
         attempts: 0
       };
-      const nextLastCorrect = isRight ? prevSub.lastCorrect + 1 : prevSub.lastCorrect;
-      const nextBestCorrect = Math.max(prevSub.bestCorrect, nextLastCorrect);
 
-      let nextWeak = Array.isArray(prev.weakPatterns) ? [...prev.weakPatterns] : [];
+      const nextSubStats =
+        mode === 'lesson'
+          ? {
+              ...prev.sublevelStats,
+              [sublevelId]: {
+                bestCorrect: isRight
+                  ? Math.max(prevSub.bestCorrect, prevSub.lastCorrect + 1)
+                  : prevSub.bestCorrect,
+                lastCorrect: isRight ? prevSub.lastCorrect + 1 : 0,
+                attempts: prevSub.attempts + 1
+              }
+            }
+          : prev.sublevelStats;
+
+      let nextWeak = [...prev.weakPatterns];
       if (!isRight && patternId) {
-        nextWeak = [patternId, ...nextWeak.filter((p) => p !== patternId)].slice(0, 12);
-      } else if (isRight && patternId) {
-        nextWeak = nextWeak.filter((p) => p !== patternId);
+        nextWeak = [patternId, ...nextWeak.filter((id) => id !== patternId)].slice(0, 12);
+      } else if (isRight && patternId && mode === 'mistakes') {
+        nextWeak = nextWeak.filter((id) => id !== patternId);
       }
 
       return {
         ...prev,
-        streak: isRight ? prev.streak + 1 : 0,
-        totalSolved: isRight ? prev.totalSolved + 1 : prev.totalSolved,
-        sublevelStats: {
-          ...prev.sublevelStats,
-          [sublevelId]: {
-            bestCorrect: nextBestCorrect,
-            lastCorrect: nextLastCorrect,
-            attempts: prevSub.attempts + 1
-          }
-        },
+        streak: nextStreak,
+        totalSolved: nextTotalSolved,
+        sublevelStats: nextSubStats,
         weakPatterns: nextWeak
       };
     });
-  };
-
-  const handleUpdateCheckpoint = (checkpoint) => {
-    updateProgress((prev) => ({
-      ...prev,
-      lastSession: checkpoint
-    }));
   };
 
   const handleSaveDiagnostic = (scores) => {
@@ -4885,26 +5399,37 @@ export default function App() {
     }));
   };
 
-  const handleImportProgress = (imported) => {
-    updateProgress((prev) => mergeProgressData(prev, imported));
+  const handleImportProgress = (incomingData) => {
+    updateProgress((prev) => mergeProgressData(prev, incomingData));
   };
 
   const handleResetProgress = () => {
-    const currentTheme = progress.themeId;
-    const currentLang = progress.lang;
-    const resetState = {
-      ...DEFAULT_PROGRESS,
-      themeId: currentTheme,
-      lang: currentLang
-    };
-    writeProgressToStorage(resetState);
-    setProgress(resetState);
+    const fresh = { ...DEFAULT_PROGRESS, lang, themeId: progress.themeId };
+    writeProgressToStorage(fresh);
+    setProgress(fresh);
     setView('dashboard');
   };
 
-  const lang = progress.lang === 'en' ? 'en' : 'ru';
-  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
-  const accentTextColor = getAccentButtonTextColor(currentTheme);
+  const startLesson = (moduleId, sublevelId, taskIndex = 0) => {
+    setActiveLesson({ moduleId, sublevelId, taskIndex });
+    setSessionKey((k) => k + 1);
+    setView('lesson');
+  };
+
+  const startMix = () => {
+    setSessionKey((k) => k + 1);
+    setView('mix');
+  };
+
+  const startMistakes = () => {
+    setSessionKey((k) => k + 1);
+    setView('mistakes');
+  };
+
+  const startDiagnostic = () => {
+    setSessionKey((k) => k + 1);
+    setView('diagnostic');
+  };
 
   return (
     <div
@@ -4913,52 +5438,53 @@ export default function App() {
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-dvh flex flex-col transition-colors duration-200 overflow-x-hidden"
+      className="min-h-screen flex flex-col transition-colors duration-200"
     >
       <header
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="sticky top-0 z-30 border-b backdrop-blur-xs"
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
       >
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer min-w-0"
+            className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
           >
             <div
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
             >
-              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Calculator className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="text-sm sm:text-lg font-bold leading-tight truncate">
-                {lang === 'en' ? 'Algebra 8–9' : 'Алгебра 8–9'}
+            <div className="truncate">
+              <div className="text-sm sm:text-base font-bold tracking-tight truncate">
+                {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs truncate">
-                {lang === 'en' ? 'Practice Trainer' : 'Практический тренажёр'}
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block truncate">
+                {lang === 'en'
+                  ? 'Practice, formulas, error review & progress transfer'
+                  : 'Практика, формулы, работа над ошибками и перенос'}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => handleSelectLang(lang === 'ru' ? 'en' : 'ru')}
+              onClick={() => setFormulasOpen(true)}
               style={{
                 backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)'
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
               }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-              title={lang === 'en' ? 'Switch to Russian' : 'Переключить на английский'}
+              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
-              <Globe className="w-4 h-4" />
-              <span>{lang === 'ru' ? 'EN' : 'RU'}</span>
+              <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
             </button>
 
             <button
@@ -4968,29 +5494,17 @@ export default function App() {
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)'
               }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+              title={lang === 'en' ? 'Transfer progress across devices' : 'Перенос прогресса между устройствами'}
             >
               <Share2 className="w-4 h-4" />
               <span className="hidden sm:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
-            </button>
-
-            <button
-              onClick={() => setFormulasOpen(true)}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
-              }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 flex-1">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -4998,56 +5512,40 @@ export default function App() {
             accentTextColor={accentTextColor}
             onSelectLang={handleSelectLang}
             onSelectTheme={handleSelectTheme}
-            onStartLesson={handleStartLesson}
-            onStartDiagnostic={handleStartDiagnostic}
-            onStartMix={handleStartMix}
+            onStartLesson={startLesson}
+            onStartDiagnostic={startDiagnostic}
+            onStartMix={startMix}
+            onStartMistakes={startMistakes}
             onOpenFormulas={() => setFormulasOpen(true)}
             onOpenTransfer={() => setTransferOpen(true)}
             onResetProgress={handleResetProgress}
           />
         )}
 
-        {view === 'lesson' && (
+        {(view === 'lesson' || view === 'mix' || view === 'mistakes') && (
           <PracticeSessionView
-            key={`lesson-${sessionKey}-${activeLesson.moduleId}-${activeLesson.sublevelId}-${lang}`}
-            mode="lesson"
+            key={`${view}-${activeLesson.moduleId}-${activeLesson.sublevelId}-${sessionKey}`}
+            mode={view}
             moduleId={activeLesson.moduleId}
             sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={activeLesson.taskIndex}
+            initialTaskIndex={view === 'lesson' ? activeLesson.taskIndex : 0}
             weakPatterns={progress.weakPatterns}
+            sublevelStats={progress.sublevelStats}
             lang={lang}
             accentTextColor={accentTextColor}
             onBack={() => setView('dashboard')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
             onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={handleStartLesson}
-          />
-        )}
-
-        {view === 'mix' && (
-          <PracticeSessionView
-            key={`mix-${sessionKey}-${lang}`}
-            mode="mix"
-            moduleId={activeLesson.moduleId}
-            sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={0}
-            weakPatterns={progress.weakPatterns}
-            lang={lang}
-            accentTextColor={accentTextColor}
-            onBack={() => setView('dashboard')}
-            onOpenFormulas={() => setFormulasOpen(true)}
-            onRecordResult={handleRecordResult}
-            onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={handleStartLesson}
+            onSelectLesson={(mId, sId, tIdx = 0) => startLesson(mId, sId, tIdx)}
           />
         )}
 
         {view === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${sessionKey}-${lang}`}
+            key={`diagnostic-${sessionKey}`}
             onBack={() => setView('dashboard')}
-            onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
+            onJumpToTopic={(mId, sId) => startLesson(mId, sId, 0)}
             onSaveDiagnostic={handleSaveDiagnostic}
             lang={lang}
             accentTextColor={accentTextColor}
@@ -5061,6 +5559,7 @@ export default function App() {
         lang={lang}
         accentTextColor={accentTextColor}
       />
+
       <SyncTransferModal
         open={transferOpen}
         onClose={() => setTransferOpen(false)}
