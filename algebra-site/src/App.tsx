@@ -2,19 +2,26 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Calculator,
+  Check,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
+  Copy,
+  Download,
   Filter,
+  Flame,
   Layers,
   Lightbulb,
   Palette,
+  Play,
   RotateCcw,
+  Share2,
   Shuffle,
   Sparkles,
   Target,
   Trash2,
   Trophy,
+  Upload,
   X,
   XCircle
 } from 'lucide-react';
@@ -444,7 +451,6 @@ function fmtSigned(val, suffix = '') {
 }
 
 const TASK_GENERATORS = {
-  // --- МОДУЛЬ 1: Рациональные дроби, степени и модули ---
   'm1_s1': () => {
     const mode = randInt(0, 2);
     if (mode === 0) {
@@ -682,8 +688,6 @@ const TASK_GENERATORS = {
       explanation: `Уравнение $|x| = ${r}$ (при $${r} \\ge 0$) имеет два корня: $x_1 = ${r}$ и $x_2 = -${r}$.`
     };
   },
-
-  // --- МОДУЛЬ 2: Квадратные корни ---
   'm2_s1': () => {
     const mode = randInt(0, 1);
     if (mode === 0) {
@@ -779,8 +783,6 @@ const TASK_GENERATORS = {
       explanation: `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
     };
   },
-
-  // --- МОДУЛЬ 3: Квадратные уравнения, Виет, ФСУ и текстовые задачи ---
   'm3_s1': () => {
     const mode = randInt(0, 2);
     if (mode === 0) {
@@ -1037,8 +1039,6 @@ const TASK_GENERATORS = {
       explanation: `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
     };
   },
-
-  // --- МОДУЛЬ 4: Неравенства и системы неравенств ---
   'm4_s1': () => {
     const a = randInt(2, 5);
     const bound = randInt(2, 6);
@@ -1105,8 +1105,6 @@ const TASK_GENERATORS = {
       explanation: `Одновременно $x > ${low}$ и $x > ${high}$ выполняется при $x > ${high}$, то есть на $(${high}; +\\infty)$.`
     };
   },
-
-  // --- МОДУЛЬ 5: Функции и графики ---
   'm5_s1': () => {
     const up = randInt(0, 1) === 1;
     const a = up ? randInt(1, 4) : -randInt(1, 4);
@@ -1227,8 +1225,6 @@ const TASK_GENERATORS = {
       explanation: `При $k = ${k} > 0$ ветви гиперболы лежат в I ($x>0, y>0$) и III ($x<0, y<0$) четвертях.`
     };
   },
-
-  // --- МОДУЛЬ 6: Прогрессии ---
   'm6_s1': () => {
     const a1 = randInt(2, 10);
     const d = randInt(2, 6);
@@ -1327,8 +1323,6 @@ const TASK_GENERATORS = {
       explanation: `Первые 4 члена: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Их сумма равна $${sumGeom}$.`
     };
   },
-
-  // --- МОДУЛЬ 7: Системы уравнений ---
   'm7_s1': () => {
     const x = randInt(1, 5);
     const y = randInt(1, 5);
@@ -1720,8 +1714,34 @@ function findLessonMeta(moduleId, sublevelId) {
   return { module: firstMod, sublevel: firstMod.sublevels[0] };
 }
 
+function computeCourseStats(progress) {
+  const allSublevels = CURRICULUM.flatMap((m) => m.sublevels);
+  const totalSublevels = allSublevels.length;
+  let masteredCount = 0;
+  let totalBestCorrect = 0;
+  let totalPossibleTasks = 0;
+
+  for (const sub of allSublevels) {
+    totalPossibleTasks += sub.count;
+    const best = Math.min(sub.count, Math.max(0, Number(progress.sublevelStats?.[sub.id]?.bestCorrect || 0)));
+    totalBestCorrect += best;
+    if (best >= Math.max(1, sub.count - 1)) {
+      masteredCount += 1;
+    }
+  }
+
+  const coursePct =
+    totalPossibleTasks > 0 ? Math.round((totalBestCorrect / totalPossibleTasks) * 100) : 0;
+
+  return {
+    masteredCount,
+    totalSublevels,
+    coursePct
+  };
+}
+
 // ============================================================================
-// 5. ЛОКАЛЬНОЕ ХРАНИЛИЩЕ ПРОГРЕССА И ТЕМЫ (БЕЗ ОБЛАКА И АККАУНТОВ)
+// 5. ХРАНИЛИЩЕ ПРОГРЕССА, ПЕРЕНОС МЕЖДУ УСТРОЙСТВАМИ И ТЕМЫ
 // ============================================================================
 const STORAGE_KEY = 'algebra89_local_progress_v2';
 
@@ -1735,6 +1755,87 @@ const DEFAULT_PROGRESS = {
   lastSession: null
 };
 
+function sanitizeProgressPayload(rawObj) {
+  if (!rawObj || typeof rawObj !== 'object') return null;
+
+  const cleanSubstats = {};
+  if (rawObj.sublevelStats && typeof rawObj.sublevelStats === 'object') {
+    for (const [k, v] of Object.entries(rawObj.sublevelStats)) {
+      if (v && typeof v === 'object') {
+        cleanSubstats[String(k)] = {
+          bestCorrect: typeof v.bestCorrect === 'number' && v.bestCorrect >= 0 ? Math.floor(v.bestCorrect) : 0,
+          lastCorrect: typeof v.lastCorrect === 'number' && v.lastCorrect >= 0 ? Math.floor(v.lastCorrect) : 0,
+          attempts: typeof v.attempts === 'number' && v.attempts >= 0 ? Math.floor(v.attempts) : 0
+        };
+      }
+    }
+  }
+
+  const cleanDiag =
+    rawObj.diagnosticResults && typeof rawObj.diagnosticResults === 'object'
+      ? Object.fromEntries(
+          Object.entries(rawObj.diagnosticResults)
+            .filter(([, val]) => typeof val === 'number' && Number.isFinite(val))
+            .map(([key, val]) => [String(key), Math.max(0, Math.min(100, Math.round(val)))])
+        )
+      : null;
+
+  const cleanSession =
+    rawObj.lastSession &&
+    typeof rawObj.lastSession === 'object' &&
+    typeof rawObj.lastSession.sublevelId === 'string'
+      ? {
+          moduleId: typeof rawObj.lastSession.moduleId === 'string' ? rawObj.lastSession.moduleId : undefined,
+          sublevelId: rawObj.lastSession.sublevelId,
+          taskIndex:
+            typeof rawObj.lastSession.taskIndex === 'number' && rawObj.lastSession.taskIndex >= 0
+              ? Math.floor(rawObj.lastSession.taskIndex)
+              : 0
+        }
+      : null;
+
+  return {
+    themeId: COLOR_THEMES[rawObj.themeId] ? rawObj.themeId : 'graphite',
+    streak: typeof rawObj.streak === 'number' && rawObj.streak >= 0 ? Math.floor(rawObj.streak) : 0,
+    totalSolved:
+      typeof rawObj.totalSolved === 'number' && rawObj.totalSolved >= 0
+        ? Math.floor(rawObj.totalSolved)
+        : 0,
+    sublevelStats: cleanSubstats,
+    weakPatterns: Array.isArray(rawObj.weakPatterns)
+      ? rawObj.weakPatterns.filter((x) => typeof x === 'string').slice(0, 20)
+      : [],
+    diagnosticResults: cleanDiag,
+    lastSession: cleanSession
+  };
+}
+
+function mergeProgressData(current, incoming) {
+  const mergedSubstats = { ...current.sublevelStats };
+  for (const [subId, incStat] of Object.entries(incoming.sublevelStats || {})) {
+    const prevStat = mergedSubstats[subId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
+    mergedSubstats[subId] = {
+      bestCorrect: Math.max(prevStat.bestCorrect, incStat.bestCorrect),
+      lastCorrect: Math.max(prevStat.lastCorrect, incStat.lastCorrect),
+      attempts: Math.max(prevStat.attempts, incStat.attempts)
+    };
+  }
+
+  const mergedWeak = Array.from(
+    new Set([...(incoming.weakPatterns || []), ...(current.weakPatterns || [])])
+  ).slice(0, 20);
+
+  return {
+    themeId: incoming.themeId || current.themeId,
+    streak: Math.max(current.streak, incoming.streak),
+    totalSolved: Math.max(current.totalSolved, incoming.totalSolved),
+    sublevelStats: mergedSubstats,
+    weakPatterns: mergedWeak,
+    diagnosticResults: incoming.diagnosticResults || current.diagnosticResults,
+    lastSession: incoming.lastSession || current.lastSession
+  };
+}
+
 function loadProgress() {
   try {
     if (typeof window === 'undefined' || !window.localStorage) {
@@ -1743,26 +1844,7 @@ function loadProgress() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PROGRESS };
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PROGRESS };
-
-    return {
-      themeId: COLOR_THEMES[parsed.themeId] ? parsed.themeId : 'graphite',
-      streak: typeof parsed.streak === 'number' && parsed.streak >= 0 ? parsed.streak : 0,
-      totalSolved: typeof parsed.totalSolved === 'number' && parsed.totalSolved >= 0 ? parsed.totalSolved : 0,
-      sublevelStats:
-        parsed.sublevelStats && typeof parsed.sublevelStats === 'object'
-          ? parsed.sublevelStats
-          : {},
-      weakPatterns: Array.isArray(parsed.weakPatterns) ? parsed.weakPatterns.slice(0, 20) : [],
-      diagnosticResults:
-        parsed.diagnosticResults && typeof parsed.diagnosticResults === 'object'
-          ? parsed.diagnosticResults
-          : null,
-      lastSession:
-        parsed.lastSession && typeof parsed.lastSession === 'object'
-          ? parsed.lastSession
-          : null
-    };
+    return sanitizeProgressPayload(parsed) || { ...DEFAULT_PROGRESS };
   } catch {
     return { ...DEFAULT_PROGRESS };
   }
@@ -1778,8 +1860,50 @@ function writeProgressToStorage(data) {
   }
 }
 
+function encodeTransferCode(progressObj) {
+  const jsonStr = JSON.stringify({
+    v: 1,
+    exportedAt: new Date().toISOString(),
+    data: progressObj
+  });
+  const bytes = new TextEncoder().encode(jsonStr);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeTransferCode(inputStr) {
+  const trimmed = String(inputStr || '').trim();
+  if (!trimmed) throw new Error('Пустой код или текст');
+
+  if (trimmed.startsWith('{')) {
+    const parsed = JSON.parse(trimmed);
+    const candidate = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+    const clean = sanitizeProgressPayload(candidate);
+    if (!clean) throw new Error('Некорректный формат данных');
+    return clean;
+  }
+
+  const base64 = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (base64.length % 4)) % 4;
+  const padded = base64 + '='.repeat(padLen);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  const jsonStr = new TextDecoder().decode(bytes);
+  const parsed = JSON.parse(jsonStr);
+  const candidate = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+  const clean = sanitizeProgressPayload(candidate);
+  if (!clean) throw new Error('Некорректный код прогресса');
+  return clean;
+}
+
 // ============================================================================
-// 6. МОДАЛЬНОЕ ОКНО СПРАВОЧНИКА ФОРМУЛ
+// 6. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ И ПЕРЕНОС ПРОГРЕССА
 // ============================================================================
 function FormulaModal({ open, onClose }) {
   const [activeTab, setActiveTab] = useState(FORMULA_SECTIONS[0].id);
@@ -1791,7 +1915,7 @@ function FormulaModal({ open, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
@@ -1800,26 +1924,26 @@ function FormulaModal({ open, onClose }) {
           borderColor: 'var(--border-strong)',
           color: 'var(--text-primary)'
         }}
-        className="w-full max-w-3xl max-h-[88vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-3xl max-h-[90dvh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div
           style={{ borderColor: 'var(--border-subtle)' }}
-          className="px-5 py-4 border-b flex items-center justify-between gap-3"
+          className="px-4 sm:px-5 py-4 border-b flex items-center justify-between gap-3"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 color: 'var(--accent-text)'
               }}
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             >
               <BookOpen className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold">Справочник формул и правил</h2>
-              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold truncate">Справочник формул и правил</h2>
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
                 Открывай в любой момент во время практики
               </p>
             </div>
@@ -1832,7 +1956,7 @@ function FormulaModal({ open, onClose }) {
               backgroundColor: 'var(--bg-control)',
               borderColor: 'var(--border-subtle)'
             }}
-            className="p-2.5 rounded-xl border hover:opacity-80 transition cursor-pointer"
+            className="p-2.5 rounded-xl border hover:opacity-80 transition cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1843,7 +1967,7 @@ function FormulaModal({ open, onClose }) {
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-control)'
           }}
-          className="px-4 py-2.5 border-b flex gap-2 overflow-x-auto"
+          className="px-3 sm:px-4 py-2.5 border-b flex gap-2 overflow-x-auto"
         >
           {FORMULA_SECTIONS.map((sec) => {
             const active = sec.id === currentSection.id;
@@ -1873,14 +1997,14 @@ function FormulaModal({ open, onClose }) {
         </div>
 
         <div className="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm sm:text-base font-bold">{currentSection.title}</h3>
             <span
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 color: 'var(--accent-text)'
               }}
-              className="text-xs font-semibold px-2.5 py-1 rounded-lg"
+              className="text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
             >
               {currentSection.badge}
             </span>
@@ -1898,7 +2022,7 @@ function FormulaModal({ open, onClose }) {
               <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
                 {item.name}
               </div>
-              <div className="text-base sm:text-lg font-semibold">
+              <div className="text-base sm:text-lg font-semibold overflow-x-auto">
                 <MathText text={item.formula} />
               </div>
               <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
@@ -1912,8 +2036,271 @@ function FormulaModal({ open, onClose }) {
   );
 }
 
+function SyncTransferModal({ open, onClose, progress, onImportProgress }) {
+  const [importText, setImportText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [statusMsg, setStatusMsg] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const exportCode = useMemo(() => {
+    if (!open) return '';
+    try {
+      return encodeTransferCode(progress);
+    } catch {
+      return '';
+    }
+  }, [open, progress]);
+
+  if (!open) return null;
+
+  const handleCopyCode = async () => {
+    if (!exportCode) return;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(exportCode);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = exportCode;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+      setCopied(true);
+      setStatusMsg({ type: 'ok', text: 'Код прогресса скопирован в буфер обмена.' });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setStatusMsg({ type: 'err', text: 'Не удалось скопировать автоматически — выдели код вручную.' });
+    }
+  };
+
+  const handleDownloadJson = () => {
+    try {
+      const payload = JSON.stringify(
+        {
+          app: 'algebra-8-9',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: progress
+        },
+        null,
+        2
+      );
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `algebra-progress-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatusMsg({ type: 'ok', text: 'Файл резервной копии сохранён.' });
+    } catch {
+      setStatusMsg({ type: 'err', text: 'Не удалось скачать файл.' });
+    }
+  };
+
+  const handleApplyImport = (rawValue) => {
+    try {
+      const imported = decodeTransferCode(rawValue);
+      onImportProgress(imported);
+      setImportText('');
+      setStatusMsg({ type: 'ok', text: 'Прогресс успешно загружен и объединён!' });
+    } catch (err) {
+      setStatusMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Ошибка чтения кода прогресса.'
+      });
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      handleApplyImport(String(reader.result || ''));
+    };
+    reader.onerror = () => {
+      setStatusMsg({ type: 'err', text: 'Не удалось прочитать файл.' });
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-strong)',
+          color: 'var(--text-primary)'
+        }}
+        className="w-full sm:max-w-2xl max-h-[90dvh] sm:max-h-[88vh] rounded-t-3xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{ borderColor: 'var(--border-subtle)' }}
+          className="px-4 sm:px-5 py-4 border-b flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)'
+              }}
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            >
+              <Share2 className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold truncate">Перенос прогресса между устройствами</h2>
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs truncate">
+                ПК ↔ телефон ↔ другой браузер без регистрации
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            aria-label="Закрыть окно переноса"
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)'
+            }}
+            className="p-2.5 rounded-xl border hover:opacity-80 transition cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+          <div className="space-y-2.5">
+            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+              1. Выгрузить прогресс с этого устройства
+            </div>
+            <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
+              Скопируй код или скачай файл — отправь его себе в мессенджер и вставь на другом устройстве.
+            </p>
+            <textarea
+              readOnly
+              value={exportCode}
+              rows={3}
+              onClick={(e) => e.currentTarget.select()}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}
+              className="w-full p-3 rounded-xl border text-xs font-mono resize-none focus:outline-none"
+            />
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                onClick={handleCopyCode}
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: '#ffffff'
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Скопировано' : 'Скопировать код'}
+              </button>
+              <button
+                onClick={handleDownloadJson}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)'
+                }}
+                className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Скачать файл (.json)
+              </button>
+            </div>
+          </div>
+
+          <div style={{ borderColor: 'var(--border-subtle)' }} className="border-t pt-5 space-y-2.5">
+            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+              2. Загрузить прогресс на этом устройстве
+            </div>
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder="Вставь сюда код прогресса с другого устройства или содержимое .json..."
+              rows={3}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
+              }}
+              className="w-full p-3 rounded-xl border text-xs sm:text-sm focus:outline-none"
+            />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={() => handleApplyImport(importText)}
+                style={{
+                  backgroundColor: 'var(--bg-surface-elevated)',
+                  borderColor: 'var(--accent-border)',
+                  color: 'var(--text-primary)'
+                }}
+                className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                Применить код
+              </button>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)'
+                }}
+                className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                Выбрать файл
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.txt,application/json,text/plain"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          {statusMsg && (
+            <div
+              style={{
+                backgroundColor:
+                  statusMsg.type === 'ok'
+                    ? 'rgba(16, 185, 129, 0.14)'
+                    : 'rgba(244, 63, 94, 0.14)',
+                borderColor:
+                  statusMsg.type === 'ok'
+                    ? 'rgba(16, 185, 129, 0.35)'
+                    : 'rgba(244, 63, 94, 0.35)',
+                color: statusMsg.type === 'ok' ? '#6ee7b7' : '#fda4af'
+              }}
+              className="p-3.5 rounded-xl border text-xs sm:text-sm font-semibold"
+            >
+              {statusMsg.text}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ============================================================================
-// 7. ГЛАВНЫЙ ЭКРАН ВЫБОРА ТЕМ И НАСТРОЕК ОФОРМЛЕНИЯ
+// 7. ГЛАВНЫЙ ЭКРАН: СВОДКА ПРОГРЕССА, ТЕМЫ И ТЕМЫ КУРСА
 // ============================================================================
 function DashboardView({
   progress,
@@ -1922,6 +2309,7 @@ function DashboardView({
   onStartDiagnostic,
   onStartMix,
   onOpenFormulas,
+  onOpenTransfer,
   onResetProgress
 }) {
   const [gradeFilter, setGradeFilter] = useState('all');
@@ -1932,8 +2320,133 @@ function DashboardView({
     return CURRICULUM.filter((m) => m.grade.includes(gradeFilter));
   }, [gradeFilter]);
 
+  const stats = useMemo(() => computeCourseStats(progress), [progress]);
+
+  const resumeMeta = useMemo(() => {
+    if (!progress.lastSession?.sublevelId) return null;
+    const found = findLessonMeta(progress.lastSession.moduleId, progress.lastSession.sublevelId);
+    const taskIdx = Math.min(
+      Math.max(0, Number(progress.lastSession.taskIndex || 0)),
+      Math.max(0, found.sublevel.count - 1)
+    );
+    return {
+      moduleId: found.module.id,
+      sublevelId: found.sublevel.id,
+      sublevelTitle: found.sublevel.title,
+      taskIndex: taskIdx,
+      totalCount: found.sublevel.count
+    };
+  }, [progress.lastSession]);
+
   return (
     <div className="space-y-6">
+      {/* Сводка прогресса и быстрый возврат */}
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-4 sm:p-5 space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+              Твой прогресс
+            </div>
+            <h1 className="text-lg sm:text-xl font-bold">
+              Освоено {stats.coursePct}% материала ({stats.masteredCount} из {stats.totalSublevels} тем)
+            </h1>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="px-3 py-2.5 rounded-xl border text-center"
+            >
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs">
+                Решено задач
+              </div>
+              <div className="text-base sm:text-lg font-bold mt-0.5">{progress.totalSolved}</div>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="px-3 py-2.5 rounded-xl border text-center"
+            >
+              <div
+                style={{ color: 'var(--text-muted)' }}
+                className="text-[11px] sm:text-xs inline-flex items-center justify-center gap-1"
+              >
+                <Flame className="w-3.5 h-3.5 text-amber-400" />
+                Серия
+              </div>
+              <div className="text-base sm:text-lg font-bold mt-0.5">{progress.streak}</div>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="px-3 py-2.5 rounded-xl border text-center"
+            >
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs">
+                Освоение
+              </div>
+              <div className="text-base sm:text-lg font-bold mt-0.5" style={{ color: 'var(--accent-text)' }}>
+                {stats.coursePct}%
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
+          <div
+            className="h-full transition-all duration-300"
+            style={{ width: `${stats.coursePct}%`, backgroundColor: 'var(--accent)' }}
+          />
+        </div>
+
+        {resumeMeta && (
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--accent-border)'
+            }}
+            className="p-3.5 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                Последняя сессия • задача {resumeMeta.taskIndex + 1} из {resumeMeta.totalCount}
+              </div>
+              <div className="text-sm font-bold truncate">
+                <MathText text={resumeMeta.sublevelTitle} />
+              </div>
+            </div>
+            <button
+              onClick={() =>
+                onStartLesson(resumeMeta.moduleId, resumeMeta.sublevelId, resumeMeta.taskIndex)
+              }
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: '#ffffff'
+              }}
+              className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 hover:opacity-95 cursor-pointer"
+            >
+              <Play className="w-4 h-4" />
+              Продолжить
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Диагностика и микс */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
           style={{
@@ -2006,7 +2519,7 @@ function DashboardView({
               Перемешивает задачи из разных тем и делает упор на примеры, в которых ты ошибался.
             </p>
           </div>
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
             <button
               onClick={onStartMix}
               style={{
@@ -2014,7 +2527,7 @@ function DashboardView({
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="flex-1 py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+              className="flex-1 min-w-[140px] py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               Запустить микс
@@ -2035,6 +2548,7 @@ function DashboardView({
         </div>
       </div>
 
+      {/* Тема оформления и фильтр по классу */}
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
@@ -2121,8 +2635,9 @@ function DashboardView({
         </div>
       </div>
 
+      {/* Разделы и уроки */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
             <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
             Темы курса алгебры (8–9 класс)
@@ -2146,7 +2661,7 @@ function DashboardView({
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)'
                 }}
-                className="rounded-2xl border p-5 space-y-4"
+                className="rounded-2xl border p-4 sm:p-5 space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="space-y-1">
@@ -2184,6 +2699,8 @@ function DashboardView({
                   {mod.sublevels.map((sub, sIdx) => {
                     const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
                     const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
+                    const subPct =
+                      sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
 
                     return (
                       <button
@@ -2193,9 +2710,9 @@ function DashboardView({
                           backgroundColor: 'var(--bg-control)',
                           borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
                         }}
-                        className="p-3.5 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
+                        className="p-3.5 sm:p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
                               Урок {mIdx + 1}.{sIdx + 1}
@@ -2216,17 +2733,28 @@ function DashboardView({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between pt-1">
-                          <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                            Рекорд: {st.bestCorrect}/{sub.count}
-                          </span>
-                          <span
-                            style={{ color: 'var(--accent-text)' }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
+                        <div className="space-y-1.5 pt-1">
+                          <div
+                            className="w-full h-1.5 rounded-full overflow-hidden"
+                            style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
                           >
-                            Открыть
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </span>
+                            <div
+                              className="h-full transition-all"
+                              style={{ width: `${subPct}%`, backgroundColor: isMastered ? '#10b981' : 'var(--accent)' }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                              Рекорд: {st.bestCorrect}/{sub.count} ({subPct}%)
+                            </span>
+                            <span
+                              style={{ color: 'var(--accent-text)' }}
+                              className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
+                            >
+                              Открыть
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
                         </div>
                       </button>
                     );
@@ -2238,6 +2766,7 @@ function DashboardView({
         </div>
       </div>
 
+      {/* Нижняя панель: перенос между устройствами и сброс */}
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
@@ -2246,45 +2775,60 @@ function DashboardView({
         className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Прогресс и настройки сохраняются локально в этом браузере.
+          Прогресс хранится в браузере. Чтобы перенести на другое устройство — используй «Перенос».
         </div>
 
-        {!confirmReset ? (
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setConfirmReset(true)}
+            onClick={onOpenTransfer}
             style={{
               backgroundColor: 'var(--bg-control)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)'
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)'
             }}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto hover:opacity-90 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            Сбросить прогресс
+            <Share2 className="w-3.5 h-3.5" />
+            Перенос
           </button>
-        ) : (
-          <div className="flex items-center gap-2">
+
+          {!confirmReset ? (
             <button
-              onClick={() => {
-                onResetProgress();
-                setConfirmReset(false);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
-            >
-              Подтвердить сброс
-            </button>
-            <button
-              onClick={() => setConfirmReset(false)}
+              onClick={() => setConfirmReset(true)}
               style={{
                 backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)'
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
               }}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
-              Отмена
+              <Trash2 className="w-3.5 h-3.5" />
+              Сбросить прогресс
             </button>
-          </div>
-        )}
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  onResetProgress();
+                  setConfirmReset(false);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
+              >
+                Подтвердить сброс
+              </button>
+              <button
+                onClick={() => setConfirmReset(false)}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+              >
+                Отмена
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -2475,7 +3019,7 @@ function PracticeSessionView({
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--accent-border)'
           }}
-          className="rounded-2xl border p-6 sm:p-8 text-center space-y-5"
+          className="rounded-2xl border p-5 sm:p-8 text-center space-y-5"
         >
           <div
             style={{
@@ -2625,7 +3169,7 @@ function PracticeSessionView({
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-5 sm:p-7 space-y-6"
+        className="rounded-2xl border p-4 sm:p-7 space-y-6"
       >
         {mode === 'lesson' && lessonMeta.sublevel.theory && (
           <div
@@ -2712,7 +3256,7 @@ function PracticeSessionView({
                   backgroundColor: bgColor,
                   borderColor
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px]"
+                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px] touch-manipulation"
               >
                 <span
                   style={{
@@ -2723,7 +3267,7 @@ function PracticeSessionView({
                 >
                   {idx + 1}
                 </span>
-                <span className="text-sm sm:text-base font-semibold flex-1">
+                <span className="text-sm sm:text-base font-semibold flex-1 overflow-x-auto">
                   <MathText text={opt} />
                 </span>
                 {isSubmitted && isRightOption && (
@@ -2916,7 +3460,7 @@ function DiagnosticView({
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)'
           }}
-          className="rounded-2xl border p-6 sm:p-8 space-y-6"
+          className="rounded-2xl border p-5 sm:p-8 space-y-6"
         >
           <div className="space-y-1">
             <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
@@ -3030,7 +3574,7 @@ function DiagnosticView({
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-5 sm:p-7 space-y-5"
+        className="rounded-2xl border p-4 sm:p-7 space-y-5"
       >
         <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
           <MathText text={currentQ.moduleTitle} />
@@ -3051,7 +3595,7 @@ function DiagnosticView({
                   backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
                   borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer"
+                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer touch-manipulation"
               >
                 <span
                   style={{
@@ -3097,6 +3641,7 @@ export default function App() {
     };
   });
   const [formulasOpen, setFormulasOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -3204,6 +3749,10 @@ export default function App() {
     }));
   };
 
+  const handleImportProgress = (imported) => {
+    updateProgress((prev) => mergeProgressData(prev, imported));
+  };
+
   const handleResetProgress = () => {
     const currentTheme = progress.themeId;
     const resetState = {
@@ -3224,7 +3773,7 @@ export default function App() {
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden"
+      className="min-h-dvh flex flex-col transition-colors duration-200 overflow-x-hidden"
     >
       <header
         style={{
@@ -3233,31 +3782,44 @@ export default function App() {
         }}
         className="sticky top-0 z-30 border-b backdrop-blur-xs"
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
           <button
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-3 text-left cursor-pointer"
+            className="flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer min-w-0"
           >
             <div
               style={{
                 backgroundColor: 'var(--accent)',
                 color: '#ffffff'
               }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0"
             >
-              <Calculator className="w-5 h-5" />
+              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="text-base sm:text-lg font-bold leading-tight">
+            <div className="min-w-0">
+              <div className="text-sm sm:text-lg font-bold leading-tight truncate">
                 Алгебра 8–9
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs truncate">
                 Практический тренажёр
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              onClick={() => setTransferOpen(true)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
+              }}
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" />
+              <span className="hidden xs:inline sm:inline">Перенос</span>
+            </button>
+
             <button
               onClick={() => setFormulasOpen(true)}
               style={{
@@ -3265,7 +3827,7 @@ export default function App() {
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
               <span>Формулы</span>
@@ -3274,7 +3836,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+      <main className="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 flex-1">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -3283,6 +3845,7 @@ export default function App() {
             onStartDiagnostic={handleStartDiagnostic}
             onStartMix={handleStartMix}
             onOpenFormulas={() => setFormulasOpen(true)}
+            onOpenTransfer={() => setTransferOpen(true)}
             onResetProgress={handleResetProgress}
           />
         )}
@@ -3330,6 +3893,12 @@ export default function App() {
       </main>
 
       <FormulaModal open={formulasOpen} onClose={() => setFormulasOpen(false)} />
+      <SyncTransferModal
+        open={transferOpen}
+        onClose={() => setTransferOpen(false)}
+        progress={progress}
+        onImportProgress={handleImportProgress}
+      />
     </div>
   );
 }
