@@ -213,7 +213,7 @@ function getAccentButtonTextColor(theme) {
 }
 
 // ============================================================================
-// 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX + БЕЗОПАСНЫЙ DOM-ФОЛЛБЭК БЕЗ ПОТЕРИ СКОБОК)
+// 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX + БЕЗОПАСНЫЙ DOM-ФОЛЛБЭК БЕЗ СКРОЛЛБАРОВ)
 // ============================================================================
 function readBracedGroup(str, startIdx) {
   if (str[startIdx] !== '{') return null;
@@ -282,12 +282,12 @@ function buildFallbackNodes(rawInput) {
           flushText();
           const fracWrap = document.createElement('span');
           fracWrap.className =
-            'inline-flex flex-col items-center align-middle mx-1 leading-none text-[0.82em]';
+            'inline-flex flex-col items-center align-middle mx-1 leading-tight text-[0.82em] overflow-hidden';
           const num = document.createElement('span');
-          num.className = 'border-b border-current pb-0.5 px-1 text-center';
+          num.className = 'border-b border-current px-1 text-center';
           appendFormattedText(num, numGrp.content);
           const den = document.createElement('span');
-          den.className = 'pt-0.5 px-1 text-center';
+          den.className = 'px-1 text-center';
           appendFormattedText(den, denGrp.content);
           fracWrap.appendChild(num);
           fracWrap.appendChild(den);
@@ -302,7 +302,7 @@ function buildFallbackNodes(rawInput) {
         if (bodyGrp) {
           flushText();
           const rootWrap = document.createElement('span');
-          rootWrap.className = 'inline-flex items-center align-middle mx-0.5';
+          rootWrap.className = 'inline-flex items-center align-middle mx-0.5 overflow-hidden';
           const sign = document.createElement('span');
           sign.className = 'mr-0.5';
           sign.textContent = '√';
@@ -353,12 +353,12 @@ function buildFallbackNodes(rawInput) {
     if (!seg) return;
     if (seg.startsWith('$$') && seg.endsWith('$$')) {
       const div = document.createElement('div');
-      div.className = 'my-2 text-center';
+      div.className = 'my-2 text-center overflow-hidden';
       appendFormattedText(div, seg.slice(2, -2).trim());
       nodes.push(div);
     } else if (seg.startsWith('$') && seg.endsWith('$')) {
       const span = document.createElement('span');
-      span.className = 'mx-0.5 inline-flex items-center align-middle';
+      span.className = 'mx-0.5 inline-flex items-center align-middle overflow-hidden';
       appendFormattedText(span, seg.slice(1, -1).trim());
       nodes.push(span);
     } else {
@@ -422,7 +422,7 @@ function MathText({ text, block = false, className = '' }) {
         if (!seg) return;
         if (seg.startsWith('$$') && seg.endsWith('$$')) {
           const div = document.createElement('div');
-          div.className = 'my-2';
+          div.className = 'my-2 overflow-hidden';
           katexGlobal.render(seg.slice(2, -2).trim(), div, {
             displayMode: true,
             throwOnError: false
@@ -430,7 +430,7 @@ function MathText({ text, block = false, className = '' }) {
           el.appendChild(div);
         } else if (seg.startsWith('$') && seg.endsWith('$')) {
           const span = document.createElement('span');
-          span.className = 'mx-0.5 inline-block align-middle';
+          span.className = 'mx-0.5 inline-block align-middle overflow-hidden';
           katexGlobal.render(seg.slice(1, -1).trim(), span, {
             displayMode: false,
             throwOnError: false
@@ -455,11 +455,12 @@ function MathText({ text, block = false, className = '' }) {
   }, [text, katexReadyTick]);
 
   if (block) {
-    return <div ref={containerRef} className={`leading-relaxed break-words ${className}`} />;
+    return <div ref={containerRef} className={`leading-relaxed break-words overflow-hidden ${className}`} />;
   }
 
-  return <span ref={containerRef} className={`leading-relaxed break-words ${className}`} />;
+  return <span ref={containerRef} className={`leading-relaxed break-words overflow-hidden ${className}`} />;
 }
+
 // ============================================================================
 // 3. СПРАВОЧНИК ФОРМУЛ И ТЕОРИИ (8–9 КЛАСС, RU / EN)
 // ============================================================================
@@ -3229,7 +3230,7 @@ function FormulaModal({ open, onClose, lang, accentTextColor }) {
                       >
                         <MathText text={getFormulaItemName(item, lang)} />
                       </div>
-                      <div className="text-base sm:text-lg font-semibold overflow-x-auto">
+                      <div className="text-base sm:text-lg font-semibold">
                         <MathText text={item.formula} />
                       </div>
                       <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
@@ -4427,9 +4428,10 @@ function PracticeSessionView({
     setIsSubmitted(true);
 
     const isRight = idx === currentTask.correctIndex;
+    const nextCorrectCount = isRight ? sessionCorrect + 1 : sessionCorrect;
     setSessionAnswered((prev) => prev + 1);
     if (isRight) {
-      setSessionCorrect((prev) => prev + 1);
+      setSessionCorrect(nextCorrectCount);
     } else {
       const meta = findLessonMetaByGeneratorKey(currentTask.patternId);
       const label = getSublevelTitle(meta.sublevel, lang).replace(/\$/g, '');
@@ -4441,7 +4443,8 @@ function PracticeSessionView({
       moduleId: lessonMeta.module.id,
       sublevelId: lessonMeta.sublevel.id,
       patternId: currentTask.patternId,
-      isRight
+      isRight,
+      sessionCorrectCount: nextCorrectCount
     });
   };
 
@@ -4831,7 +4834,7 @@ function PracticeSessionView({
                   backgroundColor: bgColor,
                   borderColor
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px] touch-manipulation"
+                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px] overflow-hidden touch-manipulation"
               >
                 <span
                   style={{
@@ -4842,7 +4845,7 @@ function PracticeSessionView({
                 >
                   {idx + 1}
                 </span>
-                <span className="text-sm sm:text-base font-semibold flex-1 overflow-x-auto">
+                <span className="text-sm sm:text-base font-semibold flex-1 overflow-hidden">
                   <MathText text={opt} />
                 </span>
                 {isSubmitted && isRightOption && (
@@ -5209,7 +5212,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
                   backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
                   borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer touch-manipulation"
+                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer overflow-hidden touch-manipulation"
               >
                 <span
                   style={{
@@ -5220,7 +5223,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
                 >
                   {idx + 1}
                 </span>
-                <span className="text-sm sm:text-base font-semibold">
+                <span className="text-sm sm:text-base font-semibold flex-1 overflow-hidden">
                   <MathText text={opt} />
                 </span>
               </button>
@@ -5292,7 +5295,7 @@ export default function App() {
     }));
   };
 
-  const handleRecordResult = ({ mode, sublevelId, patternId, isRight }) => {
+  const handleRecordResult = ({ mode, sublevelId, patternId, isRight, sessionCorrectCount }) => {
     updateProgress((prev) => {
       const nextStreak = isRight ? prev.streak + 1 : 0;
       const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
@@ -5303,15 +5306,20 @@ export default function App() {
         attempts: 0
       };
 
+      const attemptCorrect =
+        typeof sessionCorrectCount === 'number'
+          ? sessionCorrectCount
+          : isRight
+            ? prevSub.lastCorrect + 1
+            : prevSub.lastCorrect;
+
       const nextSubStats =
         mode === 'lesson'
           ? {
               ...prev.sublevelStats,
               [sublevelId]: {
-                bestCorrect: isRight
-                  ? Math.max(prevSub.bestCorrect, prevSub.lastCorrect + 1)
-                  : prevSub.bestCorrect,
-                lastCorrect: isRight ? prevSub.lastCorrect + 1 : 0,
+                bestCorrect: Math.max(prevSub.bestCorrect, attemptCorrect),
+                lastCorrect: attemptCorrect,
                 attempts: prevSub.attempts + 1
               }
             }
@@ -5341,19 +5349,27 @@ export default function App() {
     }));
   };
 
-  const handleImportProgress = (incomingData) => {
-    updateProgress((prev) => mergeProgressData(prev, incomingData));
+  const handleImportProgress = (imported) => {
+    updateProgress((prev) => mergeProgressData(prev, imported));
   };
 
   const handleResetProgress = () => {
-    const fresh = { ...DEFAULT_PROGRESS, lang, themeId: progress.themeId };
-    writeProgressToStorage(fresh);
-    setProgress(fresh);
+    const resetState = {
+      ...DEFAULT_PROGRESS,
+      lang: progress.lang,
+      themeId: progress.themeId
+    };
+    writeProgressToStorage(resetState);
+    setProgress(resetState);
     setView('dashboard');
   };
 
   const startLesson = (moduleId, sublevelId, taskIndex = 0) => {
     setActiveLesson({ moduleId, sublevelId, taskIndex });
+    updateProgress((prev) => ({
+      ...prev,
+      lastSession: { moduleId, sublevelId, taskIndex }
+    }));
     setSessionKey((k) => k + 1);
     setView('lesson');
   };
@@ -5380,34 +5396,34 @@ export default function App() {
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen transition-colors duration-200 selection:bg-amber-500 selection:text-slate-950"
+      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-clip"
     >
       <header
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        className="sticky top-0 z-30 border-b backdrop-blur-xs"
       >
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <button
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
+            className="flex items-center gap-3 text-left group cursor-pointer"
           >
             <div
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-105 shrink-0"
             >
-              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Calculator className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="text-sm sm:text-base font-bold leading-tight truncate">
-                {lang === 'en' ? 'Algebra Trainer 8–9' : 'Тренажёр по алгебре 8–9'}
+            <div>
+              <div className="text-base sm:text-lg font-bold leading-tight">
+                {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block">
+              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
                 {lang === 'en'
                   ? 'Diagnostics • Step-by-step practice • Formulas'
                   : 'Диагностика • Пошаговая практика • Формулы'}
@@ -5415,7 +5431,7 @@ export default function App() {
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setFormulasOpen(true)}
               style={{
@@ -5423,10 +5439,10 @@ export default function App() {
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 cursor-pointer"
             >
               <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
+              {lang === 'en' ? 'Formulas' : 'Формулы'}
             </button>
 
             <button
@@ -5436,17 +5452,16 @@ export default function App() {
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-              title={lang === 'en' ? 'Transfer progress' : 'Перенос прогресса'}
+              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 cursor-pointer"
             >
-              <Share2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              <span className="hidden sm:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
+              <Share2 className="w-4 h-4" />
+              {lang === 'en' ? 'Transfer' : 'Перенос'}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
+      <main className="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -5466,11 +5481,11 @@ export default function App() {
 
         {(view === 'lesson' || view === 'mix' || view === 'mistakes') && (
           <PracticeSessionView
-            key={`${view}-${sessionKey}`}
+            key={`${view}-${activeLesson.moduleId}-${activeLesson.sublevelId}-${sessionKey}`}
             mode={view}
             moduleId={activeLesson.moduleId}
             sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={activeLesson.taskIndex}
+            initialTaskIndex={view === 'lesson' ? activeLesson.taskIndex : 0}
             weakPatterns={progress.weakPatterns}
             sublevelStats={progress.sublevelStats}
             lang={lang}
@@ -5479,7 +5494,7 @@ export default function App() {
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
             onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={(modId, subId, idx = 0) => startLesson(modId, subId, idx)}
+            onSelectLesson={(mId, sId, tIdx = 0) => startLesson(mId, sId, tIdx)}
           />
         )}
 
@@ -5489,7 +5504,7 @@ export default function App() {
             lang={lang}
             accentTextColor={accentTextColor}
             onBack={() => setView('dashboard')}
-            onJumpToTopic={(modId, subId) => startLesson(modId, subId, 0)}
+            onJumpToTopic={(mId, sId) => startLesson(mId, sId, 0)}
             onSaveDiagnostic={handleSaveDiagnostic}
           />
         )}
