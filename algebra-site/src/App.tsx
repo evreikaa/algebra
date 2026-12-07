@@ -729,8 +729,10 @@ function getFormulaItemNote(item, lang) {
 }
 
 // ============================================================================
-// 4. ГЕНЕРАТОР ЗАДАЧ (RU / EN) И УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС)
+// 4. ГЕНЕРАТОР ЗАДАЧ (RU / EN) И УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС, 12 ЗАДАЧ/ТЕМА)
 // ============================================================================
+const TASKS_PER_SUBLEVEL = 12;
+
 const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -2179,6 +2181,32 @@ const TASK_GENERATORS = {
   }
 };
 
+function generateVariedTask(key, slotIdx, lang = 'ru') {
+  const isEn = lang === 'en';
+  const base = generateTaskByKey(key, lang);
+  const trapNotes = isEn
+    ? [
+        'Watch out for signs, brackets, and fraction reduction before picking an answer.',
+        'Check denominator / domain restrictions and sign flips carefully.',
+        'Verify both signs and intermediate arithmetic steps.'
+      ]
+    : [
+        'Обрати внимание на знаки перед скобками, сокращение и порядок действий.',
+        'Проверь ограничения на знаменатель/ОДЗ и смену знака, если она нужна.',
+        'Перепроверь знаки корней и промежуточные вычисления на черновике.'
+      ];
+  const note = trapNotes[slotIdx % trapNotes.length];
+
+  return {
+    ...base,
+    hints: [
+      ...(Array.isArray(base.hints) ? base.hints : []),
+      note
+    ],
+    explanation: `${base.explanation}\n\n${note}`
+  };
+}
+
 const CURRICULUM = [
   {
     id: 'mod1',
@@ -2197,7 +2225,7 @@ const CURRICULUM = [
         title: 'Сокращение рациональных дробей',
         titleEn: 'Simplifying Rational Fractions',
         generatorKey: 'm1_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.',
         theoryEn:
@@ -2208,7 +2236,7 @@ const CURRICULUM = [
         title: 'Свойства степеней с целым показателем',
         titleEn: 'Integer Exponent Rules',
         generatorKey: 'm1_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.',
         theoryEn:
@@ -2219,7 +2247,7 @@ const CURRICULUM = [
         title: 'Отрицательные степени чисел',
         titleEn: 'Negative Exponents',
         generatorKey: 'm1_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.',
         theoryEn:
@@ -2230,7 +2258,7 @@ const CURRICULUM = [
         title: 'Сложение и вычитание дробей',
         titleEn: 'Adding & Subtracting Fractions',
         generatorKey: 'm1_s4',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.',
         theoryEn:
@@ -2241,7 +2269,7 @@ const CURRICULUM = [
         title: 'Простейшие уравнения с модулем',
         titleEn: 'Basic Absolute Value Equations',
         generatorKey: 'm1_s5',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.',
         theoryEn:
@@ -2264,7 +2292,7 @@ const CURRICULUM = [
         title: 'Вычисление корней и $\\sqrt{a^2}$',
         titleEn: 'Evaluating Roots & $\\sqrt{a^2}$',
         generatorKey: 'm2_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.',
         theoryEn:
@@ -2275,7 +2303,7 @@ const CURRICULUM = [
         title: 'Вынесение множителя из-под корня',
         titleEn: 'Simplifying Square Roots',
         generatorKey: 'm2_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.',
         theoryEn:
@@ -2286,7 +2314,7 @@ const CURRICULUM = [
         title: 'Сложение и вычитание радикалов',
         titleEn: 'Combining Like Radicals',
         generatorKey: 'm2_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Складывать и вычитать можно только подобные радикалы — с одинаковым подкоренным выражением: $p\\sqrt{m} + q\\sqrt{m} - r\\sqrt{m} = (p + q - r)\\sqrt{m}$. Само число под корнем при этом не меняется.',
         theoryEn:
@@ -2311,7 +2339,7 @@ const CURRICULUM = [
         title: 'Неполные квадратные уравнения',
         titleEn: 'Incomplete Quadratic Equations',
         generatorKey: 'm3_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.',
         theoryEn:
@@ -2322,7 +2350,7 @@ const CURRICULUM = [
         title: 'Уравнения со скобками и ФСУ',
         titleEn: 'Equations with Special Products',
         generatorKey: 'm3_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.',
         theoryEn:
@@ -2333,7 +2361,7 @@ const CURRICULUM = [
         title: 'Дискриминант и теорема Виета',
         titleEn: 'Discriminant & Vieta’s Theorem',
         generatorKey: 'm3_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.',
         theoryEn:
@@ -2344,7 +2372,7 @@ const CURRICULUM = [
         title: 'Текстовые задачи на уравнения',
         titleEn: 'Equation Word Problems',
         generatorKey: 'm3_s4',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.',
         theoryEn:
@@ -2355,7 +2383,7 @@ const CURRICULUM = [
         title: 'Дробно-рациональные уравнения и ОДЗ',
         titleEn: 'Rational Equations & Domain',
         generatorKey: 'm3_s5',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.',
         theoryEn:
@@ -2379,7 +2407,7 @@ const CURRICULUM = [
         title: 'Линейные неравенства',
         titleEn: 'Linear Inequalities',
         generatorKey: 'm4_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).',
         theoryEn:
@@ -2390,7 +2418,7 @@ const CURRICULUM = [
         title: 'Квадратные неравенства',
         titleEn: 'Quadratic Inequalities',
         generatorKey: 'm4_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.',
         theoryEn:
@@ -2401,7 +2429,7 @@ const CURRICULUM = [
         title: 'Системы неравенств',
         titleEn: 'Systems of Inequalities',
         generatorKey: 'm4_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).',
         theoryEn:
@@ -2424,7 +2452,7 @@ const CURRICULUM = [
         title: 'Парабола: ветви и точка на $Oy$',
         titleEn: 'Parabola: Direction & $y$-Intercept',
         generatorKey: 'm5_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.',
         theoryEn:
@@ -2435,7 +2463,7 @@ const CURRICULUM = [
         title: 'Коэффициент прямой и ось параболы',
         titleEn: 'Slope Coefficient & Axis of Symmetry',
         generatorKey: 'm5_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.',
         theoryEn:
@@ -2446,7 +2474,7 @@ const CURRICULUM = [
         title: 'Гипербола $y = k/x$ и четверти',
         titleEn: 'Hyperbola $y = k/x$ & Quadrants',
         generatorKey: 'm5_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.',
         theoryEn:
@@ -2469,7 +2497,7 @@ const CURRICULUM = [
         title: 'Арифметическая прогрессия ($a_n$)',
         titleEn: 'Arithmetic Progression ($a_n$)',
         generatorKey: 'm6_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.',
         theoryEn:
@@ -2480,7 +2508,7 @@ const CURRICULUM = [
         title: 'Геометрическая прогрессия ($b_n$)',
         titleEn: 'Geometric Progression ($b_n$)',
         generatorKey: 'm6_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.',
         theoryEn:
@@ -2491,7 +2519,7 @@ const CURRICULUM = [
         title: 'Сумма членов прогрессии ($S_n$)',
         titleEn: 'Sum of Progressions ($S_n$)',
         generatorKey: 'm6_s3',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Сумма первых $n$ членов арифметической прогрессии равна $S_n = \\frac{a_1 + a_n}{2} \\cdot n$. Для геометрической прогрессии при $q \\neq 1$ применяется формула $S_n = \\frac{b_1(q^n - 1)}{q - 1}$.',
         theoryEn:
@@ -2514,7 +2542,7 @@ const CURRICULUM = [
         title: 'Системы линейных уравнений',
         titleEn: 'Systems of Linear Equations',
         generatorKey: 'm7_s1',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.',
         theoryEn:
@@ -2525,7 +2553,7 @@ const CURRICULUM = [
         title: 'Нелинейные системы и текстовые задачи',
         titleEn: 'Nonlinear Systems & Word Problems',
         generatorKey: 'm7_s2',
-        count: 15,
+        count: TASKS_PER_SUBLEVEL,
         theory:
           'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.',
         theoryEn:
@@ -2568,71 +2596,58 @@ function generateTaskByKey(key, lang = 'ru') {
   return gen(lang);
 }
 
+// Структура 12 задач на микротему:
+// 0..3 (4 шт.) — базовые; 4..8 (5 шт.) — разнообразные/с ловушками; 9..11 (3 шт.) — большие/составные.
 function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
   const isEn = lang === 'en';
-  const isFinalComplex = totalCount >= 2 && index >= totalCount - 2;
-  const isSecondComplex = index === totalCount - 1;
-  const stageRatio = totalCount > 1 ? index / (totalCount - 1) : 0;
+  const baseCount = 4;
+  const variedEnd = 9;
+  const isComplexEnding = index >= variedEnd;
 
-  if (!isFinalComplex) {
+  if (index < baseCount) {
     const baseTask = generateTaskByKey(key, lang);
-    const tierLabel = isEn
-      ? stageRatio < 0.35
-        ? 'Foundations'
-        : stageRatio < 0.72
-          ? 'Intermediate'
-          : 'Challenge'
-      : stageRatio < 0.35
-        ? 'Базовый уровень'
-        : stageRatio < 0.72
-          ? 'Средний уровень'
-          : 'Повышенный уровень';
-
-    const scaledHints =
-      stageRatio < 0.35 && Array.isArray(baseTask.hints)
-        ? baseTask.hints
-        : stageRatio < 0.72 && Array.isArray(baseTask.hints)
-          ? baseTask.hints.slice(0, Math.max(1, baseTask.hints.length - 1))
-          : Array.isArray(baseTask.hints)
-            ? [baseTask.hints[0]]
-            : [];
-
     return {
       ...baseTask,
-      hints: scaledHints,
-      difficultyTier: tierLabel,
+      difficultyTier: isEn ? `Core ${index + 1}/${baseCount}` : `Базовая ${index + 1}/${baseCount}`,
       isComplexEnding: false
     };
   }
 
+  if (!isComplexEnding) {
+    const variedIdx = index - baseCount;
+    const variedTask = generateVariedTask(key, variedIdx, lang);
+    return {
+      ...variedTask,
+      difficultyTier: isEn
+        ? `Varied ${variedIdx + 1}/${variedEnd - baseCount}`
+        : `Разнообразная ${variedIdx + 1}/${variedEnd - baseCount}`,
+      isComplexEnding: false
+    };
+  }
+
+  const complexCount = Math.max(1, totalCount - variedEnd);
+  const complexIdx = index - variedEnd;
   const allKeys = Object.keys(TASK_GENERATORS);
   const currentIdx = Math.max(0, allKeys.indexOf(key));
-  const prevKey =
-    currentIdx > 0
-      ? allKeys[(currentIdx - 1 + (isSecondComplex ? -1 : 0) + allKeys.length) % allKeys.length]
-      : allKeys[(currentIdx + 1) % allKeys.length];
+  const prevKey = allKeys[(currentIdx - 1 - complexIdx + allKeys.length * 2) % allKeys.length];
 
-  const primaryTask = generateTaskByKey(key, lang);
+  const primaryTask = generateVariedTask(key, complexIdx, lang);
   const secondaryTask = generateTaskByKey(prevKey, lang);
 
   const combinedPrompt = isEn
-    ? isSecondComplex
-      ? `Capstone problem (current topic + prior topics): Solve this problem on the current topic — ${primaryTask.prompt}\n\nConnection to a previous topic: ${secondaryTask.explanation}`
-      : `Capstone problem (current topic + prior review): Solve this problem on the current topic — ${primaryTask.prompt}\n\nCheck with a previous topic: ${secondaryTask.explanation}`
-    : isSecondComplex
-      ? `Большая составная задача (текущая тема + предыдущие микротемы): Реши задание по текущей теме — ${primaryTask.prompt}\n\nСвязка с предыдущей микротемой: ${secondaryTask.explanation}`
-      : `Большая задача (опора на текущую микротему и пройденный материал): Выполни пример по текущей теме — ${primaryTask.prompt}\n\nПроверка по предыдущей микротеме: ${secondaryTask.explanation}`;
+    ? `Multi-step problem (${complexIdx + 1}/${complexCount}): Solve on the current topic — ${primaryTask.prompt}\n\nCheck with a prior topic: ${secondaryTask.explanation}`
+    : `Большая задача (${complexIdx + 1}/${complexCount}): Реши по текущей теме — ${primaryTask.prompt}\n\nСвязка с прошлой темой: ${secondaryTask.explanation}`;
 
   const combinedHints = [
     ...(Array.isArray(primaryTask.hints) ? primaryTask.hints : []),
     isEn
-      ? `Cross-topic check: verify your answer matches the rule (${secondaryTask.options[secondaryTask.correctIndex]}).`
-      : `Шаг связки с прошлыми темами: убедись, что ответ согласуется с правилом (${secondaryTask.options[secondaryTask.correctIndex]}).`
+      ? `Cross-check step: compare with ${secondaryTask.options[secondaryTask.correctIndex]}.`
+      : `Шаг проверки: сверься с результатом прошлой темы (${secondaryTask.options[secondaryTask.correctIndex]}).`
   ];
 
   const combinedExplanation = isEn
-    ? `Current topic solution: ${primaryTask.explanation}\n\nRelated prior topic: ${secondaryTask.explanation}`
-    : `Решение по текущей микротеме: ${primaryTask.explanation}\n\nОпора на предыдущие микротемы: ${secondaryTask.explanation}`;
+    ? `Current topic: ${primaryTask.explanation}\n\nPrior topic link: ${secondaryTask.explanation}`
+    : `Текущая тема: ${primaryTask.explanation}\n\nСвязка с прошлой темой: ${secondaryTask.explanation}`;
 
   return {
     patternId: primaryTask.patternId,
@@ -2642,12 +2657,8 @@ function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
     hints: combinedHints,
     explanation: combinedExplanation,
     difficultyTier: isEn
-      ? isSecondComplex
-        ? 'Capstone 2/2'
-        : 'Capstone 1/2'
-      : isSecondComplex
-        ? 'Большая задача 2/2'
-        : 'Большая задача 1/2',
+      ? `Complex ${complexIdx + 1}/${complexCount}`
+      : `Большая ${complexIdx + 1}/${complexCount}`,
     isComplexEnding: true
   };
 }
@@ -2692,6 +2703,7 @@ function computeCourseStats(progress) {
 function computeWeakTopics(progress, lang = 'ru') {
   const weakList = [];
   const weakSet = new Set(Array.isArray(progress.weakPatterns) ? progress.weakPatterns : []);
+  const counts = progress.mistakeCounts || {};
 
   for (const mod of CURRICULUM) {
     for (const sub of mod.sublevels) {
@@ -2701,7 +2713,8 @@ function computeWeakTopics(progress, lang = 'ru') {
         typeof progress.diagnosticResults?.[mod.id] === 'number'
           ? progress.diagnosticResults[mod.id]
           : null;
-      const hasPatternError = weakSet.has(sub.generatorKey);
+      const errCount = Number(counts[sub.generatorKey] || 0);
+      const hasPatternError = weakSet.has(sub.generatorKey) || errCount > 0;
 
       const effectivePct =
         st.attempts > 0
@@ -2720,6 +2733,7 @@ function computeWeakTopics(progress, lang = 'ru') {
           sublevelTitle: getSublevelTitle(sub, lang),
           generatorKey: sub.generatorKey,
           pct: effectivePct,
+          errCount,
           hasPatternError,
           attempts: st.attempts
         });
@@ -2728,6 +2742,7 @@ function computeWeakTopics(progress, lang = 'ru') {
   }
 
   weakList.sort((a, b) => {
+    if (b.errCount !== a.errCount) return b.errCount - a.errCount;
     if (a.hasPatternError !== b.hasPatternError) return a.hasPatternError ? -1 : 1;
     return a.pct - b.pct;
   });
@@ -2747,6 +2762,7 @@ const DEFAULT_PROGRESS = {
   totalSolved: 0,
   sublevelStats: {},
   weakPatterns: [],
+  mistakeCounts: {},
   diagnosticResults: null,
   lastSession: null
 };
@@ -2763,6 +2779,15 @@ function sanitizeProgressPayload(rawObj) {
           lastCorrect: typeof v.lastCorrect === 'number' && v.lastCorrect >= 0 ? Math.floor(v.lastCorrect) : 0,
           attempts: typeof v.attempts === 'number' && v.attempts >= 0 ? Math.floor(v.attempts) : 0
         };
+      }
+    }
+  }
+
+  const cleanMistakeCounts = {};
+  if (rawObj.mistakeCounts && typeof rawObj.mistakeCounts === 'object') {
+    for (const [k, v] of Object.entries(rawObj.mistakeCounts)) {
+      if (typeof v === 'number' && v > 0) {
+        cleanMistakeCounts[String(k)] = Math.floor(v);
       }
     }
   }
@@ -2786,9 +2811,26 @@ function sanitizeProgressPayload(rawObj) {
           taskIndex:
             typeof rawObj.lastSession.taskIndex === 'number' && rawObj.lastSession.taskIndex >= 0
               ? Math.floor(rawObj.lastSession.taskIndex)
+              : 0,
+          sessionCorrectCount:
+            typeof rawObj.lastSession.sessionCorrectCount === 'number' &&
+            rawObj.lastSession.sessionCorrectCount >= 0
+              ? Math.floor(rawObj.lastSession.sessionCorrectCount)
+              : 0,
+          sessionAnsweredCount:
+            typeof rawObj.lastSession.sessionAnsweredCount === 'number' &&
+            rawObj.lastSession.sessionAnsweredCount >= 0
+              ? Math.floor(rawObj.lastSession.sessionAnsweredCount)
               : 0
         }
       : null;
+
+  const normalizedWeak = Array.isArray(rawObj.weakPatterns)
+    ? Array.from(new Set(rawObj.weakPatterns.filter((x) => typeof x === 'string'))).slice(0, 20)
+    : [];
+  for (const k of Object.keys(cleanMistakeCounts)) {
+    if (!normalizedWeak.includes(k)) normalizedWeak.push(k);
+  }
 
   return {
     lang: rawObj.lang === 'en' ? 'en' : 'ru',
@@ -2799,9 +2841,8 @@ function sanitizeProgressPayload(rawObj) {
         ? Math.floor(rawObj.totalSolved)
         : 0,
     sublevelStats: cleanSubstats,
-    weakPatterns: Array.isArray(rawObj.weakPatterns)
-      ? rawObj.weakPatterns.filter((x) => typeof x === 'string').slice(0, 20)
-      : [],
+    weakPatterns: normalizedWeak.slice(0, 20),
+    mistakeCounts: cleanMistakeCounts,
     diagnosticResults: cleanDiag,
     lastSession: cleanSession
   };
@@ -2818,6 +2859,11 @@ function mergeProgressData(current, incoming) {
     };
   }
 
+  const mergedCounts = { ...(current.mistakeCounts || {}) };
+  for (const [k, v] of Object.entries(incoming.mistakeCounts || {})) {
+    mergedCounts[k] = Math.max(mergedCounts[k] || 0, v);
+  }
+
   const mergedWeak = Array.from(
     new Set([...(incoming.weakPatterns || []), ...(current.weakPatterns || [])])
   ).slice(0, 20);
@@ -2829,6 +2875,7 @@ function mergeProgressData(current, incoming) {
     totalSolved: Math.max(current.totalSolved, incoming.totalSolved),
     sublevelStats: mergedSubstats,
     weakPatterns: mergedWeak,
+    mistakeCounts: mergedCounts,
     diagnosticResults: incoming.diagnosticResults || current.diagnosticResults,
     lastSession: incoming.lastSession || current.lastSession
   };
@@ -3605,11 +3652,16 @@ function DashboardView({
       Math.max(0, Number(progress.lastSession.taskIndex || 0)),
       Math.max(0, found.sublevel.count - 1)
     );
+    const savedCorrect = Math.min(
+      found.sublevel.count,
+      Math.max(0, Number(progress.lastSession.sessionCorrectCount || 0))
+    );
     return {
       moduleId: found.module.id,
       sublevelId: found.sublevel.id,
       sublevelTitle: getSublevelTitle(found.sublevel, lang),
       taskIndex: taskIdx,
+      savedCorrect,
       totalCount: found.sublevel.count
     };
   }, [progress.lastSession, lang]);
@@ -3703,8 +3755,8 @@ function DashboardView({
             <div className="space-y-0.5 min-w-0">
               <div className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
                 {lang === 'en'
-                  ? `Last session • problem ${resumeMeta.taskIndex + 1} of ${resumeMeta.totalCount}`
-                  : `Последняя сессия • задача ${resumeMeta.taskIndex + 1} из ${resumeMeta.totalCount}`}
+                  ? `Last session • problem ${resumeMeta.taskIndex + 1} of ${resumeMeta.totalCount} • solved: ${resumeMeta.savedCorrect}`
+                  : `Последняя сессия • задача ${resumeMeta.taskIndex + 1} из ${resumeMeta.totalCount} • решено: ${resumeMeta.savedCorrect}`}
               </div>
               <div className="text-sm font-bold truncate">
                 <MathText text={resumeMeta.sublevelTitle} />
@@ -3783,7 +3835,13 @@ function DashboardView({
                       <span style={{ color: 'var(--text-muted)' }} className="truncate">
                         <MathText text={item.moduleTitle} />
                       </span>
-                      <span className="font-bold text-amber-400 shrink-0">{item.pct}%</span>
+                      <span className="font-bold text-amber-400 shrink-0">
+                        {item.errCount > 0
+                          ? lang === 'en'
+                            ? `${item.errCount} err`
+                            : `${item.errCount} ош.`
+                          : `${item.pct}%`}
+                      </span>
                     </div>
                     <div className="text-sm font-bold leading-snug">
                       <MathText text={item.sublevelTitle} />
@@ -4182,11 +4240,17 @@ function DashboardView({
                       const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
                       const subPct =
                         sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
+                      const isSavedHere =
+                        progress.lastSession?.sublevelId === sub.id &&
+                        (progress.lastSession?.taskIndex || 0) > 0;
+                      const resumeTaskIdx = isSavedHere
+                        ? Math.min(sub.count - 1, Math.max(0, Number(progress.lastSession.taskIndex || 0)))
+                        : 0;
 
                       return (
                         <button
                           key={sub.id}
-                          onClick={() => onStartLesson(mod.id, sub.id, 0)}
+                          onClick={() => onStartLesson(mod.id, sub.id, resumeTaskIdx)}
                           style={{
                             backgroundColor: 'var(--bg-control)',
                             borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
@@ -4204,6 +4268,12 @@ function DashboardView({
                                 <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   {lang === 'en' ? 'Done' : 'Пройдено'}
+                                </span>
+                              ) : isSavedHere ? (
+                                <span style={{ color: 'var(--accent-text)' }} className="text-xs font-semibold">
+                                  {lang === 'en'
+                                    ? `#${resumeTaskIdx + 1}/${sub.count}`
+                                    : `№${resumeTaskIdx + 1}/${sub.count}`}
                                 </span>
                               ) : (
                                 <span style={{ color: 'var(--text-muted)' }} className="text-xs">
@@ -4239,7 +4309,13 @@ function DashboardView({
                                 style={{ color: 'var(--accent-text)' }}
                                 className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
                               >
-                                {lang === 'en' ? 'Open' : 'Открыть'}
+                                {isSavedHere
+                                  ? lang === 'en'
+                                    ? 'Continue'
+                                    : 'Продолжить'
+                                  : lang === 'en'
+                                    ? 'Open'
+                                    : 'Открыть'}
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </span>
                             </div>
@@ -4332,7 +4408,10 @@ function PracticeSessionView({
   moduleId,
   sublevelId,
   initialTaskIndex,
+  initialCorrectCount = 0,
+  initialAnsweredCount = 0,
   weakPatterns,
+  mistakeCounts = {},
   sublevelStats,
   lang,
   accentTextColor,
@@ -4346,6 +4425,14 @@ function PracticeSessionView({
 
   const totalTasks = mode === 'lesson' ? lessonMeta.sublevel.count : 5;
 
+  const prioritizedWeakKeys = useMemo(() => {
+    const unique = Array.from(
+      new Set([...(weakPatterns || []), ...Object.keys(mistakeCounts || {})])
+    ).filter((k) => Boolean(TASK_GENERATORS[k]));
+    unique.sort((a, b) => (mistakeCounts?.[b] || 0) - (mistakeCounts?.[a] || 0));
+    return unique;
+  }, [weakPatterns, mistakeCounts]);
+
   const buildInitialQueue = useMemo(() => {
     return () => {
       const allKeys = Object.keys(TASK_GENERATORS);
@@ -4353,8 +4440,8 @@ function PracticeSessionView({
       if (mode === 'mistakes') {
         const prioritized = [];
         for (let i = 0; i < totalTasks; i++) {
-          if (weakPatterns.length > 0) {
-            const key = weakPatterns[i % weakPatterns.length];
+          if (prioritizedWeakKeys.length > 0) {
+            const key = prioritizedWeakKeys[i % prioritizedWeakKeys.length];
             prioritized.push(generateTaskByKey(key, lang));
           } else {
             const sortedSublevels = CURRICULUM.flatMap((m) => m.sublevels).sort((a, b) => {
@@ -4374,9 +4461,9 @@ function PracticeSessionView({
       if (mode === 'mix') {
         const queue = [];
         for (let i = 0; i < totalTasks; i++) {
-          const useWeak = weakPatterns.length > 0 && i % 2 === 0;
+          const useWeak = prioritizedWeakKeys.length > 0 && i % 2 === 0;
           const key = useWeak
-            ? weakPatterns[i % weakPatterns.length]
+            ? prioritizedWeakKeys[i % prioritizedWeakKeys.length]
             : allKeys[Math.floor(Math.random() * allKeys.length)];
           queue.push(generateTaskByKey(key, lang));
         }
@@ -4389,19 +4476,25 @@ function PracticeSessionView({
       }
       return queue;
     };
-  }, [mode, weakPatterns, sublevelStats, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
+  }, [mode, prioritizedWeakKeys, sublevelStats, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
 
   const [tasks, setTasks] = useState(buildInitialQueue);
   const safeStartIdx =
     typeof initialTaskIndex === 'number' && initialTaskIndex >= 0 && initialTaskIndex < totalTasks
       ? initialTaskIndex
       : 0;
+  const safeInitCorrect =
+    mode === 'lesson' ? Math.min(totalTasks, Math.max(0, Number(initialCorrectCount || 0))) : 0;
+  const safeInitAnswered =
+    mode === 'lesson' ? Math.min(totalTasks, Math.max(0, Number(initialAnsweredCount || 0))) : 0;
+
   const [currentIndex, setCurrentIndex] = useState(safeStartIdx);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [hintsShown, setHintsShown] = useState(0);
-  const [sessionCorrect, setSessionCorrect] = useState(0);
-  const [sessionAnswered, setSessionAnswered] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(safeInitCorrect);
+  const [sessionAnswered, setSessionAnswered] = useState(safeInitAnswered);
+  const [fixedInMistakes, setFixedInMistakes] = useState([]);
   const [mistakeTopicsHit, setMistakeTopicsHit] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
 
@@ -4409,18 +4502,43 @@ function PracticeSessionView({
   const lastSavedCheckpointRef = useRef('');
 
   useEffect(() => {
-    if (mode === 'lesson' && !isCompleted) {
-      const checkpointKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:${currentIndex}`;
-      if (lastSavedCheckpointRef.current !== checkpointKey) {
-        lastSavedCheckpointRef.current = checkpointKey;
+    if (mode !== 'lesson') return;
+    if (isCompleted) {
+      const doneKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:completed`;
+      if (lastSavedCheckpointRef.current !== doneKey) {
+        lastSavedCheckpointRef.current = doneKey;
         onUpdateCheckpoint({
           moduleId: lessonMeta.module.id,
           sublevelId: lessonMeta.sublevel.id,
-          taskIndex: currentIndex
+          taskIndex: 0,
+          sessionCorrectCount: 0,
+          sessionAnsweredCount: 0
         });
       }
+      return;
     }
-  }, [mode, isCompleted, lessonMeta.module.id, lessonMeta.sublevel.id, currentIndex, onUpdateCheckpoint]);
+
+    const checkpointKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:${currentIndex}:${sessionCorrect}:${sessionAnswered}`;
+    if (lastSavedCheckpointRef.current !== checkpointKey) {
+      lastSavedCheckpointRef.current = checkpointKey;
+      onUpdateCheckpoint({
+        moduleId: lessonMeta.module.id,
+        sublevelId: lessonMeta.sublevel.id,
+        taskIndex: currentIndex,
+        sessionCorrectCount: sessionCorrect,
+        sessionAnsweredCount: sessionAnswered
+      });
+    }
+  }, [
+    mode,
+    isCompleted,
+    lessonMeta.module.id,
+    lessonMeta.sublevel.id,
+    currentIndex,
+    sessionCorrect,
+    sessionAnswered,
+    onUpdateCheckpoint
+  ]);
 
   const handleChooseOption = (idx) => {
     if (isSubmitted || isCompleted) return;
@@ -4429,9 +4547,15 @@ function PracticeSessionView({
 
     const isRight = idx === currentTask.correctIndex;
     const nextCorrectCount = isRight ? sessionCorrect + 1 : sessionCorrect;
-    setSessionAnswered((prev) => prev + 1);
+    const nextAnsweredCount = sessionAnswered + 1;
+    setSessionAnswered(nextAnsweredCount);
     if (isRight) {
       setSessionCorrect(nextCorrectCount);
+      if (mode === 'mistakes' && currentTask.patternId) {
+        setFixedInMistakes((prev) =>
+          prev.includes(currentTask.patternId) ? prev : [...prev, currentTask.patternId]
+        );
+      }
     } else {
       const meta = findLessonMetaByGeneratorKey(currentTask.patternId);
       const label = getSublevelTitle(meta.sublevel, lang).replace(/\$/g, '');
@@ -4486,8 +4610,18 @@ function PracticeSessionView({
     setHintsShown(0);
     setSessionCorrect(0);
     setSessionAnswered(0);
+    setFixedInMistakes([]);
     setMistakeTopicsHit([]);
     setIsCompleted(false);
+    if (mode === 'lesson') {
+      onUpdateCheckpoint({
+        moduleId: lessonMeta.module.id,
+        sublevelId: lessonMeta.sublevel.id,
+        taskIndex: 0,
+        sessionCorrectCount: 0,
+        sessionAnsweredCount: 0
+      });
+    }
   };
 
   useEffect(() => {
@@ -4509,7 +4643,8 @@ function PracticeSessionView({
   });
 
   if (isCompleted) {
-    const accuracy = sessionAnswered > 0 ? Math.round((sessionCorrect / sessionAnswered) * 100) : 0;
+    const denom = Math.max(1, sessionAnswered);
+    const accuracy = sessionAnswered > 0 ? Math.min(100, Math.round((sessionCorrect / denom) * 100)) : 0;
     const sessionTitle =
       mode === 'mistakes'
         ? lang === 'en'
@@ -4630,6 +4765,28 @@ function PracticeSessionView({
             </div>
           </div>
 
+          {mode === 'mistakes' && fixedInMistakes.length > 0 && (
+            <div
+              style={{
+                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                borderColor: 'rgba(16, 185, 129, 0.35)',
+                color: '#6ee7b7'
+              }}
+              className="p-3.5 rounded-xl border text-xs sm:text-sm font-semibold text-left space-y-1"
+            >
+              <div>
+                {lang === 'en'
+                  ? `Practiced & improved (${fixedInMistakes.length}):`
+                  : `Проработано и улучшено (${fixedInMistakes.length}):`}
+              </div>
+              <div className="text-xs opacity-90">
+                {fixedInMistakes
+                  .map((k) => getSublevelTitle(findLessonMetaByGeneratorKey(k).sublevel, lang).replace(/\$/g, ''))
+                  .join(' • ')}
+              </div>
+            </div>
+          )}
+
           <ExportSummaryBar
             titleText={
               lang === 'en'
@@ -4686,6 +4843,7 @@ function PracticeSessionView({
   const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
   const theoryText = getSublevelTheory(lessonMeta.sublevel, lang);
   const taskTopicMeta = findLessonMetaByGeneratorKey(currentTask.patternId);
+  const currentPatternErrCount = Number(mistakeCounts?.[currentTask.patternId] || 0);
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
@@ -4701,7 +4859,7 @@ function PracticeSessionView({
           {lang === 'en' ? '← All topics' : '← Все темы'}
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             style={{
               backgroundColor: 'var(--bg-surface)',
@@ -4711,8 +4869,8 @@ function PracticeSessionView({
             className="px-3 py-2 rounded-xl border text-xs font-semibold"
           >
             {lang === 'en'
-              ? `Problem ${currentIndex + 1} of ${totalTasks}`
-              : `Задача ${currentIndex + 1} из ${totalTasks}`}
+              ? `Problem ${currentIndex + 1} of ${totalTasks} • solved: ${sessionCorrect}`
+              : `Задача ${currentIndex + 1} из ${totalTasks} • верно: ${sessionCorrect}`}
           </span>
           <button
             onClick={onOpenFormulas}
@@ -4771,6 +4929,11 @@ function PracticeSessionView({
                 <>
                   {lang === 'en' ? 'Error review' : 'Работа над ошибками'} •{' '}
                   <MathText text={getSublevelTitle(taskTopicMeta.sublevel, lang)} />
+                  {currentPatternErrCount > 0 && (
+                    <span className="ml-2 text-amber-400">
+                      ({lang === 'en' ? `${currentPatternErrCount} mistakes` : `ошибок: ${currentPatternErrCount}`})
+                    </span>
+                  )}
                 </>
               ) : mode === 'mix' ? (
                 lang === 'en' ? 'Mixed review' : 'Микс-повторение'
@@ -5112,7 +5275,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
                     }}
                     className="px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 hover:opacity-90 cursor-pointer"
                   >
-                    {lang === 'en' ? 'Go to topic →' : 'К теме →'}
+                    {lang === 'en' ? 'Practice →' : 'Практиковать →'}
                   </button>
                 </div>
               );
@@ -5130,7 +5293,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
             lang={lang}
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button
               onClick={onBack}
               style={{
@@ -5139,19 +5302,19 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
               }}
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
             >
-              {lang === 'en' ? 'Home' : 'На главную'}
+              {lang === 'en' ? 'To dashboard' : 'На главный экран'}
             </button>
+
             <button
               onClick={() => onJumpToTopic(priorityModule.id, priorityModule.sublevels[0].id)}
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
-              {lang === 'en'
-                ? `Start with: ${getModuleTitle(priorityModule, lang)} →`
-                : `Начать с: ${getModuleTitle(priorityModule, lang)} →`}
+              {lang === 'en' ? 'Start with priority topic' : 'Начать с приоритетной темы'}
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -5168,9 +5331,9 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)'
           }}
-          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer"
+          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
         >
-          {lang === 'en' ? '← Home' : '← На главную'}
+          {lang === 'en' ? '← Exit diagnostic' : '← Выйти из теста'}
         </button>
         <span
           style={{
@@ -5178,7 +5341,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
             borderColor: 'var(--border-subtle)',
             color: 'var(--text-secondary)'
           }}
-          className="px-3.5 py-2 rounded-xl border text-xs font-semibold"
+          className="px-3 py-2 rounded-xl border text-xs font-semibold"
         >
           {lang === 'en'
             ? `Question ${step + 1} of ${questions.length}`
@@ -5186,33 +5349,42 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
         </span>
       </div>
 
+      <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
+        <div
+          className="h-full transition-all duration-300"
+          style={{ width: `${((step + 1) / questions.length) * 100}%`, backgroundColor: 'var(--accent)' }}
+        />
+      </div>
+
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-4 sm:p-7 space-y-5"
+        className="rounded-2xl border p-4 sm:p-7 space-y-6"
       >
-        <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-          <MathText text={currentQ.moduleTitle} />
-        </div>
-        <div className="text-lg sm:text-2xl font-bold">
-          <MathText text={currentQ.prompt} block />
+        <div className="space-y-2">
+          <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
+            <MathText text={currentQ.moduleTitle} />
+          </div>
+          <div className="text-lg sm:text-2xl font-bold leading-snug">
+            <MathText text={currentQ.prompt} block />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {currentQ.options.map((opt, idx) => {
-            const isPicked = selected === idx;
+            const isChosen = selected === idx;
             return (
               <button
                 key={idx}
                 disabled={selected !== null}
                 onClick={() => handleAnswer(idx)}
                 style={{
-                  backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
-                  borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
+                  backgroundColor: isChosen ? 'var(--accent-soft)' : 'var(--bg-control)',
+                  borderColor: isChosen ? 'var(--accent)' : 'var(--border-strong)'
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3 transition cursor-pointer overflow-hidden touch-manipulation"
+                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 cursor-pointer min-h-[58px] overflow-hidden touch-manipulation"
               >
                 <span
                   style={{
@@ -5239,44 +5411,27 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
 // 11. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
 // ============================================================================
 export default function App() {
-  const [progress, setProgress] = useState(() => loadProgress());
-  const [view, setView] = useState('dashboard');
-  const [sessionKey, setSessionKey] = useState(0);
-  const [activeLesson, setActiveLesson] = useState(() => {
-    const saved = progress.lastSession;
-    if (saved?.moduleId && saved?.sublevelId) {
-      return {
-        moduleId: saved.moduleId,
-        sublevelId: saved.sublevelId,
-        taskIndex: saved.taskIndex || 0
-      };
-    }
-    return {
-      moduleId: CURRICULUM[0].id,
-      sublevelId: CURRICULUM[0].sublevels[0].id,
-      taskIndex: 0
-    };
-  });
+  const [progress, setProgress] = useState(loadProgress);
+  const [view, setView] = useState({ type: 'dashboard', sessionKey: 0 });
   const [formulasOpen, setFormulasOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
   const lang = progress.lang === 'en' ? 'en' : 'ru';
-  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
-  const accentTextColor = getAccentButtonTextColor(currentTheme);
+  const activeTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
+  const accentTextColor = getAccentButtonTextColor(activeTheme);
 
   const updateProgress = (updater) => {
     setProgress((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
-      const sanitized = sanitizeProgressPayload(next) || prev;
-      writeProgressToStorage(sanitized);
-      return sanitized;
+      writeProgressToStorage(next);
+      return next;
     });
   };
 
-  const handleSelectLang = (nextLang) => {
+  const handleSelectLang = (newLang) => {
     updateProgress((prev) => ({
       ...prev,
-      lang: nextLang === 'en' ? 'en' : 'ru'
+      lang: newLang === 'en' ? 'en' : 'ru'
     }));
   };
 
@@ -5288,69 +5443,84 @@ export default function App() {
     }));
   };
 
-  const handleUpdateCheckpoint = ({ moduleId, sublevelId, taskIndex }) => {
+  const handleUpdateCheckpoint = (checkpoint) => {
     updateProgress((prev) => ({
       ...prev,
-      lastSession: { moduleId, sublevelId, taskIndex }
+      lastSession: checkpoint
     }));
   };
 
-  const handleRecordResult = ({ mode, sublevelId, patternId, isRight, sessionCorrectCount }) => {
+  const handleRecordResult = ({
+    mode,
+    sublevelId,
+    patternId,
+    isRight,
+    sessionCorrectCount
+  }) => {
     updateProgress((prev) => {
-      const nextStreak = isRight ? prev.streak + 1 : 0;
       const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
+      const nextStreak = isRight ? prev.streak + 1 : 0;
 
-      const prevSub = prev.sublevelStats[sublevelId] || {
-        bestCorrect: 0,
-        lastCorrect: 0,
-        attempts: 0
-      };
+      const nextSubstats = { ...prev.sublevelStats };
+      if (mode === 'lesson' && sublevelId) {
+        const meta = findLessonMeta(undefined, sublevelId);
+        const maxCount = meta.sublevel.count;
+        const attemptCorrect = Math.min(maxCount, Math.max(0, Number(sessionCorrectCount || 0)));
+        const existing = nextSubstats[sublevelId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
+        nextSubstats[sublevelId] = {
+          bestCorrect: Math.max(existing.bestCorrect, attemptCorrect),
+          lastCorrect: attemptCorrect,
+          attempts: existing.attempts + 1
+        };
+      }
 
-      const attemptCorrect =
-        typeof sessionCorrectCount === 'number'
-          ? sessionCorrectCount
-          : isRight
-            ? prevSub.lastCorrect + 1
-            : prevSub.lastCorrect;
+      const nextCounts = { ...(prev.mistakeCounts || {}) };
+      const weakSet = new Set(Array.isArray(prev.weakPatterns) ? prev.weakPatterns : []);
 
-      const nextSubStats =
-        mode === 'lesson'
-          ? {
-              ...prev.sublevelStats,
-              [sublevelId]: {
-                bestCorrect: Math.max(prevSub.bestCorrect, attemptCorrect),
-                lastCorrect: attemptCorrect,
-                attempts: prevSub.attempts + 1
-              }
-            }
-          : prev.sublevelStats;
-
-      let nextWeak = [...prev.weakPatterns];
-      if (!isRight && patternId) {
-        nextWeak = [patternId, ...nextWeak.filter((id) => id !== patternId)].slice(0, 12);
-      } else if (isRight && patternId && mode === 'mistakes') {
-        nextWeak = nextWeak.filter((id) => id !== patternId);
+      if (patternId) {
+        if (!isRight) {
+          nextCounts[patternId] = (nextCounts[patternId] || 0) + 1;
+          weakSet.add(patternId);
+        } else if (mode === 'mistakes') {
+          const updatedCount = Math.max(0, (nextCounts[patternId] || 1) - 1);
+          if (updatedCount === 0) {
+            delete nextCounts[patternId];
+            weakSet.delete(patternId);
+          } else {
+            nextCounts[patternId] = updatedCount;
+          }
+        }
       }
 
       return {
         ...prev,
-        streak: nextStreak,
         totalSolved: nextTotalSolved,
-        sublevelStats: nextSubStats,
-        weakPatterns: nextWeak
+        streak: nextStreak,
+        sublevelStats: nextSubstats,
+        mistakeCounts: nextCounts,
+        weakPatterns: Array.from(weakSet).slice(0, 20)
       };
     });
   };
 
   const handleSaveDiagnostic = (scores) => {
-    updateProgress((prev) => ({
-      ...prev,
-      diagnosticResults: scores
-    }));
+    updateProgress((prev) => {
+      const weakSet = new Set(Array.isArray(prev.weakPatterns) ? prev.weakPatterns : []);
+      CURRICULUM.forEach((mod) => {
+        if ((scores[mod.id] ?? 100) < 60) {
+          mod.sublevels.forEach((s) => weakSet.add(s.generatorKey));
+        }
+      });
+      return {
+        ...prev,
+        diagnosticResults: scores,
+        weakPatterns: Array.from(weakSet).slice(0, 20)
+      };
+    });
   };
 
-  const handleImportProgress = (imported) => {
-    updateProgress((prev) => mergeProgressData(prev, imported));
+  const handleImportProgress = (importedObj) => {
+    updateProgress((prev) => mergeProgressData(prev, importedObj));
   };
 
   const handleResetProgress = () => {
@@ -5361,90 +5531,76 @@ export default function App() {
     };
     writeProgressToStorage(resetState);
     setProgress(resetState);
-    setView('dashboard');
   };
 
-  const startLesson = (moduleId, sublevelId, taskIndex = 0) => {
-    setActiveLesson({ moduleId, sublevelId, taskIndex });
-    updateProgress((prev) => ({
-      ...prev,
-      lastSession: { moduleId, sublevelId, taskIndex }
+  const openPracticeView = (nextType, extra = {}) => {
+    setView((prev) => ({
+      type: nextType,
+      moduleId: extra.moduleId,
+      sublevelId: extra.sublevelId,
+      initialTaskIndex: extra.initialTaskIndex ?? 0,
+      initialCorrectCount: extra.initialCorrectCount ?? 0,
+      initialAnsweredCount: extra.initialAnsweredCount ?? 0,
+      sessionKey: (prev.sessionKey || 0) + 1
     }));
-    setSessionKey((k) => k + 1);
-    setView('lesson');
   };
 
-  const startMix = () => {
-    setSessionKey((k) => k + 1);
-    setView('mix');
-  };
-
-  const startMistakes = () => {
-    setSessionKey((k) => k + 1);
-    setView('mistakes');
-  };
-
-  const startDiagnostic = () => {
-    setSessionKey((k) => k + 1);
-    setView('diagnostic');
+  const getSavedCountsForSublevel = (sublevelId) => {
+    if (
+      progress.lastSession?.sublevelId === sublevelId &&
+      (progress.lastSession?.taskIndex || 0) > 0
+    ) {
+      return {
+        initialCorrectCount: Number(progress.lastSession.sessionCorrectCount || 0),
+        initialAnsweredCount: Number(progress.lastSession.sessionAnsweredCount || 0)
+      };
+    }
+    return { initialCorrectCount: 0, initialAnsweredCount: 0 };
   };
 
   return (
     <div
       style={{
-        ...currentTheme.vars,
+        ...activeTheme.vars,
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-clip"
+      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden"
     >
       <header
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="sticky top-0 z-30 border-b backdrop-blur-xs"
+        className="border-b sticky top-0 z-30 backdrop-blur-xs"
       >
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
           <button
-            onClick={() => setView('dashboard')}
-            className="flex items-center gap-3 text-left group cursor-pointer"
+            onClick={() => openPracticeView('dashboard')}
+            className="flex items-center gap-2.5 text-left hover:opacity-90 transition cursor-pointer min-w-0"
           >
             <div
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-105 shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             >
               <Calculator className="w-5 h-5" />
             </div>
-            <div>
-              <div className="text-base sm:text-lg font-bold leading-tight">
-                {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
+            <div className="min-w-0">
+              <div className="text-sm sm:text-base font-bold leading-tight truncate">
+                {lang === 'en' ? 'Algebra 8–9' : 'Алгебра 8–9'}
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] leading-tight hidden sm:block truncate">
                 {lang === 'en'
-                  ? 'Diagnostics • Step-by-step practice • Formulas'
-                  : 'Диагностика • Пошаговая практика • Формулы'}
+                  ? 'Practice, formulas & progress'
+                  : 'Практика, формулы и прогресс'}
               </div>
             </div>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setFormulasOpen(true)}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
-              }}
-              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              {lang === 'en' ? 'Formulas' : 'Формулы'}
-            </button>
-
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setTransferOpen(true)}
               style={{
@@ -5452,60 +5608,100 @@ export default function App() {
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)'
               }}
-              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <Share2 className="w-4 h-4" />
-              {lang === 'en' ? 'Transfer' : 'Перенос'}
+              <span className="hidden md:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
+            </button>
+
+            <button
+              onClick={() => setFormulasOpen(true)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--accent-text)'
+              }}
+              className="px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
-        {view === 'dashboard' && (
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+        {view.type === 'dashboard' && (
           <DashboardView
             progress={progress}
             lang={lang}
             accentTextColor={accentTextColor}
             onSelectLang={handleSelectLang}
             onSelectTheme={handleSelectTheme}
-            onStartLesson={startLesson}
-            onStartDiagnostic={startDiagnostic}
-            onStartMix={startMix}
-            onStartMistakes={startMistakes}
+            onStartLesson={(moduleId, sublevelId, startTaskIdx = 0) => {
+              const savedCounts = getSavedCountsForSublevel(sublevelId);
+              openPracticeView('lesson', {
+                moduleId,
+                sublevelId,
+                initialTaskIndex: startTaskIdx,
+                ...savedCounts
+              });
+            }}
+            onStartDiagnostic={() => openPracticeView('diagnostic')}
+            onStartMix={() => openPracticeView('mix')}
+            onStartMistakes={() => openPracticeView('mistakes')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onOpenTransfer={() => setTransferOpen(true)}
             onResetProgress={handleResetProgress}
           />
         )}
 
-        {(view === 'lesson' || view === 'mix' || view === 'mistakes') && (
+        {(view.type === 'lesson' || view.type === 'mix' || view.type === 'mistakes') && (
           <PracticeSessionView
-            key={`${view}-${activeLesson.moduleId}-${activeLesson.sublevelId}-${sessionKey}`}
-            mode={view}
-            moduleId={activeLesson.moduleId}
-            sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={view === 'lesson' ? activeLesson.taskIndex : 0}
+            key={`${view.type}-${view.moduleId || ''}-${view.sublevelId || ''}-${view.sessionKey || 0}`}
+            mode={view.type}
+            moduleId={view.moduleId}
+            sublevelId={view.sublevelId}
+            initialTaskIndex={view.initialTaskIndex || 0}
+            initialCorrectCount={view.initialCorrectCount || 0}
+            initialAnsweredCount={view.initialAnsweredCount || 0}
             weakPatterns={progress.weakPatterns}
+            mistakeCounts={progress.mistakeCounts}
             sublevelStats={progress.sublevelStats}
             lang={lang}
             accentTextColor={accentTextColor}
-            onBack={() => setView('dashboard')}
+            onBack={() => openPracticeView('dashboard')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
             onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={(mId, sId, tIdx = 0) => startLesson(mId, sId, tIdx)}
+            onSelectLesson={(moduleId, sublevelId, startTaskIdx = 0) => {
+              const savedCounts = getSavedCountsForSublevel(sublevelId);
+              openPracticeView('lesson', {
+                moduleId,
+                sublevelId,
+                initialTaskIndex: startTaskIdx,
+                ...savedCounts
+              });
+            }}
           />
         )}
 
-        {view === 'diagnostic' && (
+        {view.type === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${sessionKey}`}
+            key={`diag-${view.sessionKey || 0}`}
             lang={lang}
             accentTextColor={accentTextColor}
-            onBack={() => setView('dashboard')}
-            onJumpToTopic={(mId, sId) => startLesson(mId, sId, 0)}
+            onBack={() => openPracticeView('dashboard')}
             onSaveDiagnostic={handleSaveDiagnostic}
+            onJumpToTopic={(moduleId, sublevelId) =>
+              openPracticeView('lesson', {
+                moduleId,
+                sublevelId,
+                initialTaskIndex: 0,
+                initialCorrectCount: 0,
+                initialAnsweredCount: 0
+              })
+            }
           />
         )}
       </main>
