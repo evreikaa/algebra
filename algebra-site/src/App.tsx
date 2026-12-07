@@ -1336,22 +1336,22 @@ const TASK_GENERATORS = {
         patternId: 'm1_s4',
         variantTag: 'poly-num-sub',
         prompt: isEn
-          ? `Simplify ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{1}{x - ${a}}$$`
-          : `Упростите разность дробей ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{1}{x - ${a}}$$`,
+          ? `Simplify ($x \\neq ${a}$): $$\\frac{${a}}{x - ${a}} - \\frac{1}{x - ${a}}$$`
+          : `Упростите разность дробей ($x \\neq ${a}$): $$\\frac{${a}}{x - ${a}} - \\frac{1}{x - ${a}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
               `Same denominator $(x - ${a})$.`,
-              `Subtract numerators: $x - 1$, then combine with $-${a - 1}$ if needed — here numerator is $x - 1$.`,
-              `Check numerator: $x - 1$? Wait: if second numerator is ${a}, then $(x - ${a})/(x - ${a}) = 1$.`
+              `Subtract numerators: $${a} - 1 = ${ans}$.`,
+              `Put over $(x - ${a})$.`
             ]
           : [
               `Знаменатель общий: $(x - ${a})$.`,
-              `Вычти числители: $x - 1$.`,
+              `Вычти числители: $${a} - 1 = ${ans}$.`,
               `Запиши результат над общим знаменателем.`
             ],
-        explanation: `$\\frac{x - 1}{x - ${a}}$ — подожди: при числителях $x$ и $1$ разность равна $\\frac{x - 1}{x - ${a}}$, а при числителях $${a}$ и $1$ равна $\\frac{${ans}}{x - ${a}}$.`
+        explanation: `$\\frac{${a} - 1}{x - ${a}} = \\frac{${ans}}{x - ${a}}$.`
       };
     },
     (lang) => {
@@ -2169,8 +2169,8 @@ const TASK_GENERATORS = {
         patternId: 'm3_s5',
         variantTag: 'frac-equals-num',
         prompt: isEn
-          ? `Solve ($x \\neq -${shift}$): $$\\frac{x + ${shift}}{x + ${shift}} \\cdot (x - ${target}) = 0$$`
-          : `Решите уравнение ($x \\neq -${shift}$): $$\\frac{x^2 - ${target * target}}{x + ${target}} = 0$$`,
+          ? `Solve ($x \\neq -${target}$): $$\\frac{x^2 - ${target * target}}{x + ${target}} = 0$$`
+          : `Решите уравнение ($x \\neq -${target}$): $$\\frac{x^2 - ${target * target}}{x + ${target}} = 0$$`,
         options,
         correctIndex,
         hints: isEn
@@ -3486,7 +3486,6 @@ function generateTaskByKey(key, lang = 'ru', variantIndex = null) {
   return gen(lang, variantIndex);
 }
 
-// Большие задачи (индексы 9..11) — только по текущей микротеме, без ссылок на прошлые темы.
 function buildBigCurrentTopicTask(key, complexIdx, complexCount, lang = 'ru') {
   const isEn = lang === 'en';
   const tierLabel = isEn
@@ -3499,12 +3498,9 @@ function buildBigCurrentTopicTask(key, complexIdx, complexCount, lang = 'ru') {
     const correct = `$\\frac{x - ${a}}{${b}}$`;
     const { options, correctIndex } = buildOptions(
       correct,
-      [`$\\frac{x + ${a}}{${b}}$`, `$\\frac{x - ${a}}{${b * (xPlusText(a))}}$`, `$\\frac{1}{${b}}$`],
+      [`$\\frac{x + ${a}}{${b}}$`, `$\\frac{x - ${a}}{${b * a}}$`, `$\\frac{1}{${b}}$`],
       lang
     );
-    function xPlusText(v) {
-      return `${v}`;
-    }
     return {
       patternId: key,
       variantTag: 'big-m1-s1',
@@ -3677,12 +3673,11 @@ function buildBigCurrentTopicTask(key, complexIdx, complexCount, lang = 'ru') {
     };
   }
 
-  // Для остальных тем строим развёрнутую задачу строго на текущей теме (без ссылок на другие темы)
   const vTask = generateTaskByKey(key, lang, (complexIdx + 1) % 3);
   return {
     ...vTask,
     prompt: isEn
-      ? `${vTask.prompt}\n\n${isEn ? 'Check every intermediate step carefully.' : ''}`
+      ? `${vTask.prompt}`
       : `Составное задание по теме: ${vTask.prompt}`,
     hints: [
       ...(Array.isArray(vTask.hints) ? vTask.hints : []),
@@ -3738,24 +3733,55 @@ function findLessonMeta(moduleId, sublevelId) {
   return { module: firstMod, sublevel: firstMod.sublevels[0] };
 }
 
+function getNormalizedSublevelStat(rawStat, totalTasks) {
+  const count = Math.max(1, Number(totalTasks || TASKS_PER_SUBLEVEL));
+  const bestCorrect = Math.min(count, Math.max(0, Number(rawStat?.bestCorrect || 0)));
+  const lastCorrect = Math.min(count, Math.max(0, Number(rawStat?.lastCorrect || 0)));
+  const attempts = Math.max(0, Number(rawStat?.attempts || 0));
+  const completed = Boolean(rawStat?.completed) || attempts > 0;
+  const lastErrors =
+    typeof rawStat?.lastErrors === 'number' && rawStat.lastErrors >= 0
+      ? Math.min(count, Math.floor(rawStat.lastErrors))
+      : completed
+        ? Math.max(0, count - lastCorrect)
+        : 0;
+  const inProgressIndex = Math.min(count - 1, Math.max(0, Number(rawStat?.inProgressIndex || 0)));
+  const inProgressCorrect = Math.min(count, Math.max(0, Number(rawStat?.inProgressCorrect || 0)));
+  const inProgressAnswered = Math.min(count, Math.max(0, Number(rawStat?.inProgressAnswered || 0)));
+
+  return {
+    completed,
+    bestCorrect,
+    lastCorrect,
+    lastErrors,
+    attempts,
+    inProgressIndex,
+    inProgressCorrect,
+    inProgressAnswered
+  };
+}
+
 function computeCourseStats(progress) {
   const allSublevels = CURRICULUM.flatMap((m) => m.sublevels);
   const totalSublevels = allSublevels.length;
   let masteredCount = 0;
-  let totalBestCorrect = 0;
-  let totalPossibleTasks = 0;
+  let totalPoints = 0;
+  let totalPossiblePoints = 0;
 
   for (const sub of allSublevels) {
-    totalPossibleTasks += sub.count;
-    const best = Math.min(sub.count, Math.max(0, Number(progress.sublevelStats?.[sub.id]?.bestCorrect || 0)));
-    totalBestCorrect += best;
-    if (best >= Math.max(1, sub.count - 1)) {
+    totalPossiblePoints += sub.count;
+    const st = getNormalizedSublevelStat(progress.sublevelStats?.[sub.id], sub.count);
+
+    if (st.completed) {
       masteredCount += 1;
+      totalPoints += st.bestCorrect;
+    } else if (st.inProgressAnswered > 0) {
+      totalPoints += st.inProgressCorrect;
     }
   }
 
   const coursePct =
-    totalPossibleTasks > 0 ? Math.round((totalBestCorrect / totalPossibleTasks) * 100) : 0;
+    totalPossiblePoints > 0 ? Math.min(100, Math.round((totalPoints / totalPossiblePoints) * 100)) : 0;
 
   return {
     masteredCount,
@@ -3772,7 +3798,7 @@ function computeWeakTopics(progress, lang = 'ru') {
     for (const sub of mod.sublevels) {
       const errCount = Number(counts[sub.generatorKey] || 0);
       if (errCount > 0) {
-        const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
+        const st = getNormalizedSublevelStat(progress.sublevelStats?.[sub.id], sub.count);
         const bestPct =
           sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
         errItems.push({
@@ -3848,10 +3874,40 @@ function sanitizeProgressPayload(rawObj) {
   if (rawObj.sublevelStats && typeof rawObj.sublevelStats === 'object') {
     for (const [k, v] of Object.entries(rawObj.sublevelStats)) {
       if (v && typeof v === 'object') {
+        const attempts = typeof v.attempts === 'number' && v.attempts >= 0 ? Math.floor(v.attempts) : 0;
+        const completed = typeof v.completed === 'boolean' ? v.completed : attempts > 0;
+        const bestCorrect =
+          typeof v.bestCorrect === 'number' && v.bestCorrect >= 0 ? Math.floor(v.bestCorrect) : 0;
+        const lastCorrect =
+          typeof v.lastCorrect === 'number' && v.lastCorrect >= 0 ? Math.floor(v.lastCorrect) : 0;
+        const lastErrors =
+          typeof v.lastErrors === 'number' && v.lastErrors >= 0
+            ? Math.floor(v.lastErrors)
+            : completed
+              ? Math.max(0, TASKS_PER_SUBLEVEL - lastCorrect)
+              : 0;
+        const inProgressIndex =
+          typeof v.inProgressIndex === 'number' && v.inProgressIndex >= 0
+            ? Math.floor(v.inProgressIndex)
+            : 0;
+        const inProgressCorrect =
+          typeof v.inProgressCorrect === 'number' && v.inProgressCorrect >= 0
+            ? Math.floor(v.inProgressCorrect)
+            : 0;
+        const inProgressAnswered =
+          typeof v.inProgressAnswered === 'number' && v.inProgressAnswered >= 0
+            ? Math.floor(v.inProgressAnswered)
+            : 0;
+
         cleanSubstats[String(k)] = {
-          bestCorrect: typeof v.bestCorrect === 'number' && v.bestCorrect >= 0 ? Math.floor(v.bestCorrect) : 0,
-          lastCorrect: typeof v.lastCorrect === 'number' && v.lastCorrect >= 0 ? Math.floor(v.lastCorrect) : 0,
-          attempts: typeof v.attempts === 'number' && v.attempts >= 0 ? Math.floor(v.attempts) : 0
+          completed,
+          bestCorrect,
+          lastCorrect,
+          lastErrors,
+          attempts,
+          inProgressIndex,
+          inProgressCorrect,
+          inProgressAnswered
         };
       }
     }
@@ -3919,12 +3975,19 @@ function sanitizeProgressPayload(rawObj) {
 
 function mergeProgressData(current, incoming) {
   const mergedSubstats = { ...current.sublevelStats };
-  for (const [subId, incStat] of Object.entries(incoming.sublevelStats || {})) {
-    const prevStat = mergedSubstats[subId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
+  for (const [subId, incRaw] of Object.entries(incoming.sublevelStats || {})) {
+    const prev = getNormalizedSublevelStat(mergedSubstats[subId], TASKS_PER_SUBLEVEL);
+    const inc = getNormalizedSublevelStat(incRaw, TASKS_PER_SUBLEVEL);
+    const completed = prev.completed || inc.completed;
     mergedSubstats[subId] = {
-      bestCorrect: Math.max(prevStat.bestCorrect, incStat.bestCorrect),
-      lastCorrect: Math.max(prevStat.lastCorrect, incStat.lastCorrect),
-      attempts: Math.max(prevStat.attempts, incStat.attempts)
+      completed,
+      bestCorrect: Math.max(prev.bestCorrect, inc.bestCorrect),
+      lastCorrect: inc.completed ? inc.lastCorrect : prev.lastCorrect,
+      lastErrors: inc.completed ? inc.lastErrors : prev.lastErrors,
+      attempts: Math.max(prev.attempts, inc.attempts),
+      inProgressIndex: inc.inProgressAnswered > prev.inProgressAnswered ? inc.inProgressIndex : prev.inProgressIndex,
+      inProgressCorrect: inc.inProgressAnswered > prev.inProgressAnswered ? inc.inProgressCorrect : prev.inProgressCorrect,
+      inProgressAnswered: Math.max(prev.inProgressAnswered, inc.inProgressAnswered)
     };
   }
 
@@ -4756,8 +4819,8 @@ function DashboardView({
             </div>
             <h1 className="text-lg sm:text-xl font-bold">
               {lang === 'en'
-                ? `${stats.coursePct}% completed (${stats.masteredCount} of ${stats.totalSublevels} topics)`
-                : `Освоено ${stats.coursePct}% материала (${stats.masteredCount} из ${stats.totalSublevels} тем)`}
+                ? `${stats.coursePct}% completed (${stats.masteredCount} of ${stats.totalSublevels} topics finished)`
+                : `Освоено ${stats.coursePct}% материала (завершено ${stats.masteredCount} из ${stats.totalSublevels} тем)`}
             </h1>
           </div>
 
@@ -4836,7 +4899,10 @@ function DashboardView({
             </div>
             <button
               onClick={() =>
-                onStartLesson(resumeMeta.moduleId, resumeMeta.sublevelId, resumeMeta.taskIndex)
+                onStartLesson(resumeMeta.moduleId, resumeMeta.sublevelId, {
+                  startIndex: resumeMeta.taskIndex,
+                  initialCorrect: resumeMeta.savedCorrect
+                })
               }
               style={{
                 backgroundColor: 'var(--accent)',
@@ -4916,7 +4982,7 @@ function DashboardView({
                 </div>
 
                 <button
-                  onClick={() => onStartLesson(item.moduleId, item.sublevelId, 0)}
+                  onClick={() => onStartLesson(item.moduleId, item.sublevelId)}
                   style={{
                     backgroundColor: 'var(--bg-surface-elevated)',
                     borderColor: 'var(--border-strong)',
@@ -4988,74 +5054,37 @@ function DashboardView({
           className="rounded-2xl border p-5 flex flex-col justify-between gap-4"
         >
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  color: 'var(--accent-text)'
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                {lang === 'en' ? 'Spaced review' : 'Память в долгую'}
-              </span>
-              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                {lang === 'en' ? '5 mixed problems' : '5 задач вперемешку'}
-              </span>
-            </div>
+            <span
+              style={{
+                backgroundColor: 'var(--bg-surface-elevated)',
+                color: 'var(--text-secondary)'
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              {lang === 'en' ? 'Mixed practice' : 'Смешанный режим'}
+            </span>
             <h2 className="text-lg font-bold">
-              {lang === 'en' ? 'Mixed Review & Error Drills' : 'Микс-повторение и работа над ошибками'}
+              {lang === 'en' ? 'Mixed Practice (All Topics)' : 'Смешанная практика (все темы)'}
             </h2>
             <p style={{ color: 'var(--text-muted)' }} className="text-sm">
               {lang === 'en'
-                ? 'Shuffle mixed topics or focus specifically on problem types where you made mistakes.'
-                : 'Перемешивай задачи из разных тем или запускай целевую работу над ошибками.'}
+                ? 'Random problems across all modules to train switching methods without topic hints.'
+                : 'Случайные задачи из всех модулей для тренировки переключения между формулами и методами.'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={onStartMix}
-              style={{
-                backgroundColor: 'var(--bg-surface-elevated)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
-              }}
-              className="flex-1 min-w-[125px] py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              {lang === 'en' ? 'Mix' : 'Микс'}
-            </button>
-            <button
-              onClick={onStartMistakes}
-              style={{
-                backgroundColor: 'var(--bg-surface-elevated)',
-                borderColor: 'var(--accent-border)',
-                color: 'var(--accent-text)'
-              }}
-              className="flex-1 min-w-[145px] py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {lang === 'en'
-                ? activeErrorCount > 0
-                  ? `Mistakes (${activeErrorCount})`
-                  : 'Mistakes'
-                : activeErrorCount > 0
-                  ? `Ошибки (${activeErrorCount})`
-                  : 'Ошибки'}
-            </button>
-            <button
-              onClick={onOpenFormulas}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)'
-              }}
-              className="py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4" />
-              {lang === 'en' ? 'Formulas' : 'Формулы'}
-            </button>
-          </div>
+          <button
+            onClick={onStartMix}
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)'
+            }}
+            className="w-full py-3 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            {lang === 'en' ? 'Start mixed set' : 'Запустить микс'}
+          </button>
         </div>
       </div>
 
@@ -5066,24 +5095,101 @@ function DashboardView({
         }}
         className="rounded-2xl border p-4 sm:p-5 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <span
               style={{ color: 'var(--text-muted)' }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1"
+              className="text-xs font-semibold inline-flex items-center gap-1.5 mr-1"
             >
-              <Globe className="w-4 h-4" />
+              <Filter className="w-3.5 h-3.5" />
+              {lang === 'en' ? 'Grade:' : 'Класс:'}
+            </span>
+            {[
+              { id: 'all', label: lang === 'en' ? 'All (8–9)' : 'Все (8–9)' },
+              { id: '8', label: lang === 'en' ? 'Grade 8' : '8 класс' },
+              { id: '9', label: lang === 'en' ? 'Grade 9' : '9 класс' }
+            ].map((pill) => {
+              const active = gradeFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  onClick={() => setGradeFilter(pill.id)}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--accent)',
+                          color: accentTextColor,
+                          borderColor: 'var(--accent)'
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-control)',
+                          color: 'var(--text-secondary)',
+                          borderColor: 'var(--border-subtle)'
+                        }
+                  }
+                  className="px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--text-muted)' }}
+            />
+            <input
+              type="text"
+              value={topicSearch}
+              onChange={(e) => setTopicSearch(e.target.value)}
+              placeholder={
+                lang === 'en'
+                  ? 'Find topic: quadratics, roots, graph...'
+                  : 'Поиск темы: квадратные, корни, график...'
+              }
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)'
+              }}
+              className="w-full pl-9 pr-8 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none"
+            />
+            {topicSearch && (
+              <button
+                onClick={() => setTopicSearch('')}
+                style={{ color: 'var(--text-muted)' }}
+                className="p-1 rounded-lg hover:opacity-80 cursor-pointer absolute right-2 top-1/2 -translate-y-1/2"
+                aria-label={lang === 'en' ? 'Clear topic search' : 'Очистить поиск тем'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div
+          style={{ borderColor: 'var(--border-subtle)' }}
+          className="pt-3 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              style={{ color: 'var(--text-muted)' }}
+              className="text-xs font-semibold inline-flex items-center gap-1.5 mr-1"
+            >
+              <Globe className="w-3.5 h-3.5" />
               {lang === 'en' ? 'Language:' : 'Язык:'}
             </span>
             {[
-              { id: 'ru', label: 'Русский (RU)' },
-              { id: 'en', label: 'English (EN)' }
-            ].map((item) => {
-              const active = lang === item.id;
+              { id: 'ru', label: 'Русский' },
+              { id: 'en', label: 'English' }
+            ].map((lItem) => {
+              const active = lang === lItem.id;
               return (
                 <button
-                  key={item.id}
-                  onClick={() => onSelectLang(item.id)}
+                  key={lItem.id}
+                  onClick={() => onSelectLang(lItem.id)}
                   style={
                     active
                       ? {
@@ -5099,83 +5205,31 @@ function DashboardView({
                   }
                   className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
                 >
-                  {item.label}
+                  {lItem.label}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={onOpenTransfer}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
-              }}
-              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              style={{ color: 'var(--text-muted)' }}
+              className="text-xs font-semibold inline-flex items-center gap-1.5 mr-1"
             >
-              <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
-              {lang === 'en' ? 'Sync / Export' : 'Перенос / Бэкап'}
-            </button>
-
-            {!confirmReset ? (
-              <button
-                onClick={() => setConfirmReset(true)}
-                style={{
-                  backgroundColor: 'var(--bg-control)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)'
-                }}
-                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:text-rose-400 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                {lang === 'en' ? 'Reset' : 'Сброс'}
-              </button>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    onResetProgress();
-                    setConfirmReset(false);
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
-                >
-                  {lang === 'en' ? 'Confirm reset' : 'Да, сбросить'}
-                </button>
-                <button
-                  onClick={() => setConfirmReset(false)}
-                  style={{
-                    backgroundColor: 'var(--bg-control)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-secondary)'
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
-                >
-                  {lang === 'en' ? 'Cancel' : 'Отмена'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-            <Palette className="w-4 h-4" />
-            <span>{lang === 'en' ? 'Color theme:' : 'Тема оформления:'}</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {Object.values(COLOR_THEMES).map((theme) => {
-              const active = progress.themeId === theme.id;
+              <Palette className="w-3.5 h-3.5" />
+              {lang === 'en' ? 'Theme:' : 'Тема:'}
+            </span>
+            {Object.values(COLOR_THEMES).map((th) => {
+              const active = progress.themeId === th.id;
               return (
                 <button
-                  key={theme.id}
-                  onClick={() => onSelectTheme(theme.id)}
+                  key={th.id}
+                  onClick={() => onSelectTheme(th.id)}
                   style={
                     active
                       ? {
-                          backgroundColor: 'var(--accent-soft)',
-                          borderColor: 'var(--accent-border)',
+                          backgroundColor: 'var(--bg-surface-elevated)',
+                          borderColor: 'var(--accent)',
                           color: 'var(--text-primary)'
                         }
                       : {
@@ -5188,9 +5242,9 @@ function DashboardView({
                 >
                   <span
                     className="w-3 h-3 rounded-full shrink-0 border border-black/20"
-                    style={{ backgroundColor: theme.swatch }}
+                    style={{ backgroundColor: th.swatch }}
                   />
-                  <span>{getThemeLabel(theme, lang)}</span>
+                  <span>{getThemeLabel(th, lang)}</span>
                 </button>
               );
             })}
@@ -5198,180 +5252,157 @@ function DashboardView({
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-            <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
-            {lang === 'en' ? 'Course Modules' : 'Учебные разделы'}
-          </h2>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div
+      {filteredModules.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-muted)'
+          }}
+          className="p-8 rounded-2xl border text-center space-y-2"
+        >
+          <div className="text-sm font-semibold">
+            {lang === 'en' ? 'No topics match your filter or search' : 'Нет тем, подходящих под фильтр или поиск'}
+          </div>
+          <button
+            onClick={() => {
+              setGradeFilter('all');
+              setTopicSearch('');
+            }}
+            style={{ color: 'var(--accent-text)' }}
+            className="text-xs font-semibold underline cursor-pointer"
+          >
+            {lang === 'en' ? 'Reset filters' : 'Сбросить фильтры'}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {filteredModules.map((mod) => (
+            <section
+              key={mod.id}
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)'
               }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border"
+              className="rounded-2xl border p-5 sm:p-6 space-y-4"
             >
-              <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                value={topicSearch}
-                onChange={(e) => setTopicSearch(e.target.value)}
-                placeholder={lang === 'en' ? 'Search topic...' : 'Поиск темы...'}
-                style={{ color: 'var(--text-primary)' }}
-                className="bg-transparent text-xs sm:text-sm focus:outline-none w-full sm:w-44"
-              />
-              {topicSearch && (
-                <button
-                  onClick={() => setTopicSearch('')}
-                  style={{ color: 'var(--text-muted)' }}
-                  className="cursor-pointer"
-                  aria-label={lang === 'en' ? 'Clear topic search' : 'Очистить поиск темы'}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5 mr-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-              {[
-                { id: 'all', label: lang === 'en' ? 'All' : 'Все' },
-                { id: '8', label: lang === 'en' ? 'Grade 8' : '8 класс' },
-                { id: '9', label: lang === 'en' ? 'Grade 9' : '9 класс' }
-              ].map((f) => {
-                const active = gradeFilter === f.id;
-                return (
-                  <button
-                    key={f.id}
-                    onClick={() => setGradeFilter(f.id)}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: 'var(--accent)',
-                            color: accentTextColor,
-                            borderColor: 'var(--accent)'
-                          }
-                        : {
-                            backgroundColor: 'var(--bg-surface)',
-                            color: 'var(--text-secondary)',
-                            borderColor: 'var(--border-subtle)'
-                          }
-                    }
-                    className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
-                  >
-                    {f.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {filteredModules.length === 0 ? (
-          <div
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)'
-            }}
-            className="p-8 rounded-2xl border text-center space-y-2"
-          >
-            <div className="text-sm font-semibold">
-              {lang === 'en' ? 'No topics match your search' : 'По вашему запросу темы не найдены'}
-            </div>
-            <button
-              onClick={() => {
-                setTopicSearch('');
-                setGradeFilter('all');
-              }}
-              style={{ color: 'var(--accent-text)' }}
-              className="text-xs font-semibold underline cursor-pointer"
-            >
-              {lang === 'en' ? 'Reset filters' : 'Сбросить фильтры'}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredModules.map((mod) => (
-              <div
-                key={mod.id}
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)'
-                }}
-                className="rounded-2xl border p-4 sm:p-5 space-y-4"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-block w-2.5 h-2.5 rounded-full bg-gradient-to-r ${mod.color}`}
-                      />
-                      <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
-                        {getModuleGrade(mod, lang)}
-                      </span>
-                    </div>
-                    <h3 className="text-base sm:text-lg font-bold">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        color: 'var(--accent-text)'
+                      }}
+                      className="text-xs font-bold px-2.5 py-0.5 rounded-md"
+                    >
+                      {getModuleGrade(mod, lang)}
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-bold">
                       <MathText text={getModuleTitle(mod, lang)} />
-                    </h3>
-                    <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
-                      <MathText text={getModuleDescription(mod, lang)} />
-                    </p>
+                    </h2>
                   </div>
+                  <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+                    <MathText text={getModuleDescription(mod, lang)} />
+                  </p>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {mod.filteredSublevels.map((sub) => {
-                    const st = progress.sublevelStats?.[sub.id] || {
-                      bestCorrect: 0,
-                      lastCorrect: 0,
-                      attempts: 0
-                    };
-                    const bestPct =
-                      sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
-                    const errCount = Number(progress.mistakeCounts?.[sub.generatorKey] || 0);
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {mod.filteredSublevels.map((sub, subIdx) => {
+                  const st = getNormalizedSublevelStat(progress.sublevelStats?.[sub.id], sub.count);
+                  const hasInProgress = !st.completed && st.inProgressAnswered > 0;
+                  const pct = st.completed
+                    ? Math.min(100, Math.round((st.lastCorrect / sub.count) * 100))
+                    : hasInProgress
+                      ? Math.min(100, Math.round((st.inProgressAnswered / sub.count) * 100))
+                      : 0;
 
-                    return (
-                      <button
-                        key={sub.id}
-                        onClick={() => onStartLesson(mod.id, sub.id, 0)}
-                        style={{
-                          backgroundColor: 'var(--bg-control)',
-                          borderColor: 'var(--border-subtle)'
-                        }}
-                        className="group p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer"
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span style={{ color: 'var(--text-muted)' }}>
+                  const ctaLabel = st.completed
+                    ? lang === 'en'
+                      ? 'Repeat topic'
+                      : 'Повторить тему'
+                    : hasInProgress
+                      ? lang === 'en'
+                        ? 'Continue topic'
+                        : 'Продолжить тему'
+                      : lang === 'en'
+                        ? 'Start topic'
+                        : 'Начать тему';
+
+                  const handleTopicCtaClick = () => {
+                    if (hasInProgress) {
+                      onStartLesson(mod.id, sub.id, {
+                        startIndex: st.inProgressIndex,
+                        initialCorrect: st.inProgressCorrect
+                      });
+                    } else {
+                      onStartLesson(mod.id, sub.id, {
+                        startIndex: 0,
+                        initialCorrect: 0
+                      });
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={sub.id}
+                      style={{
+                        backgroundColor: 'var(--bg-control)',
+                        borderColor: st.completed ? 'var(--accent-border)' : 'var(--border-subtle)'
+                      }}
+                      className="rounded-xl border p-4 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
+                            {lang === 'en' ? `Topic ${subIdx + 1}` : `Микротема ${subIdx + 1}`}
+                          </span>
+
+                          {st.completed ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
                               {lang === 'en'
-                                ? `${sub.count} problems`
-                                : `${sub.count} задач`}
+                                ? `Finished (${st.lastCorrect}/${sub.count})`
+                                : `Завершено (${st.lastCorrect}/${sub.count})`}
                             </span>
-                            <div className="flex items-center gap-1.5">
-                              {errCount > 0 && (
-                                <span className="font-bold text-amber-400">
-                                  {lang === 'en' ? `${errCount} err` : `ош: ${errCount}`}
-                                </span>
-                              )}
-                              <span
-                                className="font-bold"
-                                style={{
-                                  color: bestPct >= 80 ? '#34d399' : 'var(--accent-text)'
-                                }}
-                              >
-                                {bestPct}%
-                              </span>
-                            </div>
-                          </div>
-                          <div className="text-sm font-bold leading-snug">
-                            <MathText text={getSublevelTitle(sub, lang)} />
-                          </div>
+                          ) : hasInProgress ? (
+                            <span
+                              className="inline-flex items-center gap-1 text-xs font-bold"
+                              style={{ color: 'var(--accent-text)' }}
+                            >
+                              {lang === 'en'
+                                ? `In progress (${st.inProgressAnswered}/${sub.count})`
+                                : `В процессе (${st.inProgressAnswered}/${sub.count})`}
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+                              {lang === 'en' ? 'Not started' : 'Не начато'}
+                            </span>
+                          )}
                         </div>
 
-                        <div className="space-y-2">
+                        <h3 className="font-bold text-sm sm:text-base leading-snug">
+                          <MathText text={getSublevelTitle(sub, lang)} />
+                        </h3>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                            <span>
+                              {st.completed
+                                ? lang === 'en'
+                                  ? `Result: ${pct}% • mistakes: ${st.lastErrors}`
+                                  : `Результат: ${pct}% • ошибок: ${st.lastErrors}`
+                                : hasInProgress
+                                  ? lang === 'en'
+                                    ? `Solved in run: ${st.inProgressAnswered}/${sub.count} (${pct}%)`
+                                    : `Пройдено в попытке: ${st.inProgressAnswered}/${sub.count} (${pct}%)`
+                                  : lang === 'en'
+                                    ? `${sub.count} problems`
+                                    : `${sub.count} задач`}
+                            </span>
+                            <span>{pct}%</span>
+                          </div>
                           <div
                             className="w-full h-1.5 rounded-full overflow-hidden"
                             style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
@@ -5379,260 +5410,280 @@ function DashboardView({
                             <div
                               className="h-full transition-all duration-300"
                               style={{
-                                width: `${bestPct}%`,
-                                backgroundColor: bestPct >= 80 ? '#10b981' : 'var(--accent)'
+                                width: `${pct}%`,
+                                backgroundColor: st.completed ? '#10b981' : 'var(--accent)'
                               }}
                             />
                           </div>
-                          <div
-                            className="text-xs font-semibold flex items-center justify-between"
-                            style={{ color: 'var(--accent-text)' }}
-                          >
-                            <span>
-                              {st.attempts > 0
-                                ? lang === 'en'
-                                  ? 'Practice again'
-                                  : 'Повторить тему'
-                                : lang === 'en'
-                                  ? 'Start topic'
-                                  : 'Начать тему'}
-                            </span>
-                            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                          </div>
                         </div>
+                      </div>
+
+                      <button
+                        onClick={handleTopicCtaClick}
+                        style={
+                          st.completed
+                            ? {
+                                backgroundColor: 'var(--bg-surface-elevated)',
+                                borderColor: 'var(--border-strong)',
+                                color: 'var(--text-primary)'
+                              }
+                            : {
+                                backgroundColor: 'var(--accent)',
+                                color: accentTextColor
+                              }
+                        }
+                        className="w-full py-2.5 px-3.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 hover:opacity-95 transition cursor-pointer"
+                      >
+                        <span>{ctaLabel}</span>
+                        <ChevronRight className="w-4 h-4" />
                       </button>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="space-y-0.5">
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            {lang === 'en' ? 'Progress & Devices' : 'Данные и устройства'}
           </div>
-        )}
+          <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+            {lang === 'en'
+              ? 'Transfer your progress to another device or reset local statistics.'
+              : 'Перенеси прогресс на другое устройство или сбрось локальную статистику.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={onOpenTransfer}
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)'
+            }}
+            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            {lang === 'en' ? 'Transfer progress' : 'Перенести прогресс'}
+          </button>
+
+          {!confirmReset ? (
+            <button
+              onClick={() => setConfirmReset(true)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'rgba(244, 63, 94, 0.35)',
+                color: '#fda4af'
+              }}
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {lang === 'en' ? 'Reset progress' : 'Сбросить прогресс'}
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  onResetProgress();
+                  setConfirmReset(false);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
+              >
+                {lang === 'en' ? 'Confirm reset' : 'Да, сбросить'}
+              </button>
+              <button
+                onClick={() => setConfirmReset(false)}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)'
+                }}
+                className="px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+              >
+                {lang === 'en' ? 'Cancel' : 'Отмена'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 10. ЭКРАН УРОКА / МИКСА / РАБОТЫ НАД ОШИБКАМИ
+// 10. ЭКРАН УРОКА / МИКСУ / РАБОТЫ НАД ОШИБКАМИ
 // ============================================================================
 function LessonView({
   mode,
   moduleId,
   sublevelId,
-  initialTaskIndex,
-  initialCorrectCount,
+  initialTaskIndex = 0,
+  initialCorrectCount = 0,
+  progress,
   lang,
   accentTextColor,
-  onExitToDashboard,
+  onBackHome,
+  onOpenFormulas,
   onRecordAnswer,
+  onSyncInProgress,
   onCompleteSublevel,
-  onSyncSessionPosition
+  onStartLesson
 }) {
-  const { module: currentModule, sublevel: currentSublevel } = useMemo(
-    () => findLessonMeta(moduleId, sublevelId),
-    [moduleId, sublevelId]
-  );
+  const meta = useMemo(() => findLessonMeta(moduleId, sublevelId), [moduleId, sublevelId]);
 
-  const mixKeys = useMemo(
-    () => ['m1_s3', 'm2_s2', 'm3_s3', 'm4_s1', 'm5_s1', 'm6_s1', 'm7_s1'],
-    []
-  );
-
-  const [sessionSeed, setSessionSeed] = useState(0);
-
-  const tasks = useMemo(() => {
-    void sessionSeed;
-    const result = [];
-    let prevSignature = '';
-
-    if (mode === 'mix') {
-      for (let i = 0; i < 5; i++) {
-        const key = mixKeys[(i + randInt(0, mixKeys.length - 1)) % mixKeys.length];
-        const meta = findLessonMetaByGeneratorKey(key);
-        let taskObj = generateTaskByKey(key, lang);
-        let guard = 0;
-        while (`${taskObj.variantTag}|${taskObj.prompt}` === prevSignature && guard < 4) {
-          taskObj = generateTaskByKey(key, lang);
-          guard++;
-        }
-        prevSignature = `${taskObj.variantTag}|${taskObj.prompt}`;
-        result.push({
-          ...taskObj,
-          generatorKey: key,
-          topicTitle: getSublevelTitle(meta.sublevel, lang),
-          moduleTitle: getModuleTitle(meta.module, lang),
-          difficultyTier: lang === 'en' ? `Mix ${i + 1}/5` : `Микс ${i + 1}/5`,
-          isComplexEnding: false
-        });
-      }
-      return result;
-    }
-
+  const totalTasks = useMemo(() => {
     if (mode === 'mistakes') {
-      const keysToPractice =
-        Array.isArray(sublevelId) && sublevelId.length > 0 ? sublevelId : mixKeys.slice(0, 5);
-      const totalMistakeTasks = Math.max(5, keysToPractice.length);
-      for (let i = 0; i < totalMistakeTasks; i++) {
-        const key = keysToPractice[i % keysToPractice.length];
-        const meta = findLessonMetaByGeneratorKey(key);
-        let taskObj = generateTaskByKey(key, lang);
-        let guard = 0;
-        while (`${taskObj.variantTag}|${taskObj.prompt}` === prevSignature && guard < 4) {
-          taskObj = generateTaskByKey(key, lang);
-          guard++;
-        }
-        prevSignature = `${taskObj.variantTag}|${taskObj.prompt}`;
-        result.push({
-          ...taskObj,
-          generatorKey: key,
-          topicTitle: getSublevelTitle(meta.sublevel, lang),
-          moduleTitle: getModuleTitle(meta.module, lang),
-          difficultyTier:
-            lang === 'en'
-              ? `Error drill ${i + 1}/${totalMistakeTasks}`
-              : `Над ошибками ${i + 1}/${totalMistakeTasks}`,
-          isComplexEnding: false
-        });
-      }
-      return result;
+      const counts = progress.mistakeCounts || {};
+      const keys = Object.keys(counts).filter((k) => Number(counts[k]) > 0);
+      return Math.max(4, Math.min(12, keys.length * 3 || 6));
     }
+    if (mode === 'mix') return 12;
+    return meta.sublevel.count;
+  }, [mode, meta.sublevel.count, progress.mistakeCounts]);
 
-    const total = currentSublevel.count || TASKS_PER_SUBLEVEL;
-    for (let i = 0; i < total; i++) {
-      let gradTask = generateGraduatedTask(currentSublevel.generatorKey, i, total, lang);
-      let guard = 0;
-      while (
-        i < total - 3 &&
-        `${gradTask.variantTag}|${gradTask.prompt}` === prevSignature &&
-        guard < 4
-      ) {
-        gradTask = generateGraduatedTask(currentSublevel.generatorKey, i, total, lang);
-        guard++;
-      }
-      prevSignature = `${gradTask.variantTag}|${gradTask.prompt}`;
-      result.push({
-        ...gradTask,
-        generatorKey: currentSublevel.generatorKey,
-        topicTitle: getSublevelTitle(currentSublevel, lang),
-        moduleTitle: getModuleTitle(currentModule, lang)
-      });
-    }
-    return result;
-  }, [mode, sublevelId, currentModule, currentSublevel, mixKeys, lang, sessionSeed]);
+  const safeStartIndex = useMemo(() => {
+    if (mode !== 'lesson') return 0;
+    return Math.min(Math.max(0, Number(initialTaskIndex || 0)), Math.max(0, totalTasks - 1));
+  }, [mode, initialTaskIndex, totalTasks]);
 
-  const safeInitialIdx =
-    mode === 'lesson' &&
-    typeof initialTaskIndex === 'number' &&
-    initialTaskIndex >= 0 &&
-    initialTaskIndex < tasks.length
-      ? initialTaskIndex
-      : 0;
-
-  const [currentIndex, setCurrentIndex] = useState(safeInitialIdx);
+  const [currentIndex, setCurrentIndex] = useState(safeStartIndex);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [hintLevel, setHintLevel] = useState(0);
-  const [correctCount, setCorrectCount] = useState(
-    mode === 'lesson' && typeof initialCorrectCount === 'number' ? initialCorrectCount : 0
+  const [hintsShown, setHintsShown] = useState(0);
+  const [showTheory, setShowTheory] = useState(false);
+  const [sessionCorrect, setSessionCorrect] = useState(
+    mode === 'lesson' ? Math.max(0, Number(initialCorrectCount || 0)) : 0
   );
+  const [sessionErrors, setSessionErrors] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
-  const completedSavedRef = useRef(false);
+  const [revisionTick, setRevisionTick] = useState(0);
 
   useEffect(() => {
-    const startIdx =
-      mode === 'lesson' &&
-      typeof initialTaskIndex === 'number' &&
-      initialTaskIndex >= 0 &&
-      initialTaskIndex < tasks.length
-        ? initialTaskIndex
-        : 0;
-    setCurrentIndex(startIdx);
+    setCurrentIndex(safeStartIndex);
     setSelectedOption(null);
     setIsSubmitted(false);
-    setHintLevel(0);
-    setCorrectCount(
-      mode === 'lesson' && typeof initialCorrectCount === 'number' ? initialCorrectCount : 0
-    );
+    setHintsShown(0);
+    setShowTheory(false);
+    setSessionCorrect(mode === 'lesson' ? Math.max(0, Number(initialCorrectCount || 0)) : 0);
+    setSessionErrors(0);
     setIsFinished(false);
-    completedSavedRef.current = false;
-  }, [mode, moduleId, sublevelId, tasks.length, initialTaskIndex, initialCorrectCount, sessionSeed]);
+  }, [mode, moduleId, sublevelId, safeStartIndex, initialCorrectCount, revisionTick]);
+
+  const mistakeKeys = useMemo(() => {
+    const counts = progress.mistakeCounts || {};
+    const keys = Object.keys(counts).filter((k) => Number(counts[k]) > 0);
+    if (keys.length > 0) return keys;
+    return ['m1_s4', 'm3_s3', 'm4_s1', 'm5_s1', 'm6_s1', 'm7_s1'];
+  }, [progress.mistakeCounts]);
+
+  const currentTask = useMemo(() => {
+    if (mode === 'mix') {
+      const allKeys = CURRICULUM.flatMap((m) => m.sublevels.map((s) => s.generatorKey));
+      const key = allKeys[(currentIndex + revisionTick) % allKeys.length];
+      return generateGraduatedTask(key, currentIndex, totalTasks, lang);
+    }
+    if (mode === 'mistakes') {
+      const key = mistakeKeys[(currentIndex + revisionTick) % mistakeKeys.length];
+      return generateGraduatedTask(key, currentIndex, totalTasks, lang);
+    }
+    return generateGraduatedTask(meta.sublevel.generatorKey, currentIndex, totalTasks, lang);
+  }, [mode, currentIndex, totalTasks, lang, revisionTick, mistakeKeys, meta.sublevel.generatorKey]);
+
+  const answeredCount = currentIndex + (isSubmitted ? 1 : 0);
 
   useEffect(() => {
-    if (mode === 'lesson' && !isFinished && typeof onSyncSessionPosition === 'function') {
-      onSyncSessionPosition({
-        moduleId: currentModule.id,
-        sublevelId: currentSublevel.id,
-        taskIndex: currentIndex,
-        sessionCorrectCount: correctCount,
-        sessionAnsweredCount: currentIndex + (isSubmitted ? 1 : 0)
-      });
-    }
+    if (mode !== 'lesson' || isFinished) return;
+    onSyncInProgress(meta.module.id, meta.sublevel.id, {
+      inProgressIndex: currentIndex,
+      inProgressCorrect: sessionCorrect,
+      inProgressAnswered: answeredCount
+    });
   }, [
     mode,
     isFinished,
-    currentModule.id,
-    currentSublevel.id,
+    meta.module.id,
+    meta.sublevel.id,
     currentIndex,
-    correctCount,
-    isSubmitted,
-    onSyncSessionPosition
+    sessionCorrect,
+    answeredCount,
+    onSyncInProgress
   ]);
 
-  const currentTask = tasks[currentIndex] || tasks[0];
-  const hints = Array.isArray(currentTask?.hints) ? currentTask.hints : [];
-  const totalTasks = tasks.length;
-
-  useEffect(() => {
-    if (isFinished && !completedSavedRef.current) {
-      completedSavedRef.current = true;
-      if (mode === 'lesson') {
-        onCompleteSublevel(currentSublevel.id, correctCount, totalTasks);
-      }
-    }
-  }, [isFinished, mode, currentSublevel.id, correctCount, totalTasks, onCompleteSublevel]);
-
   const handleCheck = () => {
-    if (selectedOption === null || isSubmitted || !currentTask) return;
-    const isRight = selectedOption === currentTask.correctIndex;
+    if (selectedOption === null || isSubmitted) return;
     setIsSubmitted(true);
-    if (isRight) {
-      setCorrectCount((c) => c + 1);
+    const ok = selectedOption === currentTask.correctIndex;
+    if (ok) {
+      setSessionCorrect((c) => c + 1);
+    } else {
+      setSessionErrors((e) => e + 1);
     }
-    onRecordAnswer(currentTask.generatorKey, isRight);
+    onRecordAnswer(currentTask.patternId, ok);
   };
 
   const handleNext = () => {
-    if (currentIndex + 1 < totalTasks) {
-      setCurrentIndex((idx) => idx + 1);
+    if (currentIndex + 1 >= totalTasks) {
+      setIsFinished(true);
+      if (mode === 'lesson') {
+        onCompleteSublevel(meta.module.id, meta.sublevel.id, sessionCorrect, totalTasks, sessionErrors);
+      }
+    } else {
+      setCurrentIndex((i) => i + 1);
       setSelectedOption(null);
       setIsSubmitted(false);
-      setHintLevel(0);
-    } else {
-      setIsFinished(true);
+      setHintsShown(0);
     }
   };
 
-  const handleRestartSession = () => {
-    setSessionSeed((s) => s + 1);
+  const handleRevealHint = () => {
+    const maxHints = Array.isArray(currentTask.hints) ? currentTask.hints.length : 0;
+    if (hintsShown < maxHints) {
+      setHintsShown((h) => h + 1);
+    }
   };
 
-  if (isFinished) {
-    const pct = totalTasks > 0 ? Math.round((correctCount / totalTasks) * 100) : 0;
-    const sessionTitle =
-      mode === 'mix'
+  const headerTitle =
+    mode === 'mix'
+      ? lang === 'en'
+        ? 'Mixed Practice'
+        : 'Смешанная практика'
+      : mode === 'mistakes'
         ? lang === 'en'
-          ? 'Mixed Review'
-          : 'Микс-повторение'
-        : mode === 'mistakes'
-          ? lang === 'en'
-            ? 'Error Review'
-            : 'Работа над ошибками'
-          : getSublevelTitle(currentSublevel, lang);
+          ? 'Error Review'
+          : 'Работа над ошибками'
+        : getSublevelTitle(meta.sublevel, lang);
 
-    const exportLines = [
-      `${lang === 'en' ? 'Mode/Topic' : 'Раздел/Тема'}: ${sessionTitle}`,
-      `${lang === 'en' ? 'Result' : 'Результат'}: ${correctCount} / ${totalTasks} (${pct}%)`
+  const nextRecommendation = useMemo(() => {
+    const allSubs = [];
+    for (const m of CURRICULUM) {
+      for (const s of m.sublevels) {
+        allSubs.push({ module: m, sublevel: s });
+      }
+    }
+    const idx = allSubs.findIndex((item) => item.sublevel.id === meta.sublevel.id);
+    if (idx >= 0 && idx + 1 < allSubs.length) {
+      return allSubs[idx + 1];
+    }
+    return null;
+  }, [meta.sublevel.id]);
+
+  if (isFinished) {
+    const pct = totalTasks > 0 ? Math.round((sessionCorrect / totalTasks) * 100) : 0;
+    const summaryLines = [
+      `${lang === 'en' ? 'Mode' : 'Режим'}: ${headerTitle}`,
+      `${lang === 'en' ? 'Score' : 'Результат'}: ${sessionCorrect} / ${totalTasks} (${pct}%)`,
+      `${lang === 'en' ? 'Mistakes' : 'Ошибок'}: ${sessionErrors}`
     ];
 
     return (
@@ -5641,95 +5692,215 @@ function LessonView({
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-5 sm:p-8 text-center space-y-6 max-w-2xl mx-auto"
+        className="rounded-2xl border p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-6"
       >
         <div
           style={{
             backgroundColor: 'var(--accent-soft)',
             color: 'var(--accent-text)'
           }}
-          className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center"
+          className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
         >
-          <Trophy className="w-8 h-8" />
+          <Trophy className="w-7 h-7" />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-            {mode === 'mix'
-              ? lang === 'en'
-                ? 'Mixed review completed'
-                : 'Микс-тренировка завершена'
-              : mode === 'mistakes'
-                ? lang === 'en'
-                  ? 'Error review completed'
-                  : 'Работа над ошибками завершена'
-                : lang === 'en'
-                  ? 'Topic completed'
-                  : 'Тема пройдена'}
+            {lang === 'en' ? 'Session Completed' : 'Сессия завершена'}
           </div>
           <h2 className="text-2xl font-bold">
-            {lang === 'en' ? `Score: ${correctCount} of ${totalTasks}` : `Результат: ${correctCount} из ${totalTasks}`}
+            <MathText text={headerTitle} />
           </h2>
           <p style={{ color: 'var(--text-muted)' }} className="text-sm">
             {lang === 'en'
-              ? `Accuracy: ${pct}%. Progress has been saved automatically.`
-              : `Точность: ${pct}%. Прогресс автоматически сохранён.`}
+              ? `Correct answers: ${sessionCorrect} of ${totalTasks} (${pct}%), mistakes: ${sessionErrors}`
+              : `Верных ответов: ${sessionCorrect} из ${totalTasks} (${pct}%), ошибок: ${sessionErrors}`}
           </p>
         </div>
 
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)'
+            }}
+            className="p-3.5 rounded-xl border"
+          >
+            <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+              {lang === 'en' ? 'Correct' : 'Верно'}
+            </div>
+            <div className="text-xl font-bold text-emerald-400 mt-0.5">{sessionCorrect}</div>
+          </div>
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)'
+            }}
+            className="p-3.5 rounded-xl border"
+          >
+            <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+              {lang === 'en' ? 'Mistakes' : 'Ошибок'}
+            </div>
+            <div className="text-xl font-bold text-rose-400 mt-0.5">{sessionErrors}</div>
+          </div>
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)'
+            }}
+            className="p-3.5 rounded-xl border"
+          >
+            <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+              {lang === 'en' ? 'Accuracy' : 'Точность'}
+            </div>
+            <div className="text-xl font-bold mt-0.5" style={{ color: 'var(--accent-text)' }}>
+              {pct}%
+            </div>
+          </div>
+        </div>
+
         <ExportSummaryBar
-          titleText={lang === 'en' ? 'Practice Summary' : 'Итоги тренировки'}
-          lines={exportLines}
-          filenamePrefix="algebra-practice"
+          titleText={headerTitle}
+          lines={summaryLines}
+          filenamePrefix="algebra-session"
           lang={lang}
         />
 
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
           <button
-            onClick={handleRestartSession}
+            onClick={() => setRevisionTick((t) => t + 1)}
             style={{
-              backgroundColor: 'var(--bg-surface-elevated)',
+              backgroundColor: 'var(--bg-control)',
               borderColor: 'var(--border-strong)',
               color: 'var(--text-primary)'
             }}
-            className="px-5 py-3 rounded-xl border font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
+            className="px-5 py-3 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             {lang === 'en' ? 'Practice again' : 'Решить ещё раз'}
           </button>
+
+          {mode === 'lesson' && nextRecommendation && (
+            <button
+              onClick={() =>
+                onStartLesson(nextRecommendation.module.id, nextRecommendation.sublevel.id, {
+                  startIndex: 0,
+                  initialCorrect: 0
+                })
+              }
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
+              }}
+              className="px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
+            >
+              <span>{lang === 'en' ? 'Next topic' : 'Следующая микротема'}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+
           <button
-            onClick={onExitToDashboard}
-            style={{
-              backgroundColor: 'var(--accent)',
-              color: accentTextColor
-            }}
-            className="px-5 py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
+            onClick={onBackHome}
+            style={
+              mode === 'lesson' && nextRecommendation
+                ? {
+                    backgroundColor: 'var(--bg-control)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)'
+                  }
+                : {
+                    backgroundColor: 'var(--accent)',
+                    color: accentTextColor
+                  }
+            }
+            className="px-5 py-3 rounded-xl border text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
           >
-            {lang === 'en' ? 'Back to course' : 'К списку тем'}
+            {lang === 'en' ? 'Back to topics' : 'К списку тем'}
           </button>
         </div>
       </div>
     );
   }
 
-  const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
+  const progressPct = Math.round((answeredCount / totalTasks) * 100);
+  const availableHints = Array.isArray(currentTask.hints) ? currentTask.hints : [];
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-          <span>
-            {mode === 'mix'
-              ? lang === 'en'
-                ? 'Mixed Review'
-                : 'Микс-повторение'
-              : mode === 'mistakes'
-                ? lang === 'en'
-                  ? 'Error Review'
-                  : 'Работа над ошибками'
-                : `${getModuleTitle(currentModule, lang)} • ${getSublevelTitle(currentSublevel, lang)}`}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          onClick={onBackHome}
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+          {lang === 'en' ? 'Exit' : 'Выйти'}
+        </button>
+
+        <div className="flex items-center gap-2">
+          {mode === 'lesson' && (
+            <button
+              onClick={() => setShowTheory((s) => !s)}
+              style={{
+                backgroundColor: showTheory ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                borderColor: showTheory ? 'var(--accent-border)' : 'var(--border-subtle)',
+                color: showTheory ? 'var(--accent-text)' : 'var(--text-secondary)'
+              }}
+              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              {lang === 'en' ? 'Theory' : 'Теория'}
+            </button>
+          )}
+
+          <button
+            onClick={onOpenFormulas}
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)'
+            }}
+            className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4" />
+            {lang === 'en' ? 'Formulas' : 'Формулы'}
+          </button>
+        </div>
+      </div>
+
+      {mode === 'lesson' && showTheory && (
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--accent-border)'
+          }}
+          className="rounded-2xl border p-4 sm:p-5 space-y-2"
+        >
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+            {lang === 'en' ? 'Topic Theory' : 'Краткая теория по микротеме'}
+          </div>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            <MathText text={getSublevelTheory(meta.sublevel, lang)} />
+          </p>
+        </div>
+      )}
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-4 space-y-2.5"
+      >
+        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-bold truncate">
+            <MathText text={headerTitle} />
           </span>
-          <span>
+          <span style={{ color: 'var(--text-muted)' }} className="font-semibold shrink-0">
             {lang === 'en'
               ? `Problem ${currentIndex + 1} of ${totalTasks}`
               : `Задача ${currentIndex + 1} из ${totalTasks}`}
@@ -5743,42 +5914,27 @@ function LessonView({
         </div>
       </div>
 
-      {mode === 'lesson' && (
-        <div
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)'
-          }}
-          className="rounded-2xl border p-4 sm:p-5 space-y-1.5"
-        >
-          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-            {lang === 'en' ? 'Topic Rule' : 'Краткая теория к микротеме'}
-          </div>
-          <div style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
-            <MathText text={getSublevelTheory(currentSublevel, lang)} />
-          </div>
-        </div>
-      )}
-
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
-          borderColor: currentTask.isComplexEnding ? 'var(--accent-border)' : 'var(--border-subtle)'
+          borderColor: 'var(--border-subtle)'
         }}
         className="rounded-2xl border p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span style={{ color: 'var(--text-muted)' }} className="font-semibold">
-            <MathText text={`${currentTask.moduleTitle} • ${currentTask.topicTitle}`} />
-          </span>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <span
             style={{
               backgroundColor: 'var(--accent-soft)',
               color: 'var(--accent-text)'
             }}
-            className="px-2.5 py-1 rounded-lg font-semibold"
+            className="text-xs font-semibold px-2.5 py-1 rounded-lg"
           >
-            {currentTask.difficultyTier}
+            <MathText text={currentTask.difficultyTier || (lang === 'en' ? 'Problem' : 'Задача')} />
+          </span>
+          <span style={{ color: 'var(--text-muted)' }} className="text-xs">
+            {lang === 'en'
+              ? `Correct in run: ${sessionCorrect} • mistakes: ${sessionErrors}`
+              : `Верно в попытке: ${sessionCorrect} • ошибок: ${sessionErrors}`}
           </span>
         </div>
 
@@ -5791,23 +5947,26 @@ function LessonView({
             const isSelected = selectedOption === idx;
             const isCorrectOpt = idx === currentTask.correctIndex;
 
-            let borderColor = 'var(--border-subtle)';
-            let bgColor = 'var(--bg-control)';
-            let textColor = 'var(--text-primary)';
+            let cardStyle = {
+              backgroundColor: 'var(--bg-control)',
+              borderColor: isSelected ? 'var(--accent)' : 'var(--border-subtle)',
+              color: 'var(--text-primary)'
+            };
 
             if (isSubmitted) {
               if (isCorrectOpt) {
-                borderColor = '#10b981';
-                bgColor = 'rgba(16, 185, 129, 0.14)';
-                textColor = '#6ee7b7';
+                cardStyle = {
+                  backgroundColor: 'rgba(16, 185, 129, 0.16)',
+                  borderColor: '#10b981',
+                  color: '#ecfdf5'
+                };
               } else if (isSelected && !isCorrectOpt) {
-                borderColor = '#f43f5e';
-                bgColor = 'rgba(244, 63, 94, 0.14)';
-                textColor = '#fda4af';
+                cardStyle = {
+                  backgroundColor: 'rgba(244, 63, 94, 0.16)',
+                  borderColor: '#f43f5e',
+                  color: '#ffe4e6'
+                };
               }
-            } else if (isSelected) {
-              borderColor = 'var(--accent)';
-              bgColor = 'var(--accent-soft)';
             }
 
             return (
@@ -5815,25 +5974,12 @@ function LessonView({
                 key={idx}
                 disabled={isSubmitted}
                 onClick={() => setSelectedOption(idx)}
-                style={{
-                  borderColor,
-                  backgroundColor: bgColor,
-                  color: textColor
-                }}
-                className="p-3.5 sm:p-4 rounded-xl border text-left font-medium text-sm sm:text-base flex items-center gap-3 transition cursor-pointer disabled:cursor-default"
+                style={cardStyle}
+                className="p-4 rounded-xl border text-left font-medium text-sm sm:text-base flex items-center justify-between gap-3 transition hover:opacity-95 disabled:cursor-default cursor-pointer"
               >
-                <span
-                  style={{
-                    backgroundColor: 'var(--bg-surface-elevated)',
-                    color: 'var(--text-muted)'
-                  }}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
-                >
-                  {idx + 1}
-                </span>
-                <span className="flex-1">
+                <div className="min-w-0">
                   <MathText text={opt} />
-                </span>
+                </div>
                 {isSubmitted && isCorrectOpt && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
                 {isSubmitted && isSelected && !isCorrectOpt && (
                   <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
@@ -5843,42 +5989,29 @@ function LessonView({
           })}
         </div>
 
-        {!isSubmitted && hints.length > 0 && (
-          <div className="space-y-2 pt-1">
-            <button
-              onClick={() => setHintLevel((h) => Math.min(hints.length, h + 1))}
-              disabled={hintLevel >= hints.length}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)'
-              }}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-50 cursor-pointer disabled:cursor-default"
-            >
-              <Lightbulb className="w-4 h-4 text-amber-400" />
-              {lang === 'en'
-                ? `Step hint (${hintLevel}/${hints.length})`
-                : `Пошаговая подсказка (${hintLevel}/${hints.length})`}
-            </button>
-
-            {hintLevel > 0 && (
-              <div
-                style={{
-                  backgroundColor: 'var(--bg-control)',
-                  borderColor: 'var(--border-subtle)'
-                }}
-                className="p-3.5 rounded-xl border space-y-1.5 text-xs sm:text-sm"
-              >
-                {hints.slice(0, hintLevel).map((hText, i) => (
-                  <div key={i} style={{ color: 'var(--text-secondary)' }}>
-                    <span className="font-bold mr-1.5" style={{ color: 'var(--accent-text)' }}>
-                      {i + 1}.
-                    </span>
+        {hintsShown > 0 && (
+          <div
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-strong)'
+            }}
+            className="p-4 rounded-xl border space-y-2"
+          >
+            <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+              {lang === 'en' ? 'Step-by-step hints' : 'Пошаговые подсказки'}
+            </div>
+            <ul className="space-y-1.5 text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
+              {availableHints.slice(0, hintsShown).map((hText, hIdx) => (
+                <li key={hIdx} className="flex items-start gap-2">
+                  <span className="font-bold shrink-0" style={{ color: 'var(--accent-text)' }}>
+                    {hIdx + 1}.
+                  </span>
+                  <span>
                     <MathText text={hText} />
-                  </div>
-                ))}
-              </div>
-            )}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -5887,8 +6020,8 @@ function LessonView({
             style={{
               backgroundColor:
                 selectedOption === currentTask.correctIndex
-                  ? 'rgba(16, 185, 129, 0.10)'
-                  : 'rgba(244, 63, 94, 0.10)',
+                  ? 'rgba(16, 185, 129, 0.12)'
+                  : 'rgba(244, 63, 94, 0.12)',
               borderColor:
                 selectedOption === currentTask.correctIndex
                   ? 'rgba(16, 185, 129, 0.35)'
@@ -5898,49 +6031,53 @@ function LessonView({
           >
             <div
               className="text-sm font-bold"
-              style={{
-                color: selectedOption === currentTask.correctIndex ? '#6ee7b7' : '#fda4af'
-              }}
+              style={{ color: selectedOption === currentTask.correctIndex ? '#6ee7b7' : '#fda4af' }}
             >
               {selectedOption === currentTask.correctIndex
                 ? lang === 'en'
                   ? 'Correct!'
                   : 'Верно!'
                 : lang === 'en'
-                  ? 'Not quite — check the solution'
-                  : 'Неверно — разбор решения'}
+                  ? 'Not quite — check the solution below'
+                  : 'Неверно — разбор решения ниже'}
             </div>
-            <div style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+            <div className="text-xs sm:text-sm" style={{ color: 'var(--text-secondary)' }}>
               <MathText text={currentTask.explanation} />
             </div>
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 pt-2">
-          <button
-            onClick={onExitToDashboard}
-            style={{
-              backgroundColor: 'var(--bg-control)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)'
-            }}
-            className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
-          >
-            {lang === 'en' ? 'Exit' : 'Выйти'}
-          </button>
-
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
           {!isSubmitted ? (
-            <button
-              onClick={handleCheck}
-              disabled={selectedOption === null}
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: accentTextColor
-              }}
-              className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-40 hover:opacity-95 transition cursor-pointer disabled:cursor-default"
-            >
-              {lang === 'en' ? 'Check answer' : 'Проверить'}
-            </button>
+            <>
+              <button
+                onClick={handleRevealHint}
+                disabled={hintsShown >= availableHints.length}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-secondary)'
+                }}
+                className="px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-45 hover:opacity-90 cursor-pointer"
+              >
+                <Lightbulb className="w-4 h-4 text-amber-400" />
+                {lang === 'en'
+                  ? `Hint (${hintsShown}/${availableHints.length})`
+                  : `Подсказка (${hintsShown}/${availableHints.length})`}
+              </button>
+
+              <button
+                onClick={handleCheck}
+                disabled={selectedOption === null}
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: accentTextColor
+                }}
+                className="px-6 py-3 rounded-xl text-sm font-semibold disabled:opacity-40 hover:opacity-95 transition cursor-pointer"
+              >
+                {lang === 'en' ? 'Check answer' : 'Проверить ответ'}
+              </button>
+            </>
           ) : (
             <button
               onClick={handleNext}
@@ -5948,16 +6085,16 @@ function LessonView({
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 transition cursor-pointer"
+              className="w-full sm:w-auto sm:ml-auto px-6 py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
             >
               <span>
-                {currentIndex + 1 < totalTasks
+                {currentIndex + 1 >= totalTasks
                   ? lang === 'en'
-                    ? 'Next problem'
-                    : 'Следующая задача'
+                    ? 'Finish session'
+                    : 'Завершить сессию'
                   : lang === 'en'
-                    ? 'Finish'
-                    : 'Завершить'}
+                    ? 'Next problem'
+                    : 'Следующая задача'}
               </span>
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -5969,72 +6106,67 @@ function LessonView({
 }
 
 // ============================================================================
-// 11. ЭКРАН ДИАГНОСТИКИ
+// 11. ЭКРАН ДИАГНОСТИКИ ПО МОДУЛЯМ
 // ============================================================================
-function DiagnosticView({ lang, accentTextColor, onExitToDashboard, onSaveDiagnostic, onStartLesson }) {
+function DiagnosticView({ lang, accentTextColor, onBackHome, onSaveDiagnostic, onStartLesson }) {
   const questions = useMemo(() => {
-    const sampleKeys = [
-      { moduleId: 'mod1', key: 'm1_s3' },
-      { moduleId: 'mod2', key: 'm2_s2' },
-      { moduleId: 'mod3', key: 'm3_s3' },
-      { moduleId: 'mod4', key: 'm4_s1' },
-      { moduleId: 'mod5', key: 'm5_s1' },
-      { moduleId: 'mod6', key: 'm6_s1' },
-      { moduleId: 'mod7', key: 'm7_s1' }
-    ];
-    return sampleKeys.map((item) => {
-      const task = generateTaskByKey(item.key, lang);
-      const mod = CURRICULUM.find((m) => m.id === item.moduleId) || CURRICULUM[0];
+    return CURRICULUM.map((mod) => {
+      const firstSub = mod.sublevels[0];
+      const task = generateTaskByKey(firstSub.generatorKey, lang, 0);
       return {
-        ...task,
         moduleId: mod.id,
         moduleTitle: getModuleTitle(mod, lang),
-        sublevelId: mod.sublevels[0]?.id || 'm1_s1'
+        sublevelId: firstSub.id,
+        sublevelTitle: getSublevelTitle(firstSub, lang),
+        task
       };
     });
   }, [lang]);
 
   const [step, setStep] = useState(0);
-  const [chosen, setChosen] = useState(null);
-  const [answersByModule, setAnswersByModule] = useState({});
-  const [done, setDone] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const [completed, setCompleted] = useState(false);
 
-  const currentQ = questions[step] || questions[0];
+  const currentQ = questions[step];
 
-  const handleAnswer = (optIdx) => {
-    if (chosen !== null) return;
-    setChosen(optIdx);
-    const isRight = optIdx === currentQ.correctIndex;
-    setAnswersByModule((prev) => ({
-      ...prev,
-      [currentQ.moduleId]: isRight ? 100 : 0
-    }));
-  };
+  const handleAnswer = () => {
+    if (selected === null || !currentQ) return;
+    const isCorrect = selected === currentQ.task.correctIndex;
+    const nextAnswers = [
+      ...answers,
+      {
+        moduleId: currentQ.moduleId,
+        moduleTitle: currentQ.moduleTitle,
+        sublevelId: currentQ.sublevelId,
+        sublevelTitle: currentQ.sublevelTitle,
+        isCorrect
+      }
+    ];
+    setAnswers(nextAnswers);
+    setSelected(null);
 
-  const handleNext = () => {
-    if (step + 1 < questions.length) {
-      setStep((s) => s + 1);
-      setChosen(null);
+    if (step + 1 >= questions.length) {
+      const scoreMap = {};
+      for (const item of nextAnswers) {
+        scoreMap[item.moduleId] = item.isCorrect ? 100 : 25;
+      }
+      onSaveDiagnostic(scoreMap);
+      setCompleted(true);
     } else {
-      onSaveDiagnostic(answersByModule);
-      setDone(true);
+      setStep((s) => s + 1);
     }
   };
 
-  if (done) {
-    const scores = Object.values(answersByModule);
-    const avgPct =
-      scores.length > 0
-        ? Math.round(scores.reduce((a, b) => a + b, 0) / questions.length)
-        : 0;
+  if (completed) {
+    const correctTotal = answers.filter((a) => a.isCorrect).length;
+    const totalPct = questions.length > 0 ? Math.round((correctTotal / questions.length) * 100) : 0;
+    const weakList = answers.filter((a) => !a.isCorrect);
 
-    const weakModules = questions.filter((q) => !answersByModule[q.moduleId]);
-
-    const exportLines = [
-      `${lang === 'en' ? 'Overall score' : 'Общий балл'}: ${avgPct}%`,
-      ...questions.map(
-        (q) =>
-          `${q.moduleTitle}: ${answersByModule[q.moduleId] ? (lang === 'en' ? 'OK' : 'Верно') : lang === 'en' ? 'Needs work' : 'Требует повторения'}`
+    const summaryLines = [
+      `${lang === 'en' ? 'Diagnostic score' : 'Результат диагностики'}: ${correctTotal} / ${questions.length} (${totalPct}%)`,
+      ...answers.map(
+        (a) => `- ${a.moduleTitle}: ${a.isCorrect ? (lang === 'en' ? 'OK' : 'Верно') : lang === 'en' ? 'Needs work' : 'Нужно подтянуть'}`
       )
     ];
 
@@ -6044,76 +6176,98 @@ function DiagnosticView({ lang, accentTextColor, onExitToDashboard, onSaveDiagno
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-5 sm:p-7 max-w-2xl mx-auto space-y-6"
+        className="max-w-3xl mx-auto rounded-2xl border p-5 sm:p-7 space-y-6"
       >
-        <div className="space-y-1.5 text-center">
+        <div className="space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
-            {lang === 'en' ? 'Diagnostic Results' : 'Итоги диагностики'}
+            {lang === 'en' ? 'Diagnostic Summary' : 'Итоги диагностики'}
           </div>
-          <h2 className="text-2xl font-bold">
-            {lang === 'en' ? `Score: ${avgPct}%` : `Общий результат: ${avgPct}%`}
+          <h2 className="text-xl sm:text-2xl font-bold">
+            {lang === 'en'
+              ? `Score: ${correctTotal} of ${questions.length} (${totalPct}%)`
+              : `Верно ${correctTotal} из ${questions.length} (${totalPct}%)`}
           </h2>
+          <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+            {weakList.length > 0
+              ? lang === 'en'
+                ? 'Topics below are recommended for focused practice first:'
+                : 'Эти темы стоит подтянуть в первую очередь:'
+              : lang === 'en'
+                ? 'Great result across all diagnostic topics!'
+                : 'Отличный результат по всем разделам диагностики!'}
+          </p>
         </div>
 
         <div className="space-y-2.5">
-          {questions.map((q) => {
-            const ok = Boolean(answersByModule[q.moduleId]);
-            return (
-              <div
-                key={q.moduleId}
-                style={{
-                  backgroundColor: 'var(--bg-control)',
-                  borderColor: 'var(--border-subtle)'
-                }}
-                className="p-3.5 rounded-xl border flex items-center justify-between gap-3"
-              >
-                <span className="text-sm font-semibold">
-                  <MathText text={q.moduleTitle} />
-                </span>
-                <span
-                  className="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0"
-                  style={{
-                    backgroundColor: ok ? 'rgba(16, 185, 129, 0.15)' : 'rgba(244, 63, 94, 0.15)',
-                    color: ok ? '#6ee7b7' : '#fda4af'
-                  }}
-                >
-                  {ok ? (lang === 'en' ? 'Passed' : 'Верно') : lang === 'en' ? 'Review' : 'Повторить'}
-                </span>
+          {answers.map((item, idx) => (
+            <div
+              key={idx}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)'
+              }}
+              className="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="space-y-0.5">
+                <div className="text-sm font-bold">
+                  <MathText text={item.moduleTitle} />
+                </div>
+                <div style={{ color: 'var(--text-muted)' }} className="text-xs">
+                  <MathText text={item.sublevelTitle} />
+                </div>
               </div>
-            );
-          })}
+
+              <div className="flex items-center gap-3">
+                <span
+                  className={`text-xs font-bold ${item.isCorrect ? 'text-emerald-400' : 'text-amber-400'}`}
+                >
+                  {item.isCorrect
+                    ? lang === 'en'
+                      ? 'Strong'
+                      : 'Уверенно'
+                    : lang === 'en'
+                      ? 'Needs practice'
+                      : 'Нужна практика'}
+                </span>
+                {!item.isCorrect && (
+                  <button
+                    onClick={() =>
+                      onStartLesson(item.moduleId, item.sublevelId, {
+                        startIndex: 0,
+                        initialCorrect: 0
+                      })
+                    }
+                    style={{
+                      backgroundColor: 'var(--accent)',
+                      color: accentTextColor
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    {lang === 'en' ? 'Practice' : 'Тренировать'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
 
         <ExportSummaryBar
-          titleText={lang === 'en' ? 'Diagnostic Summary' : 'Результаты диагностики'}
-          lines={exportLines}
+          titleText={lang === 'en' ? 'Algebra Diagnostic' : 'Диагностика по алгебре'}
+          lines={summaryLines}
           filenamePrefix="algebra-diagnostic"
           lang={lang}
         />
 
-        <div className="flex flex-col sm:flex-row gap-3 justify-end">
-          {weakModules[0] && (
-            <button
-              onClick={() => onStartLesson(weakModules[0].moduleId, weakModules[0].sublevelId, 0)}
-              style={{
-                backgroundColor: 'var(--bg-surface-elevated)',
-                borderColor: 'var(--accent-border)',
-                color: 'var(--accent-text)'
-              }}
-              className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
-            >
-              {lang === 'en' ? 'Practice weak topic →' : 'Начать слабую тему →'}
-            </button>
-          )}
+        <div className="flex justify-end">
           <button
-            onClick={onExitToDashboard}
+            onClick={onBackHome}
             style={{
               backgroundColor: 'var(--accent)',
               color: accentTextColor
             }}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
           >
-            {lang === 'en' ? 'Back to course' : 'К списку тем'}
+            {lang === 'en' ? 'Back to topics' : 'К списку тем'}
           </button>
         </div>
       </div>
@@ -6121,98 +6275,82 @@ function DiagnosticView({ lang, accentTextColor, onExitToDashboard, onSaveDiagno
   }
 
   return (
-    <div
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)'
-      }}
-      className="rounded-2xl border p-5 sm:p-6 max-w-2xl mx-auto space-y-5"
-    >
-      <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
-        <span>
-          <MathText text={currentQ.moduleTitle} />
-        </span>
-        <span>
-          {step + 1} / {questions.length}
-        </span>
-      </div>
-
-      <div className="text-base sm:text-lg font-semibold">
-        <MathText text={currentQ.prompt} block />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {currentQ.options.map((opt, idx) => {
-          const isPicked = chosen === idx;
-          const isRightOpt = idx === currentQ.correctIndex;
-          let borderColor = 'var(--border-subtle)';
-          let bgColor = 'var(--bg-control)';
-          if (chosen !== null) {
-            if (isRightOpt) {
-              borderColor = '#10b981';
-              bgColor = 'rgba(16, 185, 129, 0.14)';
-            } else if (isPicked) {
-              borderColor = '#f43f5e';
-              bgColor = 'rgba(244, 63, 94, 0.14)';
-            }
-          }
-          return (
-            <button
-              key={idx}
-              disabled={chosen !== null}
-              onClick={() => handleAnswer(idx)}
-              style={{ borderColor, backgroundColor: bgColor, color: 'var(--text-primary)' }}
-              className="p-3.5 rounded-xl border text-left text-sm sm:text-base font-medium cursor-pointer disabled:cursor-default"
-            >
-              <MathText text={opt} />
-            </button>
-          );
-        })}
-      </div>
-
-      {chosen !== null && (
-        <div
+    <div className="max-w-2xl mx-auto space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          onClick={onBackHome}
           style={{
-            backgroundColor: 'var(--bg-control)',
+            backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',
             color: 'var(--text-secondary)'
           }}
-          className="p-3.5 rounded-xl border text-xs sm:text-sm"
+          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <MathText text={currentQ.explanation} />
+          <X className="w-4 h-4" />
+          {lang === 'en' ? 'Exit' : 'Выйти'}
+        </button>
+        <span style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm font-semibold">
+          {lang === 'en'
+            ? `Question ${step + 1} of ${questions.length}`
+            : `Вопрос ${step + 1} из ${questions.length}`}
+        </span>
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-5 sm:p-6 space-y-5"
+      >
+        <div className="space-y-1">
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+            <MathText text={currentQ.moduleTitle} />
+          </div>
+          <div className="text-base sm:text-lg font-semibold">
+            <MathText text={currentQ.task.prompt} block />
+          </div>
         </div>
-      )}
 
-      <div className="flex items-center justify-between pt-1">
-        <button
-          onClick={onExitToDashboard}
-          style={{
-            backgroundColor: 'var(--bg-control)',
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--text-secondary)'
-          }}
-          className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer"
-        >
-          {lang === 'en' ? 'Cancel' : 'Отмена'}
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {currentQ.task.options.map((opt, idx) => {
+            const active = selected === idx;
+            return (
+              <button
+                key={idx}
+                onClick={() => setSelected(idx)}
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-control)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+                className="p-4 rounded-xl border text-left text-sm sm:text-base font-medium transition cursor-pointer"
+              >
+                <MathText text={opt} />
+              </button>
+            );
+          })}
+        </div>
 
-        <button
-          onClick={handleNext}
-          disabled={chosen === null}
-          style={{
-            backgroundColor: 'var(--accent)',
-            color: accentTextColor
-          }}
-          className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-default"
-        >
-          {step + 1 < questions.length
-            ? lang === 'en'
-              ? 'Next'
-              : 'Далее'
-            : lang === 'en'
-              ? 'See results'
-              : 'Итоги'}
-        </button>
+        <div className="flex justify-end pt-1">
+          <button
+            onClick={handleAnswer}
+            disabled={selected === null}
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: accentTextColor
+            }}
+            className="px-6 py-3 rounded-xl text-sm font-semibold disabled:opacity-40 cursor-pointer"
+          >
+            {step + 1 >= questions.length
+              ? lang === 'en'
+                ? 'See results'
+                : 'Показать итоги'
+              : lang === 'en'
+                ? 'Next'
+                : 'Далее'}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -6224,19 +6362,18 @@ function DiagnosticView({ lang, accentTextColor, onExitToDashboard, onSaveDiagno
 export default function App() {
   const [progress, setProgress] = useState(() => loadProgress());
   const [view, setView] = useState('dashboard');
-  const [activeLesson, setActiveLesson] = useState({
-    mode: 'lesson',
-    moduleId: 'mod1',
-    sublevelId: 'm1_s1',
-    initialTaskIndex: 0,
-    initialCorrectCount: 0
+  const [sessionConfig, setSessionConfig] = useState({
+    moduleId: null,
+    sublevelId: null,
+    startIndex: 0,
+    initialCorrect: 0
   });
-  const [formulasOpen, setFormulasOpen] = useState(false);
-  const [transferOpen, setTransferOpen] = useState(false);
+  const [formulaModalOpen, setFormulaModalOpen] = useState(false);
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
 
   const lang = progress.lang === 'en' ? 'en' : 'ru';
-  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
-  const accentTextColor = getAccentButtonTextColor(currentTheme);
+  const activeTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
+  const accentTextColor = getAccentButtonTextColor(activeTheme);
 
   useEffect(() => {
     writeProgressToStorage(progress);
@@ -6245,10 +6382,11 @@ export default function App() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    Object.entries(currentTheme.vars).forEach(([prop, val]) => {
+    Object.entries(activeTheme.vars).forEach(([prop, val]) => {
       root.style.setProperty(prop, val);
     });
-  }, [currentTheme]);
+    root.style.colorScheme = activeTheme.isLight ? 'light' : 'dark';
+  }, [activeTheme]);
 
   const handleSelectLang = (nextLang) => {
     setProgress((prev) => ({
@@ -6257,23 +6395,82 @@ export default function App() {
     }));
   };
 
-  const handleSelectTheme = (themeId) => {
-    if (!COLOR_THEMES[themeId]) return;
+  const handleSelectTheme = (nextThemeId) => {
+    if (!COLOR_THEMES[nextThemeId]) return;
     setProgress((prev) => ({
       ...prev,
-      themeId
+      themeId: nextThemeId
     }));
   };
 
-  const handleRecordAnswer = (generatorKey, isCorrect) => {
+  const handleStartLesson = (modId, subId, opts = {}) => {
+    const startIndex = Math.max(0, Number(opts.startIndex || 0));
+    const initialCorrect = Math.max(0, Number(opts.initialCorrect || 0));
+    setSessionConfig({
+      moduleId: modId,
+      sublevelId: subId,
+      startIndex,
+      initialCorrect
+    });
+    setView('lesson');
+  };
+
+  const handleSyncInProgress = (modId, subId, payload) => {
+    setProgress((prev) => {
+      const prevStat = getNormalizedSublevelStat(prev.sublevelStats?.[subId], TASKS_PER_SUBLEVEL);
+      const nextSubstats = {
+        ...prev.sublevelStats,
+        [subId]: {
+          ...prevStat,
+          inProgressIndex: payload.inProgressIndex,
+          inProgressCorrect: payload.inProgressCorrect,
+          inProgressAnswered: payload.inProgressAnswered
+        }
+      };
+
+      const nextLastSession = {
+        moduleId: modId,
+        sublevelId: subId,
+        taskIndex: payload.inProgressIndex,
+        sessionCorrectCount: payload.inProgressCorrect,
+        sessionAnsweredCount: payload.inProgressAnswered
+      };
+
+      if (
+        prev.lastSession?.sublevelId === nextLastSession.sublevelId &&
+        prev.lastSession?.taskIndex === nextLastSession.taskIndex &&
+        prev.lastSession?.sessionCorrectCount === nextLastSession.sessionCorrectCount &&
+        prev.lastSession?.sessionAnsweredCount === nextLastSession.sessionAnsweredCount &&
+        prevStat.inProgressIndex === payload.inProgressIndex &&
+        prevStat.inProgressCorrect === payload.inProgressCorrect &&
+        prevStat.inProgressAnswered === payload.inProgressAnswered
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        sublevelStats: nextSubstats,
+        lastSession: nextLastSession
+      };
+    });
+  };
+
+  const handleRecordAnswer = (patternId, isCorrect) => {
     setProgress((prev) => {
       const nextStreak = isCorrect ? prev.streak + 1 : 0;
-      const nextSolved = isCorrect ? prev.totalSolved + 1 : prev.totalSolved;
-      const prevCounts = prev.mistakeCounts || {};
-      const nextCounts = { ...prevCounts };
+      const nextSolved = prev.totalSolved + 1;
+      const nextCounts = { ...(prev.mistakeCounts || {}) };
 
-      if (!isCorrect && generatorKey) {
-        nextCounts[generatorKey] = Number(nextCounts[generatorKey] || 0) + 1;
+      if (!isCorrect && patternId) {
+        nextCounts[patternId] = (Number(nextCounts[patternId]) || 0) + 1;
+      } else if (isCorrect && patternId && nextCounts[patternId]) {
+        const decremented = Number(nextCounts[patternId]) - 1;
+        if (decremented > 0) {
+          nextCounts[patternId] = decremented;
+        } else {
+          delete nextCounts[patternId];
+        }
       }
 
       const nextWeak = Object.keys(nextCounts).slice(0, 20);
@@ -6288,105 +6485,55 @@ export default function App() {
     });
   };
 
-  const handleCompleteSublevel = (subId, sessionCorrect, totalTasks) => {
+  const handleCompleteSublevel = (modId, subId, correctCount, totalCount, errorCount) => {
     setProgress((prev) => {
-      const existing = prev.sublevelStats?.[subId] || {
-        bestCorrect: 0,
-        lastCorrect: 0,
-        attempts: 0
-      };
-      const clamped = Math.min(totalTasks, Math.max(0, Number(sessionCorrect || 0)));
+      const prevStat = getNormalizedSublevelStat(prev.sublevelStats?.[subId], totalCount);
+      const safeCorrect = Math.max(0, Math.min(totalCount, Number(correctCount || 0)));
+      const safeErrors =
+        typeof errorCount === 'number' && errorCount >= 0
+          ? Math.max(0, Math.min(totalCount, Math.floor(errorCount)))
+          : Math.max(0, totalCount - safeCorrect);
+
+      const shouldClearLastSession = prev.lastSession?.sublevelId === subId;
+
       return {
         ...prev,
         sublevelStats: {
           ...prev.sublevelStats,
           [subId]: {
-            bestCorrect: Math.max(existing.bestCorrect, clamped),
-            lastCorrect: clamped,
-            attempts: existing.attempts + 1
+            completed: true,
+            bestCorrect: Math.max(prevStat.bestCorrect, safeCorrect),
+            lastCorrect: safeCorrect,
+            lastErrors: safeErrors,
+            attempts: prevStat.attempts + 1,
+            inProgressIndex: 0,
+            inProgressCorrect: 0,
+            inProgressAnswered: 0
           }
-        }
+        },
+        lastSession: shouldClearLastSession ? null : prev.lastSession
       };
     });
   };
 
-  const handleSyncSessionPosition = (sessionInfo) => {
+  const handleSaveDiagnostic = (scoreMap) => {
     setProgress((prev) => ({
       ...prev,
-      lastSession: sessionInfo
+      diagnosticResults: scoreMap
     }));
   };
 
-  const handleSaveDiagnostic = (resultsObj) => {
-    setProgress((prev) => ({
-      ...prev,
-      diagnosticResults: resultsObj
-    }));
-  };
-
-  const handleImportProgress = (incomingData) => {
-    setProgress((prev) => mergeProgressData(prev, incomingData));
+  const handleImportProgress = (incomingProgress) => {
+    setProgress((prev) => mergeProgressData(prev, incomingProgress));
   };
 
   const handleResetProgress = () => {
-    const fresh = {
+    setProgress((prev) => ({
       ...DEFAULT_PROGRESS,
-      lang,
-      themeId: currentTheme.id
-    };
-    setProgress(fresh);
-    writeProgressToStorage(fresh);
-  };
-
-  const handleStartLesson = (modId, subId, startTaskIndex = 0) => {
-    const found = findLessonMeta(modId, subId);
-    const savedSession = progress.lastSession;
-    const isSameSavedSublevel =
-      savedSession &&
-      savedSession.sublevelId === found.sublevel.id &&
-      startTaskIndex > 0;
-
-    setActiveLesson({
-      mode: 'lesson',
-      moduleId: found.module.id,
-      sublevelId: found.sublevel.id,
-      initialTaskIndex: startTaskIndex,
-      initialCorrectCount: isSameSavedSublevel ? Number(savedSession.sessionCorrectCount || 0) : 0
-    });
-    setView('lesson');
-  };
-
-  const handleStartMix = () => {
-    setActiveLesson({
-      mode: 'mix',
-      moduleId: 'mod1',
-      sublevelId: 'm1_s1',
-      initialTaskIndex: 0,
-      initialCorrectCount: 0
-    });
-    setView('lesson');
-  };
-
-  const handleStartMistakes = () => {
-    const counts = progress.mistakeCounts || {};
-    const mistakeKeys = Object.entries(counts)
-      .filter(([, cnt]) => Number(cnt) > 0)
-      .sort((a, b) => Number(b[1]) - Number(a[1]))
-      .map(([k]) => k);
-
-    const fallbackKeys =
-      Array.isArray(progress.weakPatterns) && progress.weakPatterns.length > 0
-        ? progress.weakPatterns
-        : ['m1_s3', 'm2_s2', 'm3_s3', 'm4_s1', 'm7_s1'];
-
-    setActiveLesson({
-      mode: 'mistakes',
-      moduleId: 'mod1',
-      sublevelId: mistakeKeys.length > 0 ? mistakeKeys : fallbackKeys,
-      initialTaskIndex: 0,
-      initialCorrectCount: 0
-    });
-    setView('lesson');
+      lang: prev.lang,
+      themeId: prev.themeId
+    }));
+    setView('dashboard');
   };
 
   return (
@@ -6395,45 +6542,48 @@ export default function App() {
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen transition-colors duration-200"
+      className="min-h-screen flex flex-col transition-colors duration-200"
     >
       <header
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="sticky top-0 z-30 border-b backdrop-blur-xs"
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 text-left hover:opacity-90 cursor-pointer min-w-0"
+            className="flex items-center gap-2.5 text-left hover:opacity-90 transition cursor-pointer min-w-0"
           >
             <div
               style={{
-                backgroundColor: 'var(--accent-soft)',
-                color: 'var(--accent-text)'
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
               }}
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             >
               <Calculator className="w-5 h-5" />
             </div>
-            <div className="truncate">
-              <div className="text-sm sm:text-base font-bold truncate">
+            <div className="min-w-0">
+              <div className="font-bold text-sm sm:text-base leading-tight truncate">
                 {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
+              </div>
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] sm:text-xs truncate">
+                {lang === 'en' ? 'Practice, hints & formulas' : 'Практика, подсказки и формулы'}
               </div>
             </div>
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setFormulasOpen(true)}
+              onClick={() => setFormulaModalOpen(true)}
               style={{
                 backgroundColor: 'var(--bg-control)',
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
               <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
@@ -6442,7 +6592,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -6452,27 +6602,36 @@ export default function App() {
             onSelectTheme={handleSelectTheme}
             onStartLesson={handleStartLesson}
             onStartDiagnostic={() => setView('diagnostic')}
-            onStartMix={handleStartMix}
-            onStartMistakes={handleStartMistakes}
-            onOpenFormulas={() => setFormulasOpen(true)}
-            onOpenTransfer={() => setTransferOpen(true)}
+            onStartMix={() =>
+              setSessionConfig({ moduleId: null, sublevelId: null, startIndex: 0, initialCorrect: 0 }) ||
+              setView('mix')
+            }
+            onStartMistakes={() =>
+              setSessionConfig({ moduleId: null, sublevelId: null, startIndex: 0, initialCorrect: 0 }) ||
+              setView('mistakes')
+            }
+            onOpenFormulas={() => setFormulaModalOpen(true)}
+            onOpenTransfer={() => setTransferModalOpen(true)}
             onResetProgress={handleResetProgress}
           />
         )}
 
-        {view === 'lesson' && (
+        {(view === 'lesson' || view === 'mix' || view === 'mistakes') && (
           <LessonView
-            mode={activeLesson.mode}
-            moduleId={activeLesson.moduleId}
-            sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={activeLesson.initialTaskIndex}
-            initialCorrectCount={activeLesson.initialCorrectCount}
+            mode={view === 'lesson' ? 'lesson' : view}
+            moduleId={sessionConfig.moduleId}
+            sublevelId={sessionConfig.sublevelId}
+            initialTaskIndex={sessionConfig.startIndex}
+            initialCorrectCount={sessionConfig.initialCorrect}
+            progress={progress}
             lang={lang}
             accentTextColor={accentTextColor}
-            onExitToDashboard={() => setView('dashboard')}
+            onBackHome={() => setView('dashboard')}
+            onOpenFormulas={() => setFormulaModalOpen(true)}
             onRecordAnswer={handleRecordAnswer}
+            onSyncInProgress={handleSyncInProgress}
             onCompleteSublevel={handleCompleteSublevel}
-            onSyncSessionPosition={handleSyncSessionPosition}
+            onStartLesson={handleStartLesson}
           />
         )}
 
@@ -6480,23 +6639,23 @@ export default function App() {
           <DiagnosticView
             lang={lang}
             accentTextColor={accentTextColor}
-            onExitToDashboard={() => setView('dashboard')}
+            onBackHome={() => setView('dashboard')}
             onSaveDiagnostic={handleSaveDiagnostic}
-            onStartLesson={(modId, subId, idx) => handleStartLesson(modId, subId, idx)}
+            onStartLesson={handleStartLesson}
           />
         )}
       </main>
 
       <FormulaModal
-        open={formulasOpen}
-        onClose={() => setFormulasOpen(false)}
+        open={formulaModalOpen}
+        onClose={() => setFormulaModalOpen(false)}
         lang={lang}
         accentTextColor={accentTextColor}
       />
 
       <SyncTransferModal
-        open={transferOpen}
-        onClose={() => setTransferOpen(false)}
+        open={transferModalOpen}
+        onClose={() => setTransferModalOpen(false)}
         progress={progress}
         onImportProgress={handleImportProgress}
         lang={lang}
