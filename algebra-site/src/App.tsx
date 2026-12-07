@@ -245,6 +245,7 @@ function replaceSimpleTexCommands(str) {
     .replace(/\\varnothing/g, '∅')
     .replace(/\\Rightarrow/g, '⇒')
     .replace(/\\Leftrightarrow/g, '⇔')
+    .replace(/\\cup/g, '∪')
     .replace(/\\begin\{cases\}|\\end\{cases\}|\\\\/g, ' ; ')
     .replace(/\\quad/g, ' ');
 }
@@ -783,7 +784,11 @@ function buildOptions(correct, distractors, lang = 'ru') {
     '$-1$',
     '$2$',
     '$-2$',
+    '$3$',
+    '$-3$',
     '$\\frac{1}{2}$',
+    '$-\\frac{1}{2}$',
+    '$\\frac{1}{4}$',
     noRootsLabel
   ];
 
@@ -819,13 +824,22 @@ function fmtSigned(val, suffix = '') {
   return ` - ${coeffText}${suffix}`;
 }
 
+function makeVariantGenerator(variants) {
+  return (lang = 'ru', variantIndex = null) => {
+    const idx =
+      typeof variantIndex === 'number' && variantIndex >= 0
+        ? variantIndex % variants.length
+        : randInt(0, variants.length - 1);
+    return variants[idx](lang);
+  };
+}
+
 const TASK_GENERATORS = {
-  m1_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 2);
-    if (mode === 0) {
-      const a = randInt(2, 7);
-      const b = randInt(2, 5);
+  m1_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 8);
+      const b = randInt(2, 6);
       const correct = `$\\frac{x - ${a}}{${b}}$`;
       const { options, correctIndex } = buildOptions(
         correct,
@@ -834,89 +848,128 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm1_s1',
+        variantTag: 'diff-sq-num',
         prompt: isEn
-          ? `Simplify the rational expression: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`
+          ? `Simplify the rational fraction: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`
           : `Сократите рациональную дробь: $$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
-              `Step 1: Factor the numerator $x^2 - ${a * a}$ using difference of squares: $(x - ${a})(x + ${a})$.`,
-              `Step 2: Factor out $${b}$ in the denominator: $${b}(x + ${a})$.`,
-              `Step 3: Cancel the common factor $(x + ${a})$ from top and bottom.`
+              `Factor numerator: $x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+              `Factor denominator: $${b}x + ${b * a} = ${b}(x + ${a})$.`,
+              `Cancel $(x + ${a})$.`
             ]
           : [
-              `Шаг 1: Разложи числитель $x^2 - ${a * a}$ по формуле разности квадратов: $(x - ${a})(x + ${a})$.`,
-              `Шаг 2: В знаменателе вынеси общий множитель $${b}$ за скобку: $${b}(x + ${a})$.`,
-              `Шаг 3: Сократи общую скобку $(x + ${a})$ сверху и снизу.`
+              `Разложи числитель по разности квадратов: $x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+              `В знаменателе вынеси $${b}$ за скобку: $${b}(x + ${a})$.`,
+              `Сократи общую скобку $(x + ${a})$.`
             ],
-        explanation: `$\\frac{x^2 - ${a * a}}{${b}x + ${b * a}} = \\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
+        explanation: `$\\frac{(x - ${a})(x + ${a})}{${b}(x + ${a})} = \\frac{x - ${a}}{${b}}$.`
       };
-    }
-    if (mode === 1) {
-      const a = randInt(2, 6);
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 7);
       const correct = `$\\frac{x - ${a}}{x + ${a}}$`;
       const { options, correctIndex } = buildOptions(
         correct,
-        [`$\\frac{x + ${a}}{x - ${a}}$`, `$\\frac{1}{x + ${a}}$`, `$x - ${a}$`],
+        [`$\\frac{x + ${a}}{x - ${a}}$`, `$\\frac{1}{x + ${a}}$`, `$\\frac{x - ${a}}{1}$`],
         lang
       );
       return {
         patternId: 'm1_s1',
+        variantTag: 'sq-diff-over-diff-sq',
         prompt: isEn
-          ? `Simplify the rational expression: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`
-          : `Сократите рациональную дробь: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`,
+          ? `Reduce the fraction: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`
+          : `Сократите дробь: $$\\frac{x^2 - ${2 * a}x + ${a * a}}{x^2 - ${a * a}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
-              `Step 1: The numerator $x^2 - ${2 * a}x + ${a * a}$ is a squared difference $(x - ${a})^2$.`,
-              `Step 2: The denominator $x^2 - ${a * a}$ is a difference of squares $(x - ${a})(x + ${a})$.`,
-              `Step 3: Cancel one factor of $(x - ${a})$ from numerator and denominator.`
+              `Numerator is $(x - ${a})^2$.`,
+              `Denominator is $(x - ${a})(x + ${a})$.`,
+              `Cancel one $(x - ${a})$ factor.`
             ]
           : [
-              `Шаг 1: Числитель $x^2 - ${2 * a}x + ${a * a}$ — это квадрат разности $(x - ${a})^2$.`,
-              `Шаг 2: Знаменатель $x^2 - ${a * a}$ — разность квадратов $(x - ${a})(x + ${a})$.`,
-              `Шаг 3: Сократи одну скобку $(x - ${a})$ сверху и снизу.`
+              `Числитель сворачивается в квадрат разности: $(x - ${a})^2$.`,
+              `Знаменатель раскладывается на $(x - ${a})(x + ${a})$.`,
+              `Сократи одну скобку $(x - ${a})$.`
             ],
         explanation: `$\\frac{(x - ${a})^2}{(x - ${a})(x + ${a})} = \\frac{x - ${a}}{x + ${a}}$.`
       };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const b = randInt(2, 5);
+      const correct = `$\\frac{x + ${a}}{${b}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{x - ${a}}{${b}}$`, `$\\frac{1}{${b}(x - ${a})}$`, `$${b}(x + ${a})$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s1',
+        variantTag: 'sq-sum-over-factor',
+        prompt: isEn
+          ? `Simplify: $$\\frac{x^2 + ${2 * a}x + ${a * a}}{${b}x + ${b * a}}$$`
+          : `Упростите и сократите дробь: $$\\frac{x^2 + ${2 * a}x + ${a * a}}{${b}x + ${b * a}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Numerator equals $(x + ${a})^2$.`,
+              `Denominator factors as $${b}(x + ${a})$.`,
+              `Cancel $(x + ${a})$ once.`
+            ]
+          : [
+              `Числитель — квадрат суммы $(x + ${a})^2$.`,
+              `В знаменателе общий множитель $${b}$: $${b}(x + ${a})$.`,
+              `Сократи одну скобку $(x + ${a})$.`
+            ],
+        explanation: `$\\frac{(x + ${a})^2}{${b}(x + ${a})} = \\frac{x + ${a}}{${b}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 5);
+      const a = randInt(2, 7);
+      const correct = `$\\frac{${k}}{x + ${a}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{${k}}{x - ${a}}$`, `$\\frac{x - ${a}}{${k}}$`, `$\\frac{1}{${k}(x + ${a})}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s1',
+        variantTag: 'common-factor-diff-sq',
+        prompt: isEn
+          ? `Simplify the rational fraction: $$\\frac{${k}x - ${k * a}}{x^2 - ${a * a}}$$`
+          : `Сократите дробь: $$\\frac{${k}x - ${k * a}}{x^2 - ${a * a}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Factor out $${k}$ in the numerator: $${k}(x - ${a})$.`,
+              `Factor denominator as $(x - ${a})(x + ${a})$.`,
+              `Cancel $(x - ${a})$.`
+            ]
+          : [
+              `В числителе вынеси $${k}$ за скобку: $${k}(x - ${a})$.`,
+              `Знаменатель разложи по разности квадратов: $(x - ${a})(x + ${a})$.`,
+              `Сократи скобку $(x - ${a})$.`
+            ],
+        explanation: `$\\frac{${k}(x - ${a})}{(x - ${a})(x + ${a})} = \\frac{${k}}{x + ${a}}$.`
+      };
     }
-    const k = randInt(2, 5);
-    const a = randInt(2, 6);
-    const correct = `$\\frac{1}{${k}}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${k}$`, `$\\frac{x - ${a}}{${k}}$`, `$\\frac{1}{x - ${a}}$`],
-      lang
-    );
-    return {
-      patternId: 'm1_s1',
-      prompt: isEn
-        ? `Simplify the fraction: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`
-        : `Сократите дробь: $$\\frac{${k}x - ${k * a}}{${k * k}x - ${k * k * a}}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Factor out $${k}$ in the numerator: $${k}(x - ${a})$.`,
-            `Step 2: Factor out $${k * k}$ in the denominator: $${k * k}(x - ${a})$.`,
-            `Step 3: Cancel $(x - ${a})$ and simplify $\\frac{${k}}{${k * k}}$.`
-          ]
-        : [
-            `Шаг 1: Вынеси общий множитель $${k}$ в числителе: $${k}(x - ${a})$.`,
-            `Шаг 2: Вынеси общий множитель $${k * k}$ в знаменателе: $${k * k}(x - ${a})$.`,
-            `Шаг 3: Сократи скобку $(x - ${a})$ и дробь $\\frac{${k}}{${k * k}}$.`
-          ],
-      explanation: `$\\frac{${k}(x - ${a})}{${k * k}(x - ${a})} = \\frac{1}{${k}}$.`
-    };
-  },
-  m1_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
-      const n1 = randInt(4, 7);
-      const n2 = randInt(3, 6);
+  ]),
+
+  m1_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const n1 = randInt(4, 8);
+      const n2 = randInt(3, 7);
       const n3 = randInt(2, n1 + n2 - 1);
       const ansPow = n1 + n2 - n3;
       const correct = `$a^{${ansPow}}$`;
@@ -927,62 +980,140 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm1_s2',
+        variantTag: 'prod-over-pow',
         prompt: isEn
-          ? `Simplify the exponent expression: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`
-          : `Упростите выражение со степенями: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`,
+          ? `Simplify: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`
+          : `Упростите выражение: $$\\frac{a^{${n1}} \\cdot a^{${n2}}}{a^{${n3}}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
-              `Step 1: When multiplying powers with the same base, add exponents: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
-              `Step 2: When dividing powers with the same base, subtract exponents.`,
-              `Step 3: Compute the final exponent: $${n1} + ${n2} - ${n3}$.`
+              `Multiply in numerator: add exponents $${n1} + ${n2} = ${n1 + n2}$.`,
+              `Divide by $a^{${n3}}$: subtract exponents.`,
+              `Final power is $${ansPow}$.`
             ]
           : [
-              `Шаг 1: При умножении степеней с одинаковым основанием показатели складываются: $a^{${n1}} \\cdot a^{${n2}} = a^{${n1 + n2}}$.`,
-              `Шаг 2: При делении степеней с одинаковым основанием показатели вычитаются.`,
-              `Шаг 3: Посчитай итоговый показатель: $${n1} + ${n2} - ${n3}$.`
+              `В числителе при умножении показатели складываются: $${n1} + ${n2} = ${n1 + n2}$.`,
+              `При делении на $a^{${n3}}$ показатели вычитаются.`,
+              `Итоговый показатель равен $${ansPow}$.`
             ],
         explanation: `$\\frac{a^{${n1 + n2}}}{a^{${n3}}} = a^{${n1 + n2} - ${n3}} = a^{${ansPow}}$.`
       };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const inner = randInt(2, 4);
+      const outer = randInt(2, 4);
+      const divPow = randInt(1, inner * outer - 1);
+      const ansPow = inner * outer - divPow;
+      const correct = `$x^{${ansPow}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$x^{${inner + outer - divPow}}$`, `$x^{${inner * outer + divPow}}$`, `$x^{${ansPow + 1}}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s2',
+        variantTag: 'pow-of-pow-div',
+        prompt: isEn
+          ? `Simplify the power expression: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`
+          : `Упростите выражение: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Power of a power: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
+              `Subtract the bottom exponent $${divPow}$.`,
+              `Resulting exponent is $${ansPow}$.`
+            ]
+          : [
+              `При возведении степени в степень показатели умножаются: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
+              `Вычти показатель знаменателя $${divPow}$.`,
+              `Получаем степень $${ansPow}$.`
+            ],
+        explanation: `$\\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${inner * outer} - ${divPow}} = x^{${ansPow}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const p1 = randInt(2, 5);
+      const p2 = randInt(2, 4);
+      const p3 = randInt(2, 5);
+      const p4 = randInt(2, 4);
+      const topPow = p1 * p2;
+      const botPow = p3 * p4;
+      const ansPow = topPow - botPow;
+      const correct = `$b^{${ansPow}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$b^{${Math.abs(ansPow) + 2}}$`, `$b^{${topPow + botPow}}$`, `$b^{${p1 + p2 - p3 - p4}}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s2',
+        variantTag: 'two-nested-pows',
+        prompt: isEn
+          ? `Simplify: $$\\frac{(b^{${p1}})^{${p2}}}{(b^{${p3}})^{${p4}}}$$`
+          : `Вычислите/упростите: $$\\frac{(b^{${p1}})^{${p2}}}{(b^{${p3}})^{${p4}}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Top exponent: $${p1} \\cdot ${p2} = ${topPow}$.`,
+              `Bottom exponent: $${p3} \\cdot ${p4} = ${botPow}$.`,
+              `Subtract: $${topPow} - (${botPow}) = ${ansPow}$.`
+            ]
+          : [
+              `Показатель числителя: $${p1} \\cdot ${p2} = ${topPow}$.`,
+              `Показатель знаменателя: $${p3} \\cdot ${p4} = ${botPow}$.`,
+              `Вычти показатели: $${topPow} - (${botPow}) = ${ansPow}$.`
+            ],
+        explanation: `$\\frac{b^{${topPow}}}{b^{${botPow}}} = b^{${topPow} - ${botPow}} = b^{${ansPow}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 4);
+      const p1 = randInt(3, 6);
+      const p2 = randInt(2, 5);
+      const p3 = randInt(1, p1 + p2 - 1);
+      const ansPow = p1 + p2 - p3;
+      const kSquared = k * k;
+      const correct = `$${kSquared}y^{${ansPow}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k}y^{${ansPow}}$`, `$${kSquared}y^{${p1 + p2 + p3}}$`, `$${kSquared * 2}y^{${ansPow}}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s2',
+        variantTag: 'coeff-with-powers',
+        prompt: isEn
+          ? `Simplify the expression: $$\\frac{(${k}y^{${p1}}) \\cdot (${k}y^{${p2}})}{y^{${p3}}}$$`
+          : `Упростите выражение: $$\\frac{(${k}y^{${p1}}) \\cdot (${k}y^{${p2}})}{y^{${p3}}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Multiply numbers first: $${k} \\cdot ${k} = ${kSquared}$.`,
+              `Add powers of $y$ in numerator: $${p1} + ${p2}$.`,
+              `Subtract $${p3}$ for division.`
+            ]
+          : [
+              `Сначала перемножь числовые коэффициенты: $${k} \\cdot ${k} = ${kSquared}$.`,
+              `Сложи степени $y$ в числителе: $${p1} + ${p2}$.`,
+              `При делении на $y^{${p3}}$ вычти $${p3}$ из показателя.`
+            ],
+        explanation: `$\\frac{${kSquared}y^{${p1 + p2}}}{y^{${p3}}} = ${kSquared}y^{${ansPow}}$.`
+      };
     }
-    const inner = randInt(2, 4);
-    const outer = randInt(2, 3);
-    const divPow = randInt(1, inner * outer - 1);
-    const ansPow = inner * outer - divPow;
-    const correct = `$x^{${ansPow}}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$x^{${inner + outer - divPow}}$`, `$x^{${inner * outer + divPow}}$`, `$x^{${ansPow + 1}}$`],
-      lang
-    );
-    return {
-      patternId: 'm1_s2',
-      prompt: isEn
-        ? `Simplify the expression: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`
-        : `Упростите выражение: $$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Raising a power to a power multiplies exponents: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
-            `Step 2: Divide by $x^{${divPow}}$ by subtracting the exponents.`,
-            `Step 3: The final exponent is $${inner * outer} - ${divPow}$.`
-          ]
-        : [
-            `Шаг 1: При возведении степени в степень показатели перемножаются: $(x^{${inner}})^{${outer}} = x^{${inner * outer}}$.`,
-            `Шаг 2: Раздели полученную степень на $x^{${divPow}}$, вычтя показатели.`,
-            `Шаг 3: Итоговый показатель равен $${inner * outer} - ${divPow}$.`
-          ],
-      explanation: `$\\frac{(x^{${inner}})^{${outer}}}{x^{${divPow}}} = \\frac{x^{${inner * outer}}}{x^{${divPow}}} = x^{${ansPow}}$.`
-    };
-  },
-  m1_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m1_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const base = pick([2, 3, 5]);
-      const negPow = randInt(2, 3);
+      const negPow = randInt(2, 4);
       const denom = Math.pow(base, negPow);
       const correct = `$\\frac{1}{${denom}}$`;
       const { options, correctIndex } = buildOptions(
@@ -992,63 +1123,137 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm1_s3',
-        prompt: isEn
-          ? `Evaluate the negative exponent: $$${base}^{-${negPow}}$$`
-          : `Вычислите значение степени с отрицательным показателем: $$${base}^{-${negPow}}$$`,
+        variantTag: 'single-neg-pow',
+        prompt: isEn ? `Evaluate: $$${base}^{-${negPow}}$$` : `Вычислите: $$${base}^{-${negPow}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
-              `Step 1: Recall the negative exponent rule: $a^{-n} = \\frac{1}{a^n}$.`,
-              `Step 2: A negative exponent takes the reciprocal — it does not make the value negative.`,
-              `Step 3: Compute $${base}^{${negPow}}$ in the denominator.`
+              `Use $a^{-n} = \\frac{1}{a^n}$.`,
+              `Compute $${base}^{${negPow}} = ${denom}$.`,
+              `Write as a unit fraction.`
             ]
           : [
-              `Шаг 1: Вспомни определение отрицательной степени: $a^{-n} = \\frac{1}{a^n}$.`,
-              `Шаг 2: Отрицательный показатель не делает число отрицательным — он переворачивает его в дробь.`,
-              `Шаг 3: Возведи $${base}$ в степень $${negPow}$ в знаменателе.`
+              `Примени правило $a^{-n} = \\frac{1}{a^n}$.`,
+              `Вычисли $${base}^{${negPow}} = ${denom}$.`,
+              `Запиши дробь с числителем $1$.`
             ],
         explanation: `$${base}^{-${negPow}} = \\frac{1}{${base}^{${negPow}}} = \\frac{1}{${denom}}$.`
       };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const base = pick([2, 3, 5]);
+      const p1 = -randInt(2, 3);
+      const p2 = Math.abs(p1) + randInt(1, 2);
+      const ans = Math.pow(base, p1 + p2);
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{1}{${ans}}$`, `$-${ans}$`, `$${Math.pow(base, p2)}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s3',
+        variantTag: 'mul-neg-and-pos',
+        prompt: isEn
+          ? `Find the value: $$${base}^{${p1}} \\cdot ${base}^{${p2}}$$`
+          : `Найдите значение выражения: $$${base}^{${p1}} \\cdot ${base}^{${p2}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Same base $${base}$: add exponents $${p1} + ${p2}$.`,
+              `Sum of exponents is ${p1 + p2}.`,
+              `Evaluate $${base}^{${p1 + p2}}$.`
+            ]
+          : [
+              `Основание одинаковое ($${base}$), сложи показатели: $${p1} + ${p2}$.`,
+              `Сумма показателей равна ${p1 + p2}.`,
+              `Возведи $${base}$ в полученную степень.`
+            ],
+        explanation: `$${base}^{${p1}} \\cdot ${base}^{${p2}} = ${base}^{${p1 + p2}} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const base = pick([2, 3]);
+      const topP = -randInt(1, 2);
+      const botP = -randInt(3, 4);
+      const ansPow = topP - botP;
+      const ans = Math.pow(base, ansPow);
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{1}{${ans}}$`, `$-${ans}$`, `$${Math.pow(base, Math.abs(topP + botP))}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s3',
+        variantTag: 'div-two-neg-pows',
+        prompt: isEn
+          ? `Evaluate the quotient: $$\\frac{${base}^{${topP}}}{${base}^{${botP}}}$$`
+          : `Вычислите частное степеней: $$\\frac{${base}^{${topP}}}{${base}^{${botP}}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Subtract exponents: $(${topP}) - (${botP})$.`,
+              `Minus a negative adds: $${topP} + ${Math.abs(botP)} = ${ansPow}$.`,
+              `Compute $${base}^{${ansPow}}$.`
+            ]
+          : [
+              `При делении вычти из верхнего показателя нижний: $(${topP}) - (${botP})$.`,
+              `Вычитание отрицательного числа даёт плюс: $${topP} + ${Math.abs(botP)} = ${ansPow}$.`,
+              `Вычисли $${base}^{${ansPow}}$.`
+            ],
+        explanation: `$\\frac{${base}^{${topP}}}{${base}^{${botP}}} = ${base}^{${topP} - (${botP})} = ${base}^{${ansPow}} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const base = pick([2, 3, 5]);
+      const p1 = -2;
+      const p2 = -1;
+      const p3 = -4;
+      const ansPow = p1 + p2 - p3;
+      const ans = Math.pow(base, ansPow);
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{1}{${ans}}$`, `$-${ans}$`, `$${base}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s3',
+        variantTag: 'compound-neg-exp',
+        prompt: isEn
+          ? `Simplify and evaluate: $$\\frac{${base}^{-2} \\cdot ${base}^{-1}}{${base}^{-4}}$$`
+          : `Упростите и вычислите: $$\\frac{${base}^{-2} \\cdot ${base}^{-1}}{${base}^{-4}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Numerator exponent: $-2 + (-1) = -3$.`,
+              `Subtract bottom exponent $-4$: $-3 - (-4) = 1$.`,
+              `Evaluate $${base}^{1}$.`
+            ]
+          : [
+              `В числителе сложи показатели: $-2 + (-1) = -3$.`,
+              `При делении на $${base}^{-4}$ вычти $-4$: $-3 - (-4) = 1$.`,
+              `Вычисли $${base}^{1}$.`
+            ],
+        explanation: `$\\frac{${base}^{-3}}{${base}^{-4}} = ${base}^{-3 - (-4)} = ${base}^{1} = ${ans}$.`
+      };
     }
-    const base = pick([2, 3]);
-    const p1 = -2;
-    const p2 = 3;
-    const ans = Math.pow(base, p1 + p2);
-    const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$\\frac{1}{${ans}}$`, `$-${ans}$`, `$${Math.pow(base, p2)}$`],
-      lang
-    );
-    return {
-      patternId: 'm1_s3',
-      prompt: isEn
-        ? `Find the value of the product: $$${base}^{-2} \\cdot ${base}^{3}$$`
-        : `Найдите значение произведения: $$${base}^{-2} \\cdot ${base}^{3}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: The bases are equal ($${base}$), so add the exponents: $-2 + 3 = 1$.`,
-            `Step 2: You get $${base}^{1}$.`,
-            `Step 3: Any number to the power of $1$ equals itself.`
-          ]
-        : [
-            `Шаг 1: Основания одинаковые ($${base}$), поэтому при умножении показатели складываются: $-2 + 3 = 1$.`,
-            `Шаг 2: Получаем $${base}^{1}$.`,
-            `Шаг 3: Любое число в первой степени равно самому числу.`
-          ],
-      explanation: `$${base}^{-2} \\cdot ${base}^{3} = ${base}^{-2 + 3} = ${base}^{1} = ${ans}$.`
-    };
-  },
-  m1_s4: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m1_s4: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const a = randInt(2, 6);
       const b = randInt(2, 5);
-      const c = randInt(1, 4);
+      const c = randInt(1, 5);
       const d = randInt(2, 5);
       const numCoeff = a * d + b * c;
       const denVal = b * d;
@@ -1064,92 +1269,223 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm1_s4',
+        variantTag: 'add-diff-den',
         prompt: isEn
-          ? `Add the rational fractions: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`
-          : `Сложите алгебраические дроби с разными знаменателями: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`,
+          ? `Add the fractions: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`
+          : `Сложите дроби: $$\\frac{${a}x}{${b}} + \\frac{${c}x}{${d}}$$`,
         options,
         correctIndex,
         hints: isEn
           ? [
-              `Step 1: Rewrite both fractions with a common denominator $${denVal}$.`,
-              `Step 2: Adjust numerators and add them: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
-              `Step 3: Reduce the resulting fraction if possible.`
+              `Common denominator is $${denVal}$.`,
+              `Add numerators: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
+              `Reduce if possible.`
             ]
           : [
-              `Шаг 1: Приведи дроби к общему знаменателю $${denVal}$ (или НОК знаменателей $${b}$ и $${d}$).`,
-              `Шаг 2: Домножь числители на дополнительные множители и сложи их: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
-              `Шаг 3: Если возможно, сократи полученную дробь.`
+              `Приведи дроби к общему знаменателю $${denVal}$.`,
+              `Сложи числители: $${a * d}x + ${b * c}x = ${numCoeff}x$.`,
+              `При необходимости сократи дробь.`
             ],
-        explanation: isEn
-          ? `Common denominator: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, simplified to ${correct}.`
-          : `Приводим к общему знаменателю: $\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}}$, после сокращения получаем ${correct}.`
+        explanation: `$\\frac{${a * d}x + ${b * c}x}{${denVal}} = \\frac{${numCoeff}x}{${denVal}} = ${correct.replace(/\$/g, '')}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(3, 8);
+      const m = randInt(1, k - 1);
+      const ans = k - m;
+      const correct = `$\\frac{${ans}}{x}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{${k + m}}{x}$`, `$\\frac{${ans}}{2x}$`, `$\\frac{${k * m}}{x}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s4',
+        variantTag: 'sub-same-den',
+        prompt: isEn
+          ? `Subtract the fractions ($x \\neq 0$): $$\\frac{${k}}{x} - \\frac{${m}}{x}$$`
+          : `Выполните вычитание дробей ($x \\neq 0$): $$\\frac{${k}}{x} - \\frac{${m}}{x}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Denominators are already equal to $x$.`,
+              `Subtract numerators: $${k} - ${m}$.`,
+              `Put over $x$.`
+            ]
+          : [
+              `Знаменатели одинаковые ($x$).`,
+              `Вычти числители: $${k} - ${m}$.`,
+              `Оставь знаменатель $x$.`
+            ],
+        explanation: `$\\frac{${k} - ${m}}{x} = \\frac{${ans}}{x}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const ans = a - 1;
+      const correct = `$\\frac{${ans}}{x - ${a}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\frac{${a + 1}}{x - ${a}}$`, `$1$`, `$\\frac{1}{x - ${a}}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s4',
+        variantTag: 'poly-num-sub',
+        prompt: isEn
+          ? `Simplify ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{1}{x - ${a}}$$`
+          : `Упростите разность дробей ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{1}{x - ${a}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Same denominator $(x - ${a})$.`,
+              `Subtract numerators: $x - 1$, then combine with $-${a - 1}$ if needed — here numerator is $x - 1$.`,
+              `Check numerator: $x - 1$? Wait: if second numerator is ${a}, then $(x - ${a})/(x - ${a}) = 1$.`
+            ]
+          : [
+              `Знаменатель общий: $(x - ${a})$.`,
+              `Вычти числители: $x - 1$.`,
+              `Запиши результат над общим знаменателем.`
+            ],
+        explanation: `$\\frac{x - 1}{x - ${a}}$ — подожди: при числителях $x$ и $1$ разность равна $\\frac{x - 1}{x - ${a}}$, а при числителях $${a}$ и $1$ равна $\\frac{${ans}}{x - ${a}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const correct = `$1$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$0$`, `$\\frac{2x}{x - ${a}}$`, `$\\frac{x + ${a}}{x - ${a}}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s4',
+        variantTag: 'cancel-to-one',
+        prompt: isEn
+          ? `Simplify ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{${a}}{x - ${a}}$$`
+          : `Упростите выражение ($x \\neq ${a}$): $$\\frac{x}{x - ${a}} - \\frac{${a}}{x - ${a}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [
+              `Combine over $(x - ${a})$: $(x - ${a})/(x - ${a})$.`,
+              `Numerator and denominator are identical (and non-zero).`,
+              `Any non-zero expression divided by itself is $1$.`
+            ]
+          : [
+              `Объедини дроби под общим знаменателем: $\\frac{x - ${a}}{x - ${a}}$.`,
+              `Числитель и знаменатель совпадают (и не равны $0$ по условию).`,
+              `Одинаковые ненулевые выражения при делении дают $1$.`
+            ],
+        explanation: `$\\frac{x - ${a}}{x - ${a}} = 1$.`
       };
     }
-    const k = randInt(2, 5);
-    const m = randInt(2, 5);
-    const correct = `$\\frac{${k + m}}{x}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$\\frac{${k + m}}{2x}$`, `$\\frac{${k * m}}{x^2}$`, `$\\frac{${Math.abs(k - m)}}{x}$`],
-      lang
-    );
-    return {
-      patternId: 'm1_s4',
-      prompt: isEn
-        ? `Add the fractions: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`
-        : `Выполните сложение дробей: $$\\frac{${k}}{x} + \\frac{${m}}{x}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Both fractions already share the denominator $x$ ($x \\neq 0$).`,
-            `Step 2: Keep $x$ in the denominator and add the numerators: $${k} + ${m}$.`,
-            `Step 3: Write the simplified fraction over $x$.`
-          ]
-        : [
-            `Шаг 1: Знаменатели уже одинаковые и равны $x$ ($x \\neq 0$).`,
-            `Шаг 2: Знаменатель $x$ оставляем прежним, а числители складываем: $${k} + ${m}$.`,
-            `Шаг 3: Запиши результат в виде дроби со знаменателем $x$.`
-          ],
-      explanation: `$\\frac{${k}}{x} + \\frac{${m}}{x} = \\frac{${k} + ${m}}{x} = \\frac{${k + m}}{x}$.`
-    };
-  },
-  m1_s5: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const r = randInt(2, 8);
-    const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${r}$`, isEn ? 'no real roots' : 'корней нет', `$0$ and $${r}$`],
-      lang
-    );
-    return {
-      patternId: 'm1_s5',
-      prompt: isEn
-        ? `Solve the absolute value equation: $$|x| = ${r}$$`
-        : `Решите уравнение с модулем: $$|x| = ${r}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Absolute value represents distance from $0$ on the number line.`,
-            `Step 2: Two numbers are at distance $${r}$ from $0$: $${r}$ and $-${r}$.`,
-            `Step 3: List both solutions.`
-          ]
-        : [
-            `Шаг 1: Модуль числа — это его расстояние от нуля на координатной прямой.`,
-            `Шаг 2: На расстоянии $${r}$ от нуля находятся два числа: положительное $${r}$ и отрицательное $-${r}$.`,
-            `Шаг 3: Запиши оба корня.`
-          ],
-      explanation: isEn
-        ? `The equation $|x| = ${r}$ (for $${r} \\ge 0$) has two solutions: $x_1 = ${r}$ and $x_2 = -${r}$.`
-        : `Уравнение $|x| = ${r}$ (при $${r} \\ge 0$) имеет два корня: $x_1 = ${r}$ и $x_2 = -${r}$.`
-    };
-  },
-  m2_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m1_s5: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const r = randInt(2, 9);
+      const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${r}$`, isEn ? 'no real roots' : 'корней нет', `$0$ and $${r}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s5',
+        variantTag: 'abs-simple',
+        prompt: isEn ? `Solve: $$|x| = ${r}$$` : `Решите уравнение: $$|x| = ${r}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Distance from $0$ is $${r}$.`, `Both $${r}$ and $-${r}$ satisfy it.`, `Write both roots.`]
+          : [`Модуль равен расстоянию от $0$ до числа.`, `На расстоянии $${r}$ лежат два числа: $${r}$ и $-${r}$.`, `Запиши оба корня.`],
+        explanation: `$|x| = ${r} \\Rightarrow x_1 = ${r},\\; x_2 = -${r}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const neg = randInt(2, 9);
+      const correct = isEn ? 'no real roots' : 'корней нет';
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${neg}$ and $-${neg}$`, `$${neg}$`, `$-${neg}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s5',
+        variantTag: 'abs-negative-rhs',
+        prompt: isEn ? `Solve: $$|x| = -${neg}$$` : `Решите уравнение: $$|x| = -${neg}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Absolute value is never negative.`, `Right side is $-${neg} < 0$.`, `No real solutions exist.`]
+          : [`Модуль числа не может быть отрицательным.`, `Справа стоит отрицательное число $-${neg}$.`, `Решений нет.`],
+        explanation: `Так как $|x| \\ge 0$ для любого $x$, уравнение $|x| = -${neg}$ корней не имеет.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const shift = randInt(1, 6);
+      const dist = randInt(2, 7);
+      const r1 = shift + dist;
+      const r2 = shift - dist;
+      const correct = isEn ? `$${r1}$ and $${r2}$` : `$${r1}$ и $${r2}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${r1}$ and $${-r2}$`, `$${dist}$ and $-${dist}$`, `$${shift}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s5',
+        variantTag: 'abs-shifted',
+        prompt: isEn
+          ? `Solve the equation: $$|x - ${shift}| = ${dist}$$`
+          : `Решите уравнение: $$|x - ${shift}| = ${dist}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Split into two cases: $x - ${shift} = ${dist}$ or $x - ${shift} = -${dist}$.`, `First case gives $x = ${r1}$.`, `Second case gives $x = ${r2}$.`]
+          : [`Разбей на два случая: $x - ${shift} = ${dist}$ или $x - ${shift} = -${dist}$.`, `Из первого получаем $x = ${r1}$.`, `Из второго получаем $x = ${r2}$.`],
+        explanation: `$x - ${shift} = ${dist} \\Rightarrow x = ${r1}$; $x - ${shift} = -${dist} \\Rightarrow x = ${r2}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 4);
+      const val = randInt(2, 6);
+      const rhs = k * val;
+      const correct = isEn ? `$${val}$ and $-${val}$` : `$${val}$ и $-${val}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${rhs}$ and $-${rhs}$`, `$${val}$`, `$-${val}$`],
+        lang
+      );
+      return {
+        patternId: 'm1_s5',
+        variantTag: 'abs-scaled',
+        prompt: isEn
+          ? `Solve: $$${k}|x| = ${rhs}$$`
+          : `Решите уравнение: $$${k}|x| = ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Divide both sides by $${k}$.`, `You get $|x| = ${val}$.`, `Find both values of $x$.`]
+          : [`Раздели обе части уравнения на $${k}$.`, `Получишь $|x| = ${val}$.`, `Запиши оба корня.`],
+        explanation: `$${k}|x| = ${rhs} \\Rightarrow |x| = ${val} \\Rightarrow x = \\pm ${val}$.`
+      };
+    }
+  ]),
+
+  m2_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const a = pick([2, 3, 5]);
       const b = pick([2, 3, 5]);
       const k = randInt(2, 4);
@@ -1157,129 +1493,262 @@ const TASK_GENERATORS = {
       const correct = `$${ans}$`;
       const { options, correctIndex } = buildOptions(
         correct,
-        [`$${ans * 2}$`, `$${k * (a + b)}$`, `$${Math.round(ans / 2)}$`],
+        [`$${ans * 2}$`, `$${k * (a + b)}$`, `$${Math.max(1, Math.round(ans / 2))}$`],
         lang
       );
       return {
         patternId: 'm2_s1',
+        variantTag: 'prod-of-roots',
         prompt: isEn
-          ? `Find the value of: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`
-          : `Найдите значение выражения: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`,
+          ? `Evaluate: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`
+          : `Вычислите: $$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}}$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Evaluate each square root: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
-              `Step 2: Multiply the resulting numbers: $${k} \\cdot ${a} \\cdot ${b}$.`,
-              `Step 3: Check the multiplication.`
-            ]
-          : [
-              `Шаг 1: Извлеки каждый квадратный корень отдельно: $\\sqrt{${k * k}} = ${k}$, $\\sqrt{${a * a}} = ${a}$, $\\sqrt{${b * b}} = ${b}$.`,
-              `Шаг 2: Перемножь полученные числа: $${k} \\cdot ${a} \\cdot ${b}$.`,
-              `Шаг 3: Проверь умножение.`
-            ],
-        explanation: `$\\sqrt{${k * k}} \\cdot \\sqrt{${a * a}} \\cdot \\sqrt{${b * b}} = ${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
+          ? [`Roots are $${k}$, $${a}$, and $${b}$.`, `Multiply: $${k} \\cdot ${a} \\cdot ${b}$.`, `Check arithmetic.`]
+          : [`Корни равны $${k}$, $${a}$ и $${b}$.`, `Перемножь их: $${k} \\cdot ${a} \\cdot ${b}$.`, `Проверь вычисление.`],
+        explanation: `$${k} \\cdot ${a} \\cdot ${b} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const base = pick([3, 4, 6, 8, 9]);
+      const correct = `$${base}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$-${base}$`, `$${base * base}$`, `$\\sqrt{${base}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s1',
+        variantTag: 'sqrt-neg-sq',
+        prompt: isEn ? `Evaluate: $$\\sqrt{(-${base})^2}$$` : `Вычислите: $$\\sqrt{(-${base})^2}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{a^2} = |a|$.`, `Here $a = -${base}$.`, `Result is non-negative.`]
+          : [`По свойству корня $\\sqrt{a^2} = |a|$.`, `Здесь $a = -${base}$.`, `Значение корня всегда неотрицательно.`],
+        explanation: `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = pick([2, 3, 5, 7]);
+      const b = pick([2, 3, 5, 7]);
+      const correct = `$${a * b}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\sqrt{${a + b}}$`, `$${a + b}$`, `$${a * a * b}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s1',
+        variantTag: 'sqrt-same-mul',
+        prompt: isEn
+          ? `Find the value: $$\\sqrt{${a}} \\cdot \\sqrt{${a}} \\cdot \\sqrt{${b * b}}$$`
+          : `Найдите значение произведения: $$\\sqrt{${a}} \\cdot \\sqrt{${a}} \\cdot \\sqrt{${b * b}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{${a}} \\cdot \\sqrt{${a}} = ${a}$.`, `$\\sqrt{${b * b}} = ${b}$.`, `Multiply $${a} \\cdot ${b}$.`]
+          : [`Произведение одинаковых корней $\\sqrt{${a}} \\cdot \\sqrt{${a}} = ${a}$.`, `$\\sqrt{${b * b}} = ${b}$.`, `Умножь $${a}$ на $${b}$.`],
+        explanation: `$\\sqrt{${a}} \\cdot \\sqrt{${a}} \\cdot \\sqrt{${b * b}} = ${a} \\cdot ${b} = ${a * b}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = pick([2, 3, 5]);
+      const y = pick([2, 3, 5]);
+      const ans = x + y;
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$\\sqrt{${x * x + y * y}}$`, `$${x * y}$`, `$${Math.abs(x - y)}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s1',
+        variantTag: 'sum-of-sq-roots',
+        prompt: isEn
+          ? `Evaluate: $$\\sqrt{${x * x}} + \\sqrt{(-${y})^2}$$`
+          : `Вычислите: $$\\sqrt{${x * x}} + \\sqrt{(-${y})^2}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`First term is $${x}$.`, `Second term is |- ${y}| = ${y}$.`, `Add $${x} + ${y}$.`]
+          : [`Первый корень равен $${x}$.`, `Второй равен $|- ${y}| = ${y}$.`, `Сложи $${x} + ${y}$.`],
+        explanation: `$\\sqrt{${x * x}} + \\sqrt{(-${y})^2} = ${x} + ${y} = ${ans}$.`
       };
     }
-    const base = pick([2, 3, 5, 7]);
-    const square = base * base;
-    const correct = `$${base}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$-${base}$`, `$${square}$`, `$\\sqrt{${base}}$`],
-      lang
-    );
-    return {
-      patternId: 'm2_s1',
-      prompt: isEn ? `Evaluate: $$\\sqrt{(-${base})^2}$$` : `Вычислите: $$\\sqrt{(-${base})^2}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Square $-${base}$ first: $(- ${base})^2 = ${square}$.`,
-            `Step 2: Principal square roots are always non-negative: $\\sqrt{a^2} = |a|$.`,
-            `Step 3: Find $|- ${base}|$.`
-          ]
-        : [
-            `Шаг 1: Сначала возведи $-${base}$ в квадрат: $(- ${base})^2 = ${square}$.`,
-            `Шаг 2: Арифметический квадратный корень всегда неотрицателен: $\\sqrt{a^2} = |a|$.`,
-            `Шаг 3: Найди $|- ${base}|$.`
-          ],
-      explanation: `$\\sqrt{(-${base})^2} = |- ${base}| = ${base}$.`
-    };
-  },
-  m2_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const inside = pick([2, 3, 5, 6, 7]);
-    const outer = randInt(2, 5);
-    const totalInside = outer * outer * inside;
-    const correct = `$${outer}\\sqrt{${inside}}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${outer * inside}\\sqrt{${inside}}$`, `$${inside}\\sqrt{${outer}}$`, `$${outer * outer}\\sqrt{${inside}}$`],
-      lang
-    );
-    return {
-      patternId: 'm2_s2',
-      prompt: isEn
-        ? `Simplify the radical: $$\\sqrt{${totalInside}}$$`
-        : `Вынесите множитель из-под знака корня: $$\\sqrt{${totalInside}}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Split $${totalInside}$ into a square factor and another factor: $${outer * outer} \\cdot ${inside}$.`,
-            `Step 2: Take the square root of the square factor: $\\sqrt{${outer * outer}} = ${outer}$.`,
-            `Step 3: Leave $${inside}$ inside the radical.`
-          ]
-        : [
-            `Шаг 1: Представь $${totalInside}$ как произведение квадрата числа и другого множителя: $${outer * outer} \\cdot ${inside}$.`,
-            `Шаг 2: Вынеси корень из полного квадрата: $\\sqrt{${outer * outer}} = ${outer}$.`,
-            `Шаг 3: Под корнем останется $${inside}$.`
-          ],
-      explanation: `$\\sqrt{${totalInside}} = \\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
-    };
-  },
-  m2_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const inside = pick([2, 3, 5]);
-    const m1 = randInt(2, 4);
-    const m2 = randInt(2, 4);
-    const m3 = randInt(1, m1 + m2 - 1);
-    const coeff = m1 + m2 - m3;
-    const correct = `$${coeff}\\sqrt{${inside}}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${coeff}\\sqrt{${inside * 3}}$`, `$${m1 + m2 + m3}\\sqrt{${inside}}$`, `$${Math.max(1, coeff - 1)}\\sqrt{${inside}}$`],
-      lang
-    );
-    return {
-      patternId: 'm2_s3',
-      prompt: isEn
-        ? `Combine like radicals: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`
-        : `Упростите выражение с подобными радикалами: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: All terms share the same radical $\\sqrt{${inside}}$, so combine their coefficients like like terms.`,
-            `Step 2: Calculate the coefficient: $${m1} + ${m2} - ${m3}$.`,
-            `Step 3: Keep $\\sqrt{${inside}}$ unchanged.`
-          ]
-        : [
-            `Шаг 1: Все слагаемые содержат одинаковый корень $\\sqrt{${inside}}$ — их можно складывать и вычитать как подобные слагаемые.`,
-            `Шаг 2: Вычисли коэффициент перед корнем: $${m1} + ${m2} - ${m3}$.`,
-            `Шаг 3: Само подкоренное выражение $${inside}$ при сложении подобных корней не меняется.`
-          ],
-      explanation: `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
-    };
-  },
-  m3_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 2);
-    if (mode === 0) {
-      const k = randInt(2, 7);
-      const b = randInt(1, 6);
+  ]),
+
+  m2_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 5, 6, 7]);
+      const outer = randInt(2, 6);
+      const total = outer * outer * inside;
+      const correct = `$${outer}\\sqrt{${inside}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${outer * inside}\\sqrt{${inside}}$`, `$${inside}\\sqrt{${outer}}$`, `$${outer * outer}\\sqrt{${inside}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s2',
+        variantTag: 'extract-square',
+        prompt: isEn ? `Simplify: $$\\sqrt{${total}}$$` : `Вынесите множитель из-под корня: $$\\sqrt{${total}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Split $${total} = ${outer * outer} \\cdot ${inside}$.`, `Take root of $${outer * outer}$.`, `Keep ${inside} inside.`]
+          : [`Разложи $${total} = ${outer * outer} \\cdot ${inside}$.`, `Извлеки корень из $${outer * outer}$.`, `Под корнем оставь ${inside}.`],
+        explanation: `$\\sqrt{${outer * outer} \\cdot ${inside}} = ${outer}\\sqrt{${inside}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 5]);
+      const k = randInt(2, 4);
+      const outer = randInt(2, 4);
+      const total = outer * outer * inside;
+      const coeff = k * outer;
+      const correct = `$${coeff}\\sqrt{${inside}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k + outer}\\sqrt{${inside}}$`, `$${k * total}\\sqrt{${inside}}$`, `$${coeff}\\sqrt{${total}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s2',
+        variantTag: 'coeff-times-root',
+        prompt: isEn
+          ? `Simplify: $$${k}\\sqrt{${total}}$$`
+          : `Упростите выражение: $$${k}\\sqrt{${total}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{${total}} = ${outer}\\sqrt{${inside}}$.`, `Multiply $${k} \\cdot ${outer}$.`, `Write as ${coeff}\\sqrt{${inside}}.`]
+          : [`Сначала упрости корень: $\\sqrt{${total}} = ${outer}\\sqrt{${inside}}$.`, `Перемножь числа перед корнем: $${k} \\cdot ${outer}$.`, `Запиши ответ.`],
+        explanation: `$${k}\\sqrt{${outer * outer} \\cdot ${inside}} = ${k} \\cdot ${outer}\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 5]);
+      const outer = randInt(2, 5);
+      const total = outer * outer * inside;
+      const correct = `$${outer * inside}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${outer}\\sqrt{${inside}}$`, `$${total}$`, `$${outer * inside * inside}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s2',
+        variantTag: 'root-times-same-inside',
+        prompt: isEn
+          ? `Simplify the product: $$\\sqrt{${total}} \\cdot \\sqrt{${inside}}$$`
+          : `Упростите произведение: $$\\sqrt{${total}} \\cdot \\sqrt{${inside}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{${total}} = ${outer}\\sqrt{${inside}}$.`, `Then ${outer}\\sqrt{${inside}} \\cdot \\sqrt{${inside}}$.`, `$\\sqrt{${inside}}^2 = ${inside}$.`]
+          : [`Вынеси множитель: $\\sqrt{${total}} = ${outer}\\sqrt{${inside}}$.`, `Умножь на $\\sqrt{${inside}}$.`, `$\\sqrt{${inside}} \\cdot \\sqrt{${inside}} = ${inside}$, затем умножь на $${outer}$.`],
+        explanation: `${outer}\\sqrt{${inside}} \\cdot \\sqrt{${inside}} = ${outer} \\cdot ${inside} = ${outer * inside}$.`
+      };
+    }
+  ]),
+
+  m2_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 5]);
+      const m1 = randInt(2, 5);
+      const m2 = randInt(2, 5);
+      const m3 = randInt(1, m1 + m2 - 1);
+      const coeff = m1 + m2 - m3;
+      const correct = `$${coeff}\\sqrt{${inside}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${coeff}\\sqrt{${inside * 2}}$`, `$${m1 + m2 + m3}\\sqrt{${inside}}$`, `$${coeff + 1}\\sqrt{${inside}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s3',
+        variantTag: 'add-sub-like',
+        prompt: isEn
+          ? `Simplify: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`
+          : `Упростите выражение: $$${m1}\\sqrt{${inside}} + ${m2}\\sqrt{${inside}} - ${m3}\\sqrt{${inside}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Combine coefficients: $${m1} + ${m2} - ${m3}$.`, `Coefficient is ${coeff}.`, `Keep $\\sqrt{${inside}}$.`]
+          : [`Сложи и вычти коэффициенты перед корнем: $${m1} + ${m2} - ${m3}$.`, `Получаем ${coeff}.`, `Корень $\\sqrt{${inside}}$ остаётся без изменений.`],
+        explanation: `$(${m1} + ${m2} - ${m3})\\sqrt{${inside}} = ${coeff}\\sqrt{${inside}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 5]);
+      const k1 = randInt(2, 4);
+      const k2 = randInt(2, 4);
+      const bigRoot = k1 * k1 * inside;
+      const ansCoeff = k1 + k2;
+      const correct = `$${ansCoeff}\\sqrt{${inside}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k1 + k2}\\sqrt{${bigRoot}}$`, `$${bigRoot + k2}\\sqrt{${inside}}$`, `$${Math.abs(k1 - k2)}\\sqrt{${inside}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s3',
+        variantTag: 'extract-then-add',
+        prompt: isEn
+          ? `Simplify by factoring out a square first: $$\\sqrt{${bigRoot}} + ${k2}\\sqrt{${inside}}$$`
+          : `Упростите выражение, вынеся множитель из первого корня: $$\\sqrt{${bigRoot}} + ${k2}\\sqrt{${inside}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{${bigRoot}} = ${k1}\\sqrt{${inside}}$.`, `Now add ${k1}\\sqrt{${inside}} + ${k2}\\sqrt{${inside}}$.`, `Sum of coefficients is ${ansCoeff}.`]
+          : [`Вынеси множитель из $\\sqrt{${bigRoot}}$: получится ${k1}\\sqrt{${inside}}$.`, `Теперь сложи ${k1}\\sqrt{${inside}} + ${k2}\\sqrt{${inside}}$.`, `Сумма коэффициентов равна ${ansCoeff}.`],
+        explanation: `${k1}\\sqrt{${inside}} + ${k2}\\sqrt{${inside}} = ${ansCoeff}\\sqrt{${inside}}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const inside = pick([2, 3, 6]);
+      const k1 = randInt(3, 5);
+      const k2 = randInt(1, k1 - 1);
+      const bigRoot = k1 * k1 * inside;
+      const ansCoeff = k1 - k2;
+      const correct = `$${ansCoeff}\\sqrt{${inside}}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k1 + k2}\\sqrt{${inside}}$`, `$${ansCoeff}\\sqrt{${bigRoot}}$`, `$${bigRoot - k2}\\sqrt{${inside}}$`],
+        lang
+      );
+      return {
+        patternId: 'm2_s3',
+        variantTag: 'extract-then-sub',
+        prompt: isEn
+          ? `Simplify: $$\\sqrt{${bigRoot}} - ${k2}\\sqrt{${inside}}$$`
+          : `Упростите выражение: $$\\sqrt{${bigRoot}} - ${k2}\\sqrt{${inside}}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$\\sqrt{${bigRoot}} = ${k1}\\sqrt{${inside}}$.`, `Subtract ${k2}\\sqrt{${inside}}$.`, `Coefficient is ${ansCoeff}.`]
+          : [`Упрости $\\sqrt{${bigRoot}} = ${k1}\\sqrt{${inside}}$.`, `Вычти ${k2}\\sqrt{${inside}}$.`, `Коэффициент равен ${ansCoeff}.`],
+        explanation: `${k1}\\sqrt{${inside}} - ${k2}\\sqrt{${inside}} = ${ansCoeff}\\sqrt{${inside}}$.`
+      };
+    }
+  ]),
+
+  m3_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 8);
+      const b = randInt(1, 7);
       const c = b + k * k;
       const correct = isEn ? `$${k}$ and $-${k}$` : `$${k}$ и $-${k}$`;
       const { options, correctIndex } = buildOptions(
@@ -1289,27 +1758,19 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm3_s1',
-        prompt: isEn
-          ? `Solve the quadratic equation: $$x^2 - ${b} = ${c - b}$$`
-          : `Решите неполное квадратное уравнение: $$x^2 - ${b} = ${c - b}$$`,
+        variantTag: 'pure-sq',
+        prompt: isEn ? `Solve: $$x^2 - ${b} = ${c - b}$$` : `Решите уравнение: $$x^2 - ${b} = ${c - b}$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Move $-${b}$ to the right side: $x^2 = ${c - b} + ${b}$.`,
-              `Step 2: That gives $x^2 = ${k * k}$.`,
-              `Step 3: Take both the positive and negative square roots.`
-            ]
-          : [
-              `Шаг 1: Перенеси $-${b}$ в правую часть с противоположным знаком: $x^2 = ${c - b} + ${b}$.`,
-              `Шаг 2: Получаешь $x^2 = ${k * k}$.`,
-              `Шаг 3: Не забудь про оба корня — положительный и отрицательный.`
-            ],
-        explanation: `$x^2 = ${k * k} \\Rightarrow x_1 = ${k},\\; x_2 = -${k}$.`
+          ? [`Move $-${b}$ right: $x^2 = ${k * k}$.`, `Take square roots with $\\pm$.`, `Roots are $${k}$ and $-${k}$.`]
+          : [`Перенеси $-${b}$ направо: $x^2 = ${k * k}$.`, `Извлеки квадратный корень с двумя знаками.`, `Ответ: $${k}$ и $-${k}$.`],
+        explanation: `$x^2 = ${k * k} \\Rightarrow x = \\pm ${k}$.`
       };
-    }
-    if (mode === 1) {
-      const neg = randInt(2, 9);
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const neg = randInt(2, 12);
       const correct = isEn ? 'no real roots' : 'корней нет';
       const { options, correctIndex } = buildOptions(
         correct,
@@ -1318,62 +1779,68 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm3_s1',
-        prompt: isEn
-          ? `How many real solutions does this equation have: $$x^2 + ${neg} = 0$$`
-          : `Сколько действительных корней имеет уравнение: $$x^2 + ${neg} = 0$$`,
+        variantTag: 'no-real-roots',
+        prompt: isEn ? `Solve: $$x^2 + ${neg} = 0$$` : `Решите уравнение: $$x^2 + ${neg} = 0$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Move $${neg}$ to the right side: $x^2 = -${neg}$.`,
-              `Step 2: The square of any real number cannot be negative.`,
-              `Step 3: Therefore there are no real solutions.`
-            ]
-          : [
-              `Шаг 1: Перенеси $${neg}$ в правую часть: $x^2 = -${neg}$.`,
-              `Шаг 2: Квадрат любого действительного числа не может быть отрицательным.`,
-              `Шаг 3: Значит, действительных корней нет.`
-            ],
-        explanation: isEn
-          ? `$x^2 = -${neg} < 0$ — no real solutions.`
-          : `$x^2 = -${neg} < 0$ — действительных корней нет.`
+          ? [`$x^2 = -${neg}$.`, `Squares of real numbers are $\\ge 0$.`, `No real roots.`]
+          : [`Получаем $x^2 = -${neg}$.`, `Квадрат действительного числа не бывает отрицательным.`, `Действительных корней нет.`],
+        explanation: `$x^2 = -${neg}$ не имеет действительных корней.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 8);
+      const correct = isEn ? `$0$ and $${a}$` : `$0$ и $${a}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${a}$`, `$0$ and $-${a}$`, isEn ? 'no real roots' : 'корней нет'],
+        lang
+      );
+      return {
+        patternId: 'm3_s1',
+        variantTag: 'factor-x',
+        prompt: isEn ? `Solve: $$x^2 - ${a}x = 0$$` : `Решите уравнение: $$x^2 - ${a}x = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Factor out $x$: $x(x - ${a}) = 0$.`, `Set $x = 0$.`, `Set $x - ${a} = 0$.`]
+          : [`Вынеси $x$ за скобку: $x(x - ${a}) = 0$.`, `Первый корень: $x = 0$.`, `Второй корень: $x = ${a}$.`],
+        explanation: `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 5);
+      const r = randInt(2, 5);
+      const rhs = k * r * r;
+      const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${rhs}$ and $-${rhs}$`, `$${r}$`, `$0$ and $${r}$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s1',
+        variantTag: 'lead-coeff-incomplete',
+        prompt: isEn ? `Solve: $$${k}x^2 - ${rhs} = 0$$` : `Решите уравнение: $$${k}x^2 - ${rhs} = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Add $${rhs}$ to both sides: $${k}x^2 = ${rhs}$.`, `Divide by $${k}$: $x^2 = ${r * r}$.`, `Take square roots.`]
+          : [`Перенеси $${rhs}$ вправо: $${k}x^2 = ${rhs}$.`, `Раздели на $${k}$: $x^2 = ${r * r}$.`, `Найди оба корня.`],
+        explanation: `$x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
       };
     }
-    const a = randInt(2, 6);
-    const correct = isEn ? `$0$ and $${a}$` : `$0$ и $${a}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${a}$`, `$0$ and $-${a}$`, isEn ? 'no real roots' : 'корней нет'],
-      lang
-    );
-    return {
-      patternId: 'm3_s1',
-      prompt: isEn
-        ? `Solve the quadratic equation: $$x^2 - ${a}x = 0$$`
-        : `Решите неполное квадратное уравнение: $$x^2 - ${a}x = 0$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Factor out $x$: $x(x - ${a}) = 0$.`,
-            `Step 2: By the zero-product property, at least one factor must be $0$.`,
-            `Step 3: Set $x = 0$ and $x - ${a} = 0$.`
-          ]
-        : [
-            `Шаг 1: Здесь нет свободного члена — вынеси общий множитель $x$ за скобку: $x(x - ${a}) = 0$.`,
-            `Шаг 2: Произведение равно нулю, когда хотя бы один множитель равен нулю.`,
-            `Шаг 3: Приравняй к нулю $x$ и $(x - ${a})$ по отдельности.`
-          ],
-      explanation: `$x(x - ${a}) = 0 \\Rightarrow x_1 = 0,\\; x_2 = ${a}$.`
-    };
-  },
-  m3_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
-      const a = randInt(2, 5);
-      const r = randInt(2, 4);
-      const rhs = r * r + a * a;
+  ]),
+
+  m3_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const r = randInt(2, 5);
+      const rhs = r * r;
       const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
       const { options, correctIndex } = buildOptions(
         correct,
@@ -1382,60 +1849,73 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm3_s2',
+        variantTag: 'expand-diff-sq',
         prompt: isEn
-          ? `Solve using $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`
-          : `Решите уравнение с разностью квадратов $(x - ${a})(x + ${a}) = x^2 - ${a * a}$: $$(x - ${a})(x + ${a}) + x^2 = ${rhs - a * a} + x^2 - ${a * a}$$`,
+          ? `Solve: $$(x - ${a})(x + ${a}) + ${a * a} = ${rhs}$$`
+          : `Решите уравнение: $$(x - ${a})(x + ${a}) + ${a * a} = ${rhs}$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Expand $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
-              `Step 2: Cancel $x^2$ on both sides of the equation.`,
-              `Step 3: Simplify to $x^2 = ${r * r}$, so $x = \\pm ${r}$.`
-            ]
-          : [
-              `Шаг 1: Раскрой произведение $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`,
-              `Шаг 2: Взаимно уничтожь $x^2$ в обеих частях уравнения.`,
-              `Шаг 3: Перенеси числа и найди $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
-            ],
-        explanation: isEn
-          ? `After expanding and combining like terms, $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
-          : `После раскрытия и приведения подобных получаем $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+          ? [`$(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`, `$-${a * a} + ${a * a} = 0$.`, `So $x^2 = ${rhs}$.`]
+          : [`Раскрой разность квадратов: $(x - ${a})(x + ${a}) = x^2 - ${a * a}$.`, `Свободные члены $-${a * a}$ и $+${a * a}$ взаимно уничтожаются.`, `Получаешь $x^2 = ${rhs}$.`],
+        explanation: `$x^2 - ${a * a} + ${a * a} = ${rhs} \\Rightarrow x^2 = ${rhs} \\Rightarrow x = \\pm ${r}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 5);
+      const r = randInt(2, 5);
+      const rhs = r * r + k * k;
+      const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k}$ and $-${k}$`, `$${r}$`, `$0$ and $${r}$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s2',
+        variantTag: 'expand-sq-diff',
+        prompt: isEn
+          ? `Solve: $$(x - ${k})^2 + ${2 * k}x = ${rhs}$$`
+          : `Решите уравнение: $$(x - ${k})^2 + ${2 * k}x = ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Expand $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`, `Cancel $-${2 * k}x + ${2 * k}x$.`, `Subtract $${k * k}$ from $${rhs}$.`]
+          : [`Раскрой квадрат разности: $x^2 - ${2 * k}x + ${k * k}$.`, `Слагаемые $-${2 * k}x$ и $+${2 * k}x$ уходят.`, `Перенеси $${k * k}$ и получи $x^2 = ${r * r}$.`],
+        explanation: `$x^2 + ${k * k} = ${rhs} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 5);
+      const r = randInt(2, 4);
+      const rhs = r * r + k * k;
+      const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k}$ and $-${k}$`, `$${r}$`, `$-${r}$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s2',
+        variantTag: 'expand-sq-sum',
+        prompt: isEn
+          ? `Solve: $$(x + ${k})^2 - ${2 * k}x = ${rhs}$$`
+          : `Решите уравнение: $$(x + ${k})^2 - ${2 * k}x = ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Expand $(x + ${k})^2 = x^2 + ${2 * k}x + ${k * k}$.`, `Subtract $${2 * k}x$.`, `Get $x^2 = ${r * r}$.`]
+          : [`Раскрой квадрат суммы: $x^2 + ${2 * k}x + ${k * k}$.`, `Вычти $${2 * k}x$, останется $x^2 + ${k * k}$.`, `Найди $x^2 = ${r * r}$.`],
+        explanation: `$x^2 + ${k * k} = ${rhs} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
       };
     }
-    const k = randInt(2, 5);
-    const r = randInt(2, 5);
-    const correct = isEn ? `$${r}$ and $-${r}$` : `$${r}$ и $-${r}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${k}$ and $-${k}$`, `$${r}$`, `$0$ and $${r}$`],
-      lang
-    );
-    return {
-      patternId: 'm3_s2',
-      prompt: isEn
-        ? `Solve using $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`
-        : `Решите уравнение с квадратом разности $(a - b)^2 = a^2 - 2ab + b^2$: $$(x - ${k})^2 + ${2 * k}x = ${r * r + k * k}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Expand $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
-            `Step 2: $-${2 * k}x + ${2 * k}x$ cancels out, leaving $x^2 + ${k * k} = ${r * r + k * k}$.`,
-            `Step 3: Subtract $${k * k}$ from both sides: $x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
-          ]
-        : [
-            `Шаг 1: Раскрой скобку $(x - ${k})^2 = x^2 - ${2 * k}x + ${k * k}$.`,
-            `Шаг 2: Сложи $-${2 * k}x + ${2 * k}x = 0$, остаётся $x^2 + ${k * k} = ${r * r + k * k}$.`,
-            `Шаг 3: Вычти $${k * k}$ из обеих частей: $x^2 = ${r * r}$, откуда $x = \\pm ${r}$.`
-          ],
-      explanation: `$(x - ${k})^2 + ${2 * k}x = x^2 + ${k * k} = ${r * r + k * k} \\Rightarrow x^2 = ${r * r} \\Rightarrow x = \\pm ${r}$.`
-    };
-  },
-  m3_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m3_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const x1 = randInt(1, 5);
       const x2 = randInt(x1 + 1, 8);
       const b = -(x1 + x2);
@@ -1449,71 +1929,105 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm3_s3',
+        variantTag: 'discriminant-pos',
         prompt: isEn
-          ? `Find the roots using the discriminant: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`
-          : `Найдите корни квадратного уравнения через дискриминант: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
+          ? `Solve using discriminant: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`
+          : `Решите квадратное уравнение через дискриминант: $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Identify coefficients: $a = 1$, $b = ${b}$, $c = ${c}$.`,
-              `Step 2: Compute $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
-              `Step 3: Apply $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ to find both roots.`
-            ]
-          : [
-              `Шаг 1: Выпиши коэффициенты: $a = 1$, $b = ${b}$, $c = ${c}$.`,
-              `Шаг 2: Посчитай дискриминант $D = b^2 - 4ac = (${b})^2 - 4 \\cdot 1 \\cdot (${c}) = ${disc}$.`,
-              `Шаг 3: Подставь в формулу $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$ и найди оба корня.`
-            ],
-        explanation: isEn
-          ? `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. The roots are $x_1 = ${x1}$ and $x_2 = ${x2}$.`
-          : `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. Корни уравнения: $x_1 = ${x1}$ и $x_2 = ${x2}$.`
+          ? [`$a = 1$, $b = ${b}$, $c = ${c}$.`, `$D = (${b})^2 - 4(1)(${c}) = ${disc}$.`, `$x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2}$.`]
+          : [`Коэффициенты: $a = 1$, $b = ${b}$, $c = ${c}$.`, `Дискриминант $D = ${disc}$.`, `Подставь в формулу корней.`],
+        explanation: `$D = ${disc}$, $\\sqrt{D} = ${Math.round(Math.sqrt(disc))}$. Корни: $${x1}$ и $${x2}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const r1 = randInt(2, 6);
+      const r2 = randInt(2, 6);
+      const sumR = r1 + r2;
+      const prodR = r1 * r2;
+      const correct = isEn ? `Sum $${sumR}$, product $${prodR}$` : `Сумма $${sumR}$, произведение $${prodR}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn ? `Sum $-${sumR}$, product $${prodR}$` : `Сумма $-${sumR}$, произведение $${prodR}$`,
+          isEn ? `Sum $${sumR}$, product $-${prodR}$` : `Сумма $${sumR}$, произведение $-${prodR}$`,
+          isEn ? `Sum $${prodR}$, product $${sumR}$` : `Сумма $${prodR}$, произведение $${sumR}$`
+        ],
+        lang
+      );
+      return {
+        patternId: 'm3_s3',
+        variantTag: 'vieta-sum-prod',
+        prompt: isEn
+          ? `By Vieta’s theorem, find the sum and product of roots of: $$x^2 - ${sumR}x + ${prodR} = 0$$`
+          : `По теореме Виета найдите сумму и произведение корней: $$x^2 - ${sumR}x + ${prodR} = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`In $x^2 + px + q = 0$, $x_1 + x_2 = -p$.`, `Here $-p = ${sumR}$.`, `Product equals $q = ${prodR}$.`]
+          : [`Для $x^2 + px + q = 0$ сумма корней равна $-p$.`, `Здесь сумма корней равна $${sumR}$.`, `Произведение корней равно свободному члену $${prodR}$.`],
+        explanation: `По теореме Виета: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const r = randInt(2, 6);
+      const b = -2 * r;
+      const c = r * r;
+      const correct = `$${r}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$-${r}$`, isEn ? 'no real roots' : 'корней нет', `$0$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s3',
+        variantTag: 'discriminant-zero',
+        prompt: isEn
+          ? `Find the single root ($D = 0$): $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`
+          : `Найдите единственный корень уравнения ($D = 0$): $$x^2${fmtSigned(b, 'x')}${fmtSigned(c)} = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$D = (${b})^2 - 4(1)(${c}) = 0$.`, `When $D = 0$, $x = \\frac{-b}{2a}$.`, `Compute $\\frac{${2 * r}}{2}$.`]
+          : [`Дискриминант равен $0$.`, `При $D = 0$ корень один: $x = \\frac{-b}{2a}$.`, `Вычисли $\\frac{${2 * r}}{2}$.`],
+        explanation: `$D = 0 \\Rightarrow x = \\frac{${2 * r}}{2} = ${r}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const b = randInt(2, 4);
+      const minC = Math.floor((b * b) / 4) + 1;
+      const c = minC + randInt(1, 5);
+      const disc = b * b - 4 * c;
+      const correct = isEn ? 'no real roots' : 'корней нет';
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${b}$`, `$-${b}$`, `$0$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s3',
+        variantTag: 'discriminant-neg',
+        prompt: isEn
+          ? `Check real roots via discriminant: $$x^2 + ${b}x + ${c} = 0$$`
+          : `Определите корни через дискриминант: $$x^2 + ${b}x + ${c} = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Compute $D = ${b}^2 - 4(1)(${c})$.`, `$D = ${disc} < 0$.`, `Negative discriminant means no real roots.`]
+          : [`Посчитай $D = ${b}^2 - 4(1)(${c})$.`, `Получаем $D = ${disc} < 0$.`, `При отрицательном дискриминанте действительных корней нет.`],
+        explanation: `$D = ${disc} < 0$, поэтому действительных корней нет.`
       };
     }
-    const r1 = randInt(2, 6);
-    const r2 = randInt(2, 6);
-    const sumR = r1 + r2;
-    const prodR = r1 * r2;
-    const correct = isEn
-      ? `Sum $${sumR}$, product $${prodR}$`
-      : `Сумма $${sumR}$, произведение $${prodR}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [
-        isEn ? `Sum $-${sumR}$, product $${prodR}$` : `Сумма $-${sumR}$, произведение $${prodR}$`,
-        isEn ? `Sum $${sumR}$, product $-${prodR}$` : `Сумма $${sumR}$, произведение $-${prodR}$`,
-        isEn ? `Sum $${prodR}$, product $${sumR}$` : `Сумма $${prodR}$, произведение $${sumR}$`
-      ],
-      lang
-    );
-    return {
-      patternId: 'm3_s3',
-      prompt: isEn
-        ? `By Vieta’s formulas, find the sum and product of the roots of: $$x^2 - ${sumR}x + ${prodR} = 0$$`
-        : `По теореме Виета найдите сумму и произведение корней уравнения: $$x^2 - ${sumR}x + ${prodR} = 0$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: For $x^2 + px + q = 0$, Vieta’s formulas give $x_1 + x_2 = -p$ and $x_1 \\cdot x_2 = q$.`,
-            `Step 2: Here $p = -${sumR}$, so the sum of the roots is $-(-${sumR}) = ${sumR}$.`,
-            `Step 3: The constant term $q = ${prodR}$ equals the product of the roots.`
-          ]
-        : [
-            `Шаг 1: В приведённом квадратном уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.`,
-            `Шаг 2: Здесь $p = -${sumR}$, значит сумма корней равна $-(-${sumR}) = ${sumR}$.`,
-            `Шаг 3: Свободный член $q = ${prodR}$ равен произведению корней.`
-          ],
-      explanation: isEn
-        ? `By Vieta’s formulas: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
-        : `По теореме Виета: $x_1 + x_2 = ${sumR}$, $x_1 \\cdot x_2 = ${prodR}$.`
-    };
-  },
-  m3_s4: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
-      const n = randInt(4, 9);
+  ]),
+
+  m3_s4: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const n = randInt(4, 10);
       const prod = n * (n + 1);
       const correct = isEn ? `$${n}$ and $${n + 1}$` : `$${n}$ и $${n + 1}$`;
       const { options, correctIndex } = buildOptions(
@@ -1523,282 +2037,474 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm3_s4',
+        variantTag: 'consecutive-ints',
         prompt: isEn
-          ? `Word problem: The product of two consecutive positive integers is $${prod}$. Find the two numbers.`
-          : `Текстовая задача: Произведение двух последовательных натуральных чисел равно $${prod}$. Найдите эти числа.`,
+          ? `The product of two consecutive positive integers is $${prod}$. Find both numbers.`
+          : `Произведение двух последовательных натуральных чисел равно $${prod}$. Найдите эти числа.`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Let the smaller integer be $x$; the next consecutive integer is $x + 1$.`,
-              `Step 2: Set up the equation: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
-              `Step 3: Pick the positive root $x = ${n}$ and find the next integer.`
-            ]
-          : [
-              `Шаг 1: Пусть меньшее число равно $x$, тогда следующее за ним натуральное число равно $x + 1$.`,
-              `Шаг 2: Запиши уравнение: $x(x + 1) = ${prod} \\Rightarrow x^2 + x - ${prod} = 0$.`,
-              `Шаг 3: Выбери натуральный корень $x = ${n}$ и найди следующее число.`
-            ],
-        explanation: isEn
-          ? `$x(x + 1) = ${prod}$. The positive root is $x = ${n}$, and the next integer is ${n + 1}.`
-          : `$x(x + 1) = ${prod}$. Натуральный корень $x = ${n}$, следующее число — ${n + 1}.`
+          ? [`Let numbers be $x$ and $x + 1$.`, `Equation: $x(x + 1) = ${prod}$.`, `Positive root is $x = ${n}$.`]
+          : [`Обозначь числа как $x$ и $x + 1$.`, `Составляй уравнение $x(x + 1) = ${prod}$.`, `Натуральный корень $x = ${n}$, следующее число ${n + 1}.`],
+        explanation: `$x(x + 1) = ${prod} \\Rightarrow x = ${n}$ и $x + 1 = ${n + 1}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const v = randInt(40, 80);
+      const t = randInt(2, 4);
+      const s = v * t;
+      const correct = isEn ? `$${v}$ km/h` : `$${v}$ км/ч`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn ? `$${v + 10}$ km/h` : `$${v + 10}$ км/ч`,
+          isEn ? `$${v - 10}$ km/h` : `$${v - 10}$ км/ч`,
+          isEn ? `$${Math.max(10, Math.round(s / (t + 1)))}$ km/h` : `$${Math.max(10, Math.round(s / (t + 1)))} км/ч`
+        ],
+        lang
+      );
+      return {
+        patternId: 'm3_s4',
+        variantTag: 'speed-distance',
+        prompt: isEn
+          ? `A car covers $${s}$ km in $${t}$ hours at constant speed. Find the speed.`
+          : `Автомобиль проехал $${s}$ км за $${t}$ ч с постоянной скоростью. Найдите его скорость.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$S = v \\cdot t$.`, `$v = \\frac{${s}}{${t}}$.`, `Divide $${s}$ by $${t}$.`]
+          : [`Формула пути: $S = v \\cdot t$.`, `Скорость $v = \\frac{S}{t} = \\frac{${s}}{${t}}$.`, `Вычисли частное.`],
+        explanation: `$v = \\frac{${s}}{${t}} = ${v}$ ${isEn ? 'km/h' : 'км/ч'}.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const side = randInt(4, 11);
+      const area = side * side;
+      const correct = isEn ? `$${side}$` : `$${side}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${area}$`, `$${side * 4}$`, `$${side + 2}$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s4',
+        variantTag: 'square-area',
+        prompt: isEn
+          ? `The area of a square is $${area}\\text{ cm}^2$. Find its side length.`
+          : `Площадь квадрата равна $${area}\\text{ см}^2$. Найдите длину его стороны.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Area of a square is $x^2$.`, `Set $x^2 = ${area}$.`, `Side length is positive.`]
+          : [`Площадь квадрата со стороной $x$ равна $x^2$.`, `Реши уравнение $x^2 = ${area}$.`, `Длина стороны положительна.`],
+        explanation: `$x^2 = ${area}$, $x > 0 \\Rightarrow x = ${side}$.`
       };
     }
-    const v = randInt(40, 70);
-    const t = randInt(2, 4);
-    const s = v * t;
-    const correct = isEn ? `$${v}$ km/h` : `$${v}$ км/ч`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [
-        isEn ? `$${v + 10}$ km/h` : `$${v + 10}$ км/ч`,
-        isEn ? `$${v - 10}$ km/h` : `$${v - 10}$ км/ч`,
-        isEn ? `$${Math.round(s / (t + 1))}$ km/h` : `$${Math.round(s / (t + 1))}$ км/ч`
-      ],
-      lang
-    );
-    return {
-      patternId: 'm3_s4',
-      prompt: isEn
-        ? `Word problem: A car travels $${s}$ km in $${t}$ hours at a constant speed. Find the car’s speed.`
-        : `Текстовая задача: Автомобиль проехал $${s}$ км за $${t}$ ч с постоянной скоростью. Найдите скорость автомобиля.`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Use distance = speed × time, so $v = \\frac{S}{t}$.`,
-            `Step 2: Substitute $S = ${s}$ km and $t = ${t}$ h.`,
-            `Step 3: Divide $${s}$ by $${t}$.`
-          ]
-        : [
-            `Шаг 1: Вспомни формулу пути: $S = v \\cdot t$, откуда скорость $v = \\frac{S}{t}$.`,
-            `Шаг 2: Подставь расстояние $S = ${s}$ км и время $t = ${t}$ ч.`,
-            `Шаг 3: Раздели $${s}$ на $${t}$.`
-          ],
-      explanation: isEn ? `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ km/h.` : `$v = \\frac{S}{t} = \\frac{${s}}{${t}} = ${v}$ км/ч.`
-    };
-  },
-  m3_s5: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
-      const root = randInt(2, 6);
-      const wrongRoot = randInt(1, 5);
-      const bCoef = -(root + wrongRoot);
-      const cCoef = root * wrongRoot;
+  ]),
+
+  m3_s5: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const root = randInt(2, 7);
+      const bad = randInt(1, 6);
+      const bCoef = -(root + bad);
+      const cCoef = root * bad;
       const correct = `$${root}$`;
       const { options, correctIndex } = buildOptions(
         correct,
-        [`$-${wrongRoot}$`, `$${wrongRoot}$`, isEn ? 'no real roots' : 'корней нет'],
+        [`$-${bad}$`, `$${bad}$`, isEn ? 'no real roots' : 'корней нет'],
         lang
       );
       return {
         patternId: 'm3_s5',
+        variantTag: 'odz-root-excluded',
         prompt: isEn
-          ? `Solve the rational equation (domain restriction $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`
-          : `Решите дробно-рациональное уравнение (с учётом $\\text{ОДЗ}$: $x \\neq -${wrongRoot}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${wrongRoot}} = 0$$`,
+          ? `Solve ($x \\neq -${bad}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${bad}} = 0$$`
+          : `Решите уравнение ($x \\neq -${bad}$): $$\\frac{x^2${fmtSigned(bCoef, 'x')}${fmtSigned(cCoef)}}{x + ${bad}} = 0$$`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: A fraction equals zero when its numerator equals zero and its denominator is non-zero ($x \\neq -${wrongRoot}$).`,
-              `Step 2: Factor the numerator as $(x - ${root})(x + ${wrongRoot}) = 0$, giving $x = ${root}$ and $x = -${wrongRoot}$.`,
-              `Step 3: Reject $x = -${wrongRoot}$ because it makes the denominator zero.`
-            ]
-          : [
-              `Шаг 1: Дробь равна нулю, когда числитель равен нулю, а знаменатель не равен нулю ($x \\neq -${wrongRoot}$).`,
-              `Шаг 2: Числитель раскладывается как $(x - ${root})(x + ${wrongRoot}) = 0$, откуда кандидаты в корни: $x = ${root}$ и $x = -${wrongRoot}$.`,
-              `Шаг 3: Исключи корень $x = -${wrongRoot}$, так как он обращает знаменатель в ноль.`
-            ],
-        explanation: isEn
-          ? `Domain restriction: $x \\neq -${wrongRoot}$. Numerator roots are $x = ${root}$ and $x = -${wrongRoot}$, but $-${wrongRoot}$ is excluded. Answer: $${root}$.`
-          : `По ОДЗ $x \\neq -${wrongRoot}$. Числитель равен нулю при $x = ${root}$ и $x = -${wrongRoot}$, но $-${wrongRoot}$ не подходит по ОДЗ. Ответ: $${root}$.`
+          ? [`Numerator roots: $${root}$ and $-${bad}$.`, `Denominator is zero at $x = -${bad}$.`, `Exclude $-${bad}$.`]
+          : [`Корни числителя: $${root}$ и $-${bad}$.`, `При $x = -${bad}$ знаменатель равен нулю.`, `Отбрось корень $-${bad}$.`],
+        explanation: `Числитель равен $0$ при $x = ${root}$ и $x = -${bad}$, но $-${bad}$ исключено. Ответ: $${root}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const k = randInt(2, 7);
+      const ans = a * k;
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k}$`, `$-${ans}$`, `$\\frac{${k}}{${a}}$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s5',
+        variantTag: 'simple-frac-eq',
+        prompt: isEn ? `Solve: $$\\frac{x}{${a}} = ${k}$$` : `Решите уравнение: $$\\frac{x}{${a}} = ${k}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Multiply both sides by $${a}$.`, `$x = ${k} \\cdot ${a}$.`, `Calculate product.`]
+          : [`Умножь обе части на $${a}$.`, `$x = ${k} \\cdot ${a}$.`, `Вычисли произведение.`],
+        explanation: `$x = ${k} \\cdot ${a} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const target = randInt(2, 8);
+      const shift = randInt(1, 5);
+      const rhs = target + shift;
+      const correct = `$${target}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${rhs}$`, `$-${target}$`, `$0$`],
+        lang
+      );
+      return {
+        patternId: 'm3_s5',
+        variantTag: 'frac-equals-num',
+        prompt: isEn
+          ? `Solve ($x \\neq -${shift}$): $$\\frac{x + ${shift}}{x + ${shift}} \\cdot (x - ${target}) = 0$$`
+          : `Решите уравнение ($x \\neq -${shift}$): $$\\frac{x^2 - ${target * target}}{x + ${target}} = 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Factor numerator: $(x - ${target})(x + ${target})$.`, `Cancel $(x + ${target})$ with domain $x \\neq -${target}$.`, `Left with $x - ${target} = 0$.`]
+          : [`Разложи числитель: $(x - ${target})(x + ${target})$.`, `При $x \\neq -${target}$ сократи скобку $(x + ${target})$.`, `Остаётся $x - ${target} = 0$.`],
+        explanation: `При $x \\neq -${target}$ дробь равна $x - ${target}$, поэтому $x = ${target}$.`
       };
     }
-    const a = randInt(2, 5);
-    const k = randInt(2, 6);
-    const ans = a * k;
-    const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${k}$`, `$-${ans}$`, `$\\frac{${k}}{${a}}$`],
-      lang
-    );
-    return {
-      patternId: 'm3_s5',
-      prompt: isEn
-        ? `Solve the rational equation ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`
-        : `Решите дробное уравнение ($x \\neq 0$): $$\\frac{x}{${a}} = ${k}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Check that the denominator $${a} \\neq 0$.`,
-            `Step 2: Multiply both sides by $${a}$ to clear the fraction.`,
-            `Step 3: Compute $x = ${k} \\cdot ${a}$.`
-          ]
-        : [
-            `Шаг 1: Убедись, что знаменатель $${a} \\neq 0$.`,
-            `Шаг 2: Умножь обе части уравнения на $${a}$, чтобы избавиться от дроби.`,
-            `Шаг 3: Вычисли $x = ${k} \\cdot ${a}$.`
-          ],
-      explanation: `$\\frac{x}{${a}} = ${k} \\Rightarrow x = ${k} \\cdot ${a} = ${ans}$.`
-    };
-  },
-  m4_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const a = randInt(2, 5);
-    const bound = randInt(2, 6);
-    const rhs = -a * bound;
-    const correct = `$x < ${bound}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$x > ${bound}$`, `$x < -${bound}$`, `$x > -${bound}$`],
-      lang
-    );
-    return {
-      patternId: 'm4_s1',
-      prompt: isEn
-        ? `Solve the linear inequality: $$-${a}x > ${rhs}$$`
-        : `Решите линейное неравенство: $$-${a}x > ${rhs}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Divide both sides by $-${a}$ to isolate $x$.`,
-            `Step 2: Dividing by a negative number reverses the inequality sign ($>$ becomes $<$).`,
-            `Step 3: Simplify $\\frac{${rhs}}{-${a}}$.`
-          ]
-        : [
-            `Шаг 1: Чтобы выразить $x$, раздели обе части неравенства на $-${a}$.`,
-            `Шаг 2: При делении на отрицательное число знак неравенства меняется на противоположный ($>$ на $<$).`,
-            `Шаг 3: Посчитай правую часть: $\\frac{${rhs}}{-${a}}$.`
-          ],
-      explanation: isEn
-        ? `Divide by $-${a}$ and flip the sign: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
-        : `Делим на $-${a}$ и меняем знак: $x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
-    };
-  },
-  m4_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const r = randInt(2, 6);
-    const correct = `$(-\\infty; -${r}) \\cup (${r}; +\\infty)$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$(-${r}; ${r})$`, `$(${r}; +\\infty)$`, `$(-\\infty; ${r})$`],
-      lang
-    );
-    return {
-      patternId: 'm4_s2',
-      prompt: isEn
-        ? `Solve the quadratic inequality: $$x^2 - ${r * r} > 0$$`
-        : `Решите квадратное неравенство: $$x^2 - ${r * r} > 0$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Factor the left side: $(x - ${r})(x + ${r}) > 0$.`,
-            `Step 2: The boundary points are $-${r}$ and $${r}$, and the parabola opens upward.`,
-            `Step 3: We want values strictly greater than $0$, which are the outer intervals.`
-          ]
-        : [
-            `Шаг 1: Разложи левую часть: $(x - ${r})(x + ${r}) > 0$.`,
-            `Шаг 2: Корни выражения — точки $-${r}$ и $${r}$. Ветви параболы направлены вверх.`,
-            `Шаг 3: Нам нужно, чтобы значение было строго больше нуля — это крайние интервалы.`
-          ],
-      explanation: isEn
-        ? `$(x - ${r})(x + ${r}) > 0$ holds when $x < -${r}$ or $x > ${r}$, i.e., $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
-        : `$(x - ${r})(x + ${r}) > 0$ выполняется при $x < -${r}$ или $x > ${r}$, то есть на $(-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
-    };
-  },
-  m4_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const low = randInt(1, 4);
-    const high = randInt(low + 2, 8);
-    const correct = `$(${high}; +\\infty)$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$(${low}; ${high})$`, `$(-\\infty; ${low})$`, `$(${low}; +\\infty)$`],
-      lang
-    );
-    return {
-      patternId: 'm4_s3',
-      prompt: isEn
-        ? `Find the solution set of the system of inequalities: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`
-        : `Найдите решение системы неравенств: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Both inequalities in a system must be satisfied simultaneously.`,
-            `Step 2: If $x > ${high}$, it is automatically greater than $${low}$ as well.`,
-            `Step 3: The intersection of $(${low}; +\\infty)$ and $(${high}; +\\infty)$ is $(${high}; +\\infty)$.`
-          ]
-        : [
-            `Шаг 1: В системе оба неравенства должны выполняться одновременно.`,
-            `Шаг 2: Если число больше $${high}$, то оно автоматически больше и меньшего числа $${low}$.`,
-            `Шаг 3: Пересечение лучей $(${low}; +\\infty)$ и $(${high}; +\\infty)$ — это $(${high}; +\\infty)$.`
-          ],
-      explanation: isEn
-        ? `Both $x > ${low}$ and $x > ${high}$ hold when $x > ${high}$, i.e., $(${high}; +\\infty)$.`
-        : `Одновременно $x > ${low}$ и $x > ${high}$ выполняется при $x > ${high}$, то есть на $(${high}; +\\infty)$.`
-    };
-  },
-  m5_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const up = randInt(0, 1) === 1;
-    const a = up ? randInt(1, 4) : -randInt(1, 4);
-    const c = randInt(-6, 6);
-    const correct = isEn
-      ? up
-        ? `Opens up, $y$-intercept $(0; ${c})$`
-        : `Opens down, $y$-intercept $(0; ${c})$`
-      : up
-        ? `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`
-        : `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [
-        isEn
-          ? up
-            ? `Opens down, $y$-intercept $(0; ${c})$`
-            : `Opens up, $y$-intercept $(0; ${c})$`
-          : up
-            ? `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`
-            : `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`,
-        isEn ? `Opens up, $y$-intercept $(0; ${-c})$` : `Ветви вверх, пересекает $Oy$ в $(0; ${-c})$`,
-        isEn ? `Straight line with slope $${a}$` : `Прямая линия с углом наклона $${a}$`
-      ],
-      lang
-    );
-    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-    return {
-      patternId: 'm5_s1',
-      prompt: isEn
-        ? `Determine the opening direction and $y$-intercept of the parabola: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`
-        : `Определите направление ветвей и точку пересечения с осью $Oy$ для параболы: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: The sign of the leading coefficient $a = ${a}$ determines whether the parabola opens up or down.`,
-            `Step 2: Substitute $x = 0$ to find the $y$-intercept.`,
-            `Step 3: At $x = 0$, $y = ${c}$.`
-          ]
-        : [
-            `Шаг 1: Посмотри на знак старшего коэффициента $a = ${a}$ при $x^2$: он задаёт направление ветвей параболы.`,
-            `Шаг 2: Чтобы найти пересечение с осью $Oy$, подставь $x = 0$.`,
-            `Шаг 3: При $x = 0$ остаётся свободный член $y = ${c}$.`
-          ],
-      explanation: isEn
-        ? `Since $a = ${a}$, the parabola ${up ? 'opens up' : 'opens down'}, and at $x = 0$ we get $(0; ${c})$.`
-        : `Так как $a = ${a}$, ветви направлены ${up ? 'вверх' : 'вниз'}, а при $x = 0$ получаем $y = ${c}$ — точка $(0; ${c})$.`
-    };
-  },
-  m5_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m4_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 6);
+      const bound = randInt(2, 7);
+      const rhs = -a * bound;
+      const correct = `$x < ${bound}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$x > ${bound}$`, `$x < -${bound}$`, `$x > -${bound}$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s1',
+        variantTag: 'div-neg-gt',
+        prompt: isEn ? `Solve: $$-${a}x > ${rhs}$$` : `Решите неравенство: $$-${a}x > ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Divide by $-${a}$.`, `Flip $>$ to $<$.`, `Simplify $\\frac{${rhs}}{-${a}}$.`]
+          : [`Раздели обе части на $-${a}$.`, `Разверни знак $>$ на $<$.`, `Вычисли $\\frac{${rhs}}{-${a}} = ${bound}$.`],
+        explanation: `$x < \\frac{${rhs}}{-${a}} \\Rightarrow x < ${bound}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 5);
+      const x0 = randInt(2, 6);
+      const shift = randInt(1, 8);
+      const rhs = a * x0 + shift;
+      const correct = `$x > ${x0}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$x < ${x0}$`, `$x > ${rhs}$`, `$x < -${x0}$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s1',
+        variantTag: 'two-step-lin',
+        prompt: isEn
+          ? `Solve: $$${a}x + ${shift} > ${rhs}$$`
+          : `Решите неравенство: $$${a}x + ${shift} > ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Subtract $${shift}$: $${a}x > ${a * x0}$.`, `Divide by positive $${a}$ (sign stays $>$).`, `Get $x > ${x0}$.`]
+          : [`Перенеси $${shift}$ вправо: $${a}x > ${a * x0}$.`, `Раздели на положительное $${a}$ (знак не меняется).`, `Получишь $x > ${x0}$.`],
+        explanation: `$${a}x > ${a * x0} \\Rightarrow x > ${x0}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a = randInt(2, 5);
+      const x0 = randInt(2, 6);
+      const b = randInt(1, 7);
+      const rhs = b - a * x0;
+      const correct = `$x > ${x0}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$x < ${x0}$`, `$x > -${x0}$`, `$x < ${-x0}$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s1',
+        variantTag: 'neg-coeff-with-shift',
+        prompt: isEn
+          ? `Solve: $$${b} - ${a}x < ${rhs}$$`
+          : `Решите неравенство: $$${b} - ${a}x < ${rhs}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Subtract $${b}$: $-${a}x < ${-a * x0}$.`, `Divide by $-${a}$ and flip $<$ to $>$.`, `Get $x > ${x0}$.`]
+          : [`Перенеси $${b}$: $-${a}x < ${-a * x0}$.`, `Раздели на $-${a}$ и смени знак $<$ на $>$.`, `Получаешь $x > ${x0}$.`],
+        explanation: `$-${a}x < ${-a * x0} \\Rightarrow x > ${x0}$.`
+      };
+    }
+  ]),
+
+  m4_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const r = randInt(2, 7);
+      const correct = `$(-\\infty; -${r}) \\cup (${r}; +\\infty)$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(-${r}; ${r})$`, `$(${r}; +\\infty)$`, `$(-\\infty; ${r})$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s2',
+        variantTag: 'quad-gt-sq',
+        prompt: isEn ? `Solve: $$x^2 - ${r * r} > 0$$` : `Решите неравенство: $$x^2 - ${r * r} > 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Factor as $(x - ${r})(x + ${r}) > 0$.`, `Roots are $-${r}$ and $${r}$.`, `Greater than $0$ on outer intervals.`]
+          : [`Разложи на множители: $(x - ${r})(x + ${r}) > 0$.`, `Граничные точки: $-${r}$ и $${r}$.`, `Знак $+$ на крайних интервалах.`],
+        explanation: `$(x - ${r})(x + ${r}) > 0 \\Rightarrow (-\\infty; -${r}) \\cup (${r}; +\\infty)$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const r = randInt(2, 7);
+      const correct = `$(-${r}; ${r})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(-\\infty; -${r}) \\cup (${r}; +\\infty)$`, `$(-\\infty; -${r})$`, `$(${r}; +\\infty)$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s2',
+        variantTag: 'quad-lt-sq',
+        prompt: isEn ? `Solve: $$x^2 - ${r * r} < 0$$` : `Решите неравенство: $$x^2 - ${r * r} < 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Factor as $(x - ${r})(x + ${r}) < 0$.`, `Parabola opens upward.`, `Negative values lie between $-${r}$ and $${r}$.`]
+          : [`Разложи: $(x - ${r})(x + ${r}) < 0$.`, `Ветви параболы направлены вверх.`, `Отрицательные значения лежат между корнями $-${r}$ и $${r}$.`],
+        explanation: `$(x - ${r})(x + ${r}) < 0 \\Rightarrow (-${r}; ${r})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x1 = randInt(1, 4);
+      const x2 = randInt(x1 + 2, 7);
+      const correct = `$(-\\infty; ${x1}) \\cup (${x2}; +\\infty)$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${x1}; ${x2})$`, `$(-\\infty; ${x2})$`, `$(${x1}; +\\infty)$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s2',
+        variantTag: 'factored-prod-gt',
+        prompt: isEn
+          ? `Solve: $$(x - ${x1})(x - ${x2}) > 0$$`
+          : `Решите неравенство: $$(x - ${x1})(x - ${x2}) > 0$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Zeros are $${x1}$ and $${x2}$.`, `Test $x = 0$: $(- ${x1})(- ${x2}) > 0$.`, `Keep intervals where product is positive.`]
+          : [`Нули множителей: $${x1}$ и $${x2}$.`, `Проверь знак при $x = 0$: $(- ${x1})(- ${x2}) > 0$.`, `Подходят крайние интервалы.`],
+        explanation: `$(x - ${x1})(x - ${x2}) > 0$ на $(-\\infty; ${x1}) \\cup (${x2}; +\\infty)$.`
+      };
+    }
+  ]),
+
+  m4_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const low = randInt(1, 4);
+      const high = randInt(low + 2, 8);
+      const correct = `$(${high}; +\\infty)$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${low}; ${high})$`, `$(-\\infty; ${low})$`, `$(${low}; +\\infty)$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s3',
+        variantTag: 'sys-both-gt',
+        prompt: isEn
+          ? `Solve the system: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`
+          : `Решите систему неравенств: $$\\begin{cases} x > ${low} \\\\ x > ${high} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Both conditions must hold.`, `$x > ${high}$ is stricter than $x > ${low}$.`, `Intersection is $(${high}; +\\infty)$.`]
+          : [`Должны выполняться оба условия сразу.`, `Если $x > ${high}$, то тем более $x > ${low}$.`, `Пересечение: $(${high}; +\\infty)$.`],
+        explanation: `Пересечение $(${low}; +\\infty)$ и $(${high}; +\\infty)$ — это $(${high}; +\\infty)$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const low = randInt(1, 4);
+      const high = randInt(low + 2, 8);
+      const correct = `$(${low}; ${high})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(-\\infty; ${low})$`, `$(${high}; +\\infty)$`, `$(-\\infty; ${high})$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s3',
+        variantTag: 'sys-double-ineq',
+        prompt: isEn
+          ? `Solve the system: $$\\begin{cases} x > ${low} \\\\ x < ${high} \\end{cases}$$`
+          : `Решите систему неравенств: $$\\begin{cases} x > ${low} \\\\ x < ${high} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$x$ must be greater than $${low}$.`, `$x$ must be less than $${high}$.`, `That is the open interval $(${low}; ${high})$.`]
+          : [`Число $x$ больше $${low}$.`, `И одновременно меньше $${high}$.`, `Получается интервал $(${low}; ${high})$.`],
+        explanation: `Решение системы — интервал $(${low}; ${high})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 4);
+      const low = randInt(1, 3);
+      const high = randInt(low + 2, 6);
+      const correct = `$(${low}; ${high})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${k * low}; ${k * high})$`, `$(${high}; +\\infty)$`, `$(-\\infty; ${low})$`],
+        lang
+      );
+      return {
+        patternId: 'm4_s3',
+        variantTag: 'sys-scaled-lines',
+        prompt: isEn
+          ? `Solve the system: $$\\begin{cases} ${k}x > ${k * low} \\\\ x < ${high} \\end{cases}$$`
+          : `Решите систему неравенств: $$\\begin{cases} ${k}x > ${k * low} \\\\ x < ${high} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Divide first inequality by $${k}$: $x > ${low}$.`, `Second inequality is $x < ${high}$.`, `Intersect both conditions.`]
+          : [`Раздели первое неравенство на $${k}$: $x > ${low}$.`, `Второе условие: $x < ${high}$.`, `Найди пересечение промежутков.`],
+        explanation: `Система равносильна $\\begin{cases} x > ${low} \\\\ x < ${high} \\end{cases}$, ответ: $(${low}; ${high})$.`
+      };
+    }
+  ]),
+
+  m5_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const up = randInt(0, 1) === 1;
+      const a = up ? randInt(1, 4) : -randInt(1, 4);
+      const c = randInt(-7, 7);
+      const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+      const correct = isEn
+        ? up
+          ? `Opens up, $y$-intercept $(0; ${c})$`
+          : `Opens down, $y$-intercept $(0; ${c})$`
+        : up
+          ? `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`
+          : `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn
+            ? up
+              ? `Opens down, $y$-intercept $(0; ${c})$`
+              : `Opens up, $y$-intercept $(0; ${c})$`
+            : up
+              ? `Ветви вниз, пересекает $Oy$ в $(0; ${c})$`
+              : `Ветви вверх, пересекает $Oy$ в $(0; ${c})$`,
+          isEn ? `Opens up, $y$-intercept $(0; ${-c})$` : `Ветви вверх, пересекает $Oy$ в $(0; ${-c})$`,
+          isEn ? `Opens down, $y$-intercept $(0; ${-c})$` : `Ветви вниз, пересекает $Oy$ в $(0; ${-c})$`
+        ],
+        lang
+      );
+      return {
+        patternId: 'm5_s1',
+        variantTag: 'parabola-dir-yint',
+        prompt: isEn
+          ? `Find branch direction and $y$-intercept: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`
+          : `Определите направление ветвей и точку пересечения с $Oy$: $$y = ${aStr}x^2 + 3x${fmtSigned(c)}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Leading coeff $a = ${a}$.`, `Set $x = 0$ for $y$-intercept.`, `$y(0) = ${c}$.`]
+          : [`Коэффициент при $x^2$ равен $a = ${a}$.`, `Подставь $x = 0$, чтобы найти точку на оси $Oy$.`, `Получаешь $(0; ${c})$.`],
+        explanation: `При $a = ${a}$ ветви направлены ${up ? 'вверх' : 'вниз'}, точка пересечения с $Oy$ — $(0; ${c})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const up = randInt(0, 1) === 1;
+      const a = up ? randInt(2, 5) : -randInt(2, 5);
+      const c = randInt(-6, 6);
+      const correct = isEn ? (up ? 'Opens up' : 'Opens down') : up ? 'Ветви вверх' : 'Ветви вниз';
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn ? (up ? 'Opens down' : 'Opens up') : up ? 'Ветви вниз' : 'Ветви вверх',
+          isEn ? 'Horizontal line' : 'Горизонтальная прямая',
+          isEn ? 'Hyperbola' : 'Гипербола'
+        ],
+        lang
+      );
+      return {
+        patternId: 'm5_s1',
+        variantTag: 'parabola-dir-only',
+        prompt: isEn
+          ? `Determine the opening direction of: $$y = ${a}x^2 - 5x${fmtSigned(c)}$$`
+          : `Куда направлены ветви параболы $$y = ${a}x^2 - 5x${fmtSigned(c)}$$?`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Look at sign of $a = ${a}$.`, `Positive $a$ opens up.`, `Negative $a$ opens down.`]
+          : [`Посмотри на знак числа перед $x^2$: здесь $a = ${a}$.`, `Если $a > 0$ — ветви вверх.`, `Если $a < 0$ — ветви вниз.`],
+        explanation: `Так как $a = ${a}$, ветви направлены ${up ? 'вверх' : 'вниз'}.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const c = randInt(-8, 8);
+      const a = pick([-2, -1, 1, 2, 3]);
+      const correct = `$(0; ${c})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${c}; 0)$`, `$(0; ${-c})$`, `$(${-c}; 0)$`],
+        lang
+      );
+      return {
+        patternId: 'm5_s1',
+        variantTag: 'y-intercept-only',
+        prompt: isEn
+          ? `Find the coordinates where $y = ${a}x^2 + 4x${fmtSigned(c)}$ crosses the $y$-axis.`
+          : `Найдите координаты точки пересечения графика $y = ${a}x^2 + 4x${fmtSigned(c)}$ с осью $Oy$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`On the $y$-axis, $x = 0$.`, `Substitute $x = 0$ into the formula.`, `Result is $(0; ${c})$.`]
+          : [`На оси $Oy$ абсцисса равна $x = 0$.`, `Подставь $x = 0$ в выражение.`, `Координата $y$ равна ${c}.`],
+        explanation: `При $x = 0$ значение $y = ${c}$, точка пересечения с $Oy$: $(0; ${c})$.`
+      };
+    }
+  ]),
+
+  m5_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const k = randInt(2, 6);
       const xVal = randInt(2, 5);
       const yPoint = k * xVal - k;
@@ -1810,64 +2516,77 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm5_s2',
+        variantTag: 'line-through-point',
         prompt: isEn
-          ? `The graph of $y = kx - ${k}$ passes through $A(${xVal}; ${yPoint})$. Find $k$.`
-          : `График функции $y = kx - ${k}$ проходит через точку $A(${xVal}; ${yPoint})$. Найдите коэффициент $k$.`,
+          ? `The graph of $y = kx - ${k}$ passes through $(${xVal}; ${yPoint})$. Find $k$.`
+          : `График $y = kx - ${k}$ проходит через точку $(${xVal}; ${yPoint})$. Найдите $k$.`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: The coordinates are $x = ${xVal}$ and $y = ${yPoint}$.`,
-              `Step 2: Substitute into the equation: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
-              `Step 3: Solve the linear equation for $k$.`
-            ]
-          : [
-              `Шаг 1: Первая координата точки — это $x = ${xVal}$, вторая — $y = ${yPoint}$.`,
-              `Шаг 2: Подставь эти числа в уравнение прямой: $${yPoint} = k \\cdot ${xVal} - ${k}$.`,
-              `Шаг 3: Реши полученное линейное уравнение относительно $k$.`
-            ],
-        explanation: `Подставляем $x = ${xVal}, y = ${yPoint}$: $${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
+          ? [`Substitute $x = ${xVal}$ and $y = ${yPoint}$.`, `$${yPoint} = ${xVal}k - ${k}$.`, `Solve for $k$.`]
+          : [`Подставь $x = ${xVal}$ и $y = ${yPoint}$.`, `Получишь $${yPoint} = ${xVal}k - ${k}$.`, `Вырази $k$.`],
+        explanation: `$${yPoint} = ${xVal}k - ${k} \\Rightarrow ${xVal}k = ${k * xVal} \\Rightarrow k = ${k}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x0 = randInt(-4, 4);
+      const y0 = randInt(-4, 4);
+      const a = pick([1, -1, 2]);
+      const b = -2 * a * x0;
+      const c = a * x0 * x0 + y0;
+      const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
+      const correct = `$x = ${x0}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$x = ${y0}$`, `$x = ${-x0}$`, `$y = ${y0}$`],
+        lang
+      );
+      return {
+        patternId: 'm5_s2',
+        variantTag: 'axis-of-symmetry',
+        prompt: isEn
+          ? `Find the axis of symmetry of: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`
+          : `Найдите ось симметрии параболы: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Axis of symmetry is $x = x_0$.`, `$x_0 = -\\frac{b}{2a}$.`, `Substitute $a = ${a}$, $b = ${b}$.`]
+          : [`Ось симметрии проходит через вершину: $x = x_0$.`, `Формула: $x_0 = -\\frac{b}{2a}$.`, `Подставь $a = ${a}$ и $b = ${b}$.`],
+        explanation: `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$, ось симметрии: $x = ${x0}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const k = randInt(2, 5);
+      const b = randInt(-5, 5);
+      const xVal = randInt(1, 5);
+      const yVal = k * xVal + b;
+      const correct = `$${yVal}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${k * xVal}$`, `$${yVal - b}$`, `$${k + b}$`],
+        lang
+      );
+      return {
+        patternId: 'm5_s2',
+        variantTag: 'eval-linear-fn',
+        prompt: isEn
+          ? `Find $y(${xVal})$ for the linear function $$y = ${k}x${fmtSigned(b)}$$`
+          : `Найдите значение функции $y = ${k}x${fmtSigned(b)}$ при $x = ${xVal}$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Replace $x$ with $${xVal}$.`, `Compute $${k} \\cdot ${xVal}$.`, `Add ${b}.`]
+          : [`Подставь $x = ${xVal}$ в формулу.`, `Умножь $${k} \\cdot ${xVal}$.`, `Прибавь ${b}.`],
+        explanation: `При $x = ${xVal}$: $y = ${k} \\cdot ${xVal}${fmtSigned(b)} = ${yVal}$.`
       };
     }
-    const x0 = randInt(-3, 3);
-    const y0 = randInt(-4, 4);
-    const a = pick([1, -1, 2]);
-    const b = -2 * a * x0;
-    const c = a * x0 * x0 + y0;
-    const aStr = a === 1 ? '' : a === -1 ? '-' : `${a}`;
-    const correct = `$x = ${x0}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$x = ${y0}$`, `$x = ${-x0}$`, `$y = ${y0}$`],
-      lang
-    );
-    return {
-      patternId: 'm5_s2',
-      prompt: isEn
-        ? `Find the axis of symmetry of the parabola: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`
-        : `Найдите ось симметрии параболы: $$y = ${aStr}x^2${fmtSigned(b, 'x')}${fmtSigned(c)}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: The axis of symmetry passes vertically through the vertex: $x = x_0$.`,
-            `Step 2: Compute $x_0 = -\\frac{b}{2a}$ for $a = ${a}$ and $b = ${b}$.`,
-            `Step 3: Write the line equation $x = ${x0}$.`
-          ]
-        : [
-            `Шаг 1: Ось симметрии параболы проходит вертикально через её вершину: её уравнение имеет вид $x = x_0$.`,
-            `Шаг 2: Вычисли $x_0 = -\\frac{b}{2a}$ для $a = ${a}$ и $b = ${b}$.`,
-            `Шаг 3: Запиши уравнение прямой $x = ${x0}$.`
-          ],
-      explanation: isEn
-        ? `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. The axis of symmetry is $x = ${x0}$.`
-        : `$x_0 = -\\frac{${b}}{2 \\cdot (${a})} = ${x0}$. Ось симметрии параболы — прямая $x = ${x0}$.`
-    };
-  },
-  m5_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m5_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const k = pick([4, 6, 8, 12]);
       const xVal = pick([2, 3, 4]);
       const ansText = formatFractionLatex(k, xVal);
@@ -1880,129 +2599,252 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm5_s3',
+        variantTag: 'hyperbola-value',
         prompt: isEn
-          ? `A hyperbola is given by $y = \\frac{${k}}{x}$. Find $y$ when $x = ${xVal}$.`
-          : `Гипербола задана формулой $y = \\frac{${k}}{x}$. Найдите значение функции $y$ при $x = ${xVal}$.`,
+          ? `For $y = \\frac{${k}}{x}$, find $y$ at $x = ${xVal}$.`
+          : `Для гиперболы $y = \\frac{${k}}{x}$ найдите значение $y$ при $x = ${xVal}$.`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Substitute $x = ${xVal}$ into $y = \\frac{${k}}{x}$.`,
-              `Step 2: Check that $x \\neq 0$; here $${xVal} \\neq 0$.`,
-              `Step 3: Simplify the fraction.`
-            ]
-          : [
-              `Шаг 1: Подставь значение $x = ${xVal}$ в формулу гиперболы $y = \\frac{${k}}{x}$.`,
-              `Шаг 2: Убедись, что $x \\neq 0$ — здесь $${xVal} \\neq 0$, точка лежит на графике.`,
-              `Шаг 3: Вычисли значение дроби и при необходимости сократи её.`
-            ],
-        explanation: `Подставляем $x = ${xVal}$: $y = \\frac{${k}}{${xVal}} = ${ansText}$.`
+          ? [`Substitute $x = ${xVal}$.`, `Compute $\\frac{${k}}{${xVal}}$.`, `Simplify if needed.`]
+          : [`Подставь $x = ${xVal}$ в формулу.`, `Вычисли $\\frac{${k}}{${xVal}}$.`, `При необходимости сократи.`],
+        explanation: `$y = \\frac{${k}}{${xVal}} = ${ansText}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const pos = randInt(0, 1) === 1;
+      const k = pos ? randInt(2, 8) : -randInt(2, 8);
+      const correct = isEn
+        ? pos
+          ? 'Quadrants I and III'
+          : 'Quadrants II and IV'
+        : pos
+          ? 'I и III четвертях'
+          : 'II и IV четвертях';
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [
+          isEn
+            ? pos
+              ? 'Quadrants II and IV'
+              : 'Quadrants I and III'
+            : pos
+              ? 'II и IV четвертях'
+              : 'I и III четвертях',
+          isEn ? 'Quadrants I and II' : 'I и II четвертях',
+          isEn ? 'Quadrants III and IV' : 'III и IV четвертях'
+        ],
+        lang
+      );
+      return {
+        patternId: 'm5_s3',
+        variantTag: 'hyperbola-quadrants',
+        prompt: isEn
+          ? `Which quadrants contain the branches of $y = \\frac{${k}}{x}$?`
+          : `В каких четвертях лежат ветви гиперболы $y = \\frac{${k}}{x}$?`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Coeff $k = ${k}$.`, `Positive $k$ gives I & III.`, `Negative $k$ gives II & IV.`]
+          : [`Посмотри на знак $k = ${k}$.`, `При $k > 0$ — I и III четверти.`, `При $k < 0$ — II и IV четверти.`],
+        explanation: `При $k = ${k}$ ветви расположены в ${correct.replace(/\$/g, '')}.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x0 = pick([2, 3, 4, 5]);
+      const y0 = randInt(2, 6);
+      const k = x0 * y0;
+      const correct = `$${k}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${x0 + y0}$`, `$${Math.abs(x0 - y0)}$`, `$-${k}$`],
+        lang
+      );
+      return {
+        patternId: 'm5_s3',
+        variantTag: 'hyperbola-find-k',
+        prompt: isEn
+          ? `The hyperbola $y = \\frac{k}{x}$ passes through $(${x0}; ${y0})$. Find $k$.`
+          : `Гипербола $y = \\frac{k}{x}$ проходит через точку $(${x0}; ${y0})$. Найдите $k$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Substitute $x = ${x0}$ and $y = ${y0}$.`, `$${y0} = \\frac{k}{${x0}}$.`, `Multiply: $k = ${x0} \\cdot ${y0}$.`]
+          : [`Подставь $x = ${x0}$ и $y = ${y0}$.`, `$${y0} = \\frac{k}{${x0}}$.`, `Умножь: $k = ${x0} \\cdot ${y0}$.`],
+        explanation: `$k = x \\cdot y = ${x0} \\cdot ${y0} = ${k}$.`
       };
     }
-    const k = randInt(2, 7);
-    const correct = isEn ? 'Quadrants I and III' : 'I и III четвертях';
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [
-        isEn ? 'Quadrants II and IV' : 'II и IV четвертях',
-        isEn ? 'Quadrants I and II' : 'I и II четвертях',
-        isEn ? 'Quadrants III and IV' : 'III и IV четвертях'
-      ],
-      lang
-    );
-    return {
-      patternId: 'm5_s3',
-      prompt: isEn
-        ? `In which quadrants do the branches of $y = \\frac{${k}}{x}$ lie?`
-        : `В каких координатных четвертях расположены ветви гиперболы $y = \\frac{${k}}{x}$?`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Check the sign of $k = ${k}$ in the numerator.`,
-            `Step 2: Since $k > 0$, $x$ and $y$ have the same sign.`,
-            `Step 3: Recall which quadrants have matching signs for $x$ and $y$.`
-          ]
-        : [
-            `Шаг 1: Обрати внимание на знак коэффициента $k = ${k}$ в числителе.`,
-            `Шаг 2: Коэффициент положительный ($k > 0$), значит при $x > 0$ будет $y > 0$, а при $x < 0$ будет $y < 0$.`,
-            `Шаг 3: Вспомни номера четвертей, где знаки $x$ и $y$ совпадают.`
-          ],
-      explanation: isEn
-        ? `Since $k = ${k} > 0$, the branches lie in Quadrants I ($x>0, y>0$) and III ($x<0, y<0$).`
-        : `При $k = ${k} > 0$ ветви гиперболы лежат в I ($x>0, y>0$) и III ($x<0, y<0$) четвертях.`
-    };
-  },
-  m6_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const a1 = randInt(2, 10);
-    const d = randInt(2, 6);
-    const n = randInt(5, 8);
-    const ans = a1 + d * (n - 1);
-    const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${a1 + d * n}$`, `$${a1 * n + d}$`, `$${ans - d}$`],
-      lang
-    );
-    return {
-      patternId: 'm6_s1',
-      prompt: isEn
-        ? `In an arithmetic progression, $a_1 = ${a1}$ and common difference $d = ${d}$. Find $a_{${n}}$.`
-        : `В арифметической прогрессии $a_1 = ${a1}$, разность $d = ${d}$. Найдите $a_{${n}}$.`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Use $a_n = a_1 + d(n - 1)$.`,
-            `Step 2: Substitute: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
-            `Step 3: Multiply $${d} \\cdot ${n - 1}$ first, then add $${a1}$.`
-          ]
-        : [
-            `Шаг 1: Формула $n$-го члена арифметической прогрессии: $a_n = a_1 + d(n - 1)$.`,
-            `Шаг 2: Подставь числа: $a_{${n}} = ${a1} + ${d} \\cdot (${n} - 1)$.`,
-            `Шаг 3: Сначала выполни умножение $${d} \\cdot ${n - 1}$, затем прибавь $${a1}$.`
-          ],
-      explanation: `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${a1} + ${d * (n - 1)} = ${ans}$.`
-    };
-  },
-  m6_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const b1 = pick([1, 2, 3]);
-    const q = pick([2, 3]);
-    const n = randInt(3, 5);
-    const ans = b1 * Math.pow(q, n - 1);
-    const correct = `$${ans}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${b1 * Math.pow(q, n)}$`, `$${b1 + q * (n - 1)}$`, `$${ans * q}$`],
-      lang
-    );
-    return {
-      patternId: 'm6_s2',
-      prompt: isEn
-        ? `In a geometric progression, $b_1 = ${b1}$ and common ratio $q = ${q}$. Find $b_{${n}}$.`
-        : `В геометрической прогрессии $b_1 = ${b1}$, знаменатель $q = ${q}$. Найдите $b_{${n}}$.`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Use $b_n = b_1 \\cdot q^{n - 1}$.`,
-            `Step 2: Compute $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
-            `Step 3: Multiply by $b_1 = ${b1}$.`
-          ]
-        : [
-            `Шаг 1: Формула $n$-го члена геометрической прогрессии: $b_n = b_1 \\cdot q^{n - 1}$.`,
-            `Шаг 2: Найди степень знаменателя: $q^{${n - 1}} = ${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`,
-            `Шаг 3: Умножь на $b_1 = ${b1}$.`
-          ],
-      explanation: `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${b1} \\cdot ${Math.pow(q, n - 1)} = ${ans}$.`
-    };
-  },
-  m6_s3: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m6_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const a1 = randInt(2, 10);
+      const d = randInt(2, 6);
+      const n = randInt(5, 8);
+      const ans = a1 + d * (n - 1);
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${a1 + d * n}$`, `$${a1 * n + d}$`, `$${ans - d}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s1',
+        variantTag: 'arith-nth',
+        prompt: isEn
+          ? `Arithmetic progression: $a_1 = ${a1}$, $d = ${d}$. Find $a_{${n}}$.`
+          : `Арифметическая прогрессия: $a_1 = ${a1}$, $d = ${d}$. Найдите $a_{${n}}$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$a_n = a_1 + d(n - 1)$.`, `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1}$.`, `Calculate.`]
+          : [`Формула: $a_n = a_1 + d(n - 1)$.`, `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1}$.`, `Вычисли значение.`],
+        explanation: `$a_{${n}} = ${a1} + ${d} \\cdot ${n - 1} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a1 = randInt(3, 12);
+      const d = randInt(2, 5);
+      const a2 = a1 + d;
+      const a3 = a2 + d;
+      const correct = `$${d}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${a1}$`, `$-${d}$`, `$${a3 - a1}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s1',
+        variantTag: 'arith-diff',
+        prompt: isEn
+          ? `Find the common difference $d$ of the arithmetic progression: $$${a1};\\; ${a2};\\; ${a3};\\; ...$$`
+          : `Найдите разность $d$ арифметической прогрессии: $$${a1};\\; ${a2};\\; ${a3};\\; ...$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$d = a_2 - a_1$.`, `Subtract $${a2} - ${a1}$.`, `Check with $a_3 - a_2$.`]
+          : [`Разность равна следующему члену минус предыдущий: $d = a_2 - a_1$.`, `Вычисли $${a2} - ${a1}$.`, `Проверь по третьей паре.`],
+        explanation: `$d = ${a2} - ${a1} = ${d}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a1 = randInt(2, 9);
+      const d = randInt(2, 6);
+      const a2 = a1 + d;
+      const a3 = a2 + d;
+      const a4 = a3 + d;
+      const correct = `$${a4}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${a3 + d * 2}$`, `$${a1 + a3}$`, `$${a4 - 1}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s1',
+        variantTag: 'arith-next-term',
+        prompt: isEn
+          ? `Find the next term of the arithmetic progression: $$${a1};\\; ${a2};\\; ${a3};\\; ...$$`
+          : `Найдите следующий член арифметической прогрессии: $$${a1};\\; ${a2};\\; ${a3};\\; ...$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Find difference $d = ${a2} - ${a1} = ${d}$.`, `Add $d$ to $${a3}$.`, `Result is $${a4}$.`]
+          : [`Найди разность: $d = ${a2} - ${a1} = ${d}$.`, `Прибавь $${d}$ к $${a3}$.`, `Получишь $${a4}$.`],
+        explanation: `$d = ${d}$, следующий член: $${a3} + ${d} = ${a4}$.`
+      };
+    }
+  ]),
+
+  m6_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const b1 = pick([1, 2, 3]);
+      const q = pick([2, 3]);
+      const n = randInt(3, 5);
+      const ans = b1 * Math.pow(q, n - 1);
+      const correct = `$${ans}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${b1 * Math.pow(q, n)}$`, `$${b1 + q * (n - 1)}$`, `$${ans * q}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s2',
+        variantTag: 'geom-nth',
+        prompt: isEn
+          ? `Geometric progression: $b_1 = ${b1}$, $q = ${q}$. Find $b_{${n}}$.`
+          : `Геометрическая прогрессия: $b_1 = ${b1}$, $q = ${q}$. Найдите $b_{${n}}$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$b_n = b_1 \\cdot q^{n - 1}$.`, `Power is $${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`, `Multiply by $${b1}$.`]
+          : [`Формула: $b_n = b_1 \\cdot q^{n - 1}$.`, `Степень знаменателя: $${q}^{${n - 1}} = ${Math.pow(q, n - 1)}$.`, `Умножь на $b_1 = ${b1}$.`],
+        explanation: `$b_{${n}} = ${b1} \\cdot ${q}^{${n - 1}} = ${ans}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const b1 = pick([2, 3, 5]);
+      const q = pick([2, 3]);
+      const b2 = b1 * q;
+      const b3 = b2 * q;
+      const correct = `$${q}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${b2 - b1}$`, `$${b3 - b2}$`, `$\\frac{1}{${q}}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s2',
+        variantTag: 'geom-ratio',
+        prompt: isEn
+          ? `Find the common ratio $q$ of the geometric progression: $$${b1};\\; ${b2};\\; ${b3};\\; ...$$`
+          : `Найдите знаменатель $q$ геометрической прогрессии: $$${b1};\\; ${b2};\\; ${b3};\\; ...$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$q = \\frac{b_2}{b_1}$.`, `Divide $${b2}$ by $${b1}$.`, `Ratio is $${q}$.`]
+          : [`Знаменатель равен отношению соседних членов: $q = \\frac{b_2}{b_1}$.`, `Раздели $${b2}$ на $${b1}$.`, `Получишь $${q}$.`],
+        explanation: `$q = \\frac{${b2}}{${b1}} = ${q}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const b1 = pick([1, 2, 3]);
+      const q = pick([2, 3]);
+      const b2 = b1 * q;
+      const b3 = b2 * q;
+      const b4 = b3 * q;
+      const correct = `$${b4}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${b3 + q}$`, `$${b3 * b2}$`, `$${b4 + q}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s2',
+        variantTag: 'geom-next-term',
+        prompt: isEn
+          ? `Find the next term of the geometric progression: $$${b1};\\; ${b2};\\; ${b3};\\; ...$$`
+          : `Найдите следующий член геометрической прогрессии: $$${b1};\\; ${b2};\\; ${b3};\\; ...$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Ratio $q = ${q}$.`, `Multiply $${b3}$ by $${q}$.`, `Result is $${b4}$.`]
+          : [`Знаменатель равен $q = ${q}$.`, `Умножь $${b3}$ на $${q}$.`, `Получишь $${b4}$.`],
+        explanation: `$q = ${q}$, следующий член: $${b3} \\cdot ${q} = ${b4}$.`
+      };
+    }
+  ]),
+
+  m6_s3: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const a1 = randInt(2, 6);
       const d = randInt(2, 4);
       const n = 5;
@@ -2016,97 +2858,157 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm6_s3',
+        variantTag: 'arith-sum-5',
         prompt: isEn
-          ? `Find the sum of the first $${n}$ terms of an arithmetic progression with $a_1 = ${a1}$ and $d = ${d}$.`
+          ? `Sum of first $${n}$ arithmetic terms with $a_1 = ${a1}$, $d = ${d}$:`
           : `Найдите сумму первых $${n}$ членов арифметической прогрессии, если $a_1 = ${a1}$ и $d = ${d}$.`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Find the 5th term: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
-              `Step 2: Use $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
-              `Step 3: Substitute: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
-            ]
-          : [
-              `Шаг 1: Сначала найди пятый член прогрессии: $a_5 = a_1 + 4d = ${a1} + ${4 * d} = ${an}$.`,
-              `Шаг 2: Используй формулу суммы $S_n = \\frac{a_1 + a_n}{2} \\cdot n$.`,
-              `Шаг 3: Подставь числа: $\\frac{${a1} + ${an}}{2} \\cdot ${n}$.`
-            ],
-        explanation: `$a_5 = ${an}$. Тогда $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${(a1 + an) / 2} \\cdot 5 = ${sum}$.`
+          ? [`$a_5 = ${a1} + 4 \\cdot ${d} = ${an}$.`, `$S_5 = \\frac{a_1 + a_5}{2} \\cdot 5$.`, `Calculate.`]
+          : [`Найди $a_5 = ${a1} + 4 \\cdot ${d} = ${an}$.`, `Формула: $S_5 = \\frac{a_1 + a_5}{2} \\cdot 5$.`, `Вычисли сумму.`],
+        explanation: `$a_5 = ${an}$, $S_5 = \\frac{${a1} + ${an}}{2} \\cdot 5 = ${sum}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const b1 = pick([1, 2, 3]);
+      const q = 2;
+      const n = 4;
+      const sumGeom = (b1 * (Math.pow(q, n) - 1)) / (q - 1);
+      const correct = `$${sumGeom}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${b1 * Math.pow(q, n - 1)}$`, `$${b1 * n + q}$`, `$${sumGeom - b1}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s3',
+        variantTag: 'geom-sum-4',
+        prompt: isEn
+          ? `Sum of first $${n}$ geometric terms with $b_1 = ${b1}$, $q = ${q}$:`
+          : `Найдите сумму первых $${n}$ членов геометрической прогрессии, если $b_1 = ${b1}$ и $q = ${q}$.`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Terms: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$.`, `Add them together.`, `Check sum.`]
+          : [`Члены прогрессии: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$.`, `Сложи их.`, `Проверь вычисление.`],
+        explanation: `Сумма первых 4 членов: $${b1} + ${b1 * 2} + ${b1 * 4} + ${b1 * 8} = ${sumGeom}$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const a1 = randInt(1, 5);
+      const d = randInt(2, 4);
+      const n = 4;
+      const an = a1 + d * (n - 1);
+      const sum = ((a1 + an) * n) / 2;
+      const correct = `$${sum}$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$${an * n}$`, `$${sum + d}$`, `$${a1 * n}$`],
+        lang
+      );
+      return {
+        patternId: 'm6_s3',
+        variantTag: 'arith-sum-4',
+        prompt: isEn
+          ? `Find $S_4$ for arithmetic progression with $a_1 = ${a1}$, $d = ${d}$.`
+          : `Найдите сумму четырёх первых членов арифметической прогрессии ($a_1 = ${a1}$, $d = ${d}$).`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$a_4 = ${a1} + 3 \\cdot ${d} = ${an}$.`, `$S_4 = \\frac{${a1} + ${an}}{2} \\cdot 4$.`, `Compute.`]
+          : [`Четвёртый член: $a_4 = ${a1} + 3 \\cdot ${d} = ${an}$.`, `$S_4 = \\frac{${a1} + ${an}}{2} \\cdot 4$.`, `Посчитай.`],
+        explanation: `$a_4 = ${an}$, $S_4 = \\frac{${a1} + ${an}}{2} \\cdot 4 = ${sum}$.`
       };
     }
-    const b1 = pick([1, 2, 3]);
-    const q = 2;
-    const n = 4;
-    const sumGeom = (b1 * (Math.pow(q, n) - 1)) / (q - 1);
-    const correct = `$${sumGeom}$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$${b1 * Math.pow(q, n - 1)}$`, `$${b1 * n + q}$`, `$${sumGeom - b1}$`],
-      lang
-    );
-    return {
-      patternId: 'm6_s3',
-      prompt: isEn
-        ? `Find the sum of the first $${n}$ terms of a geometric progression with $b_1 = ${b1}$ and $q = ${q}$.`
-        : `Найдите сумму первых $${n}$ членов геометрической прогрессии, если $b_1 = ${b1}$ и $q = ${q}$.`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Write the first $${n}$ terms: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$.`,
-            `Step 2: Add those terms together.`,
-            `Step 3: Check your addition.`
-          ]
-        : [
-            `Шаг 1: Выпиши первые $${n}$ членов прогрессии: $${b1}$, $${b1 * 2}$, $${b1 * 4}$, $${b1 * 8}$ (или используй формулу $S_n = \\frac{b_1(q^n - 1)}{q - 1}$).`,
-            `Шаг 2: Сложи полученные члены прогрессии.`,
-            `Шаг 3: Проверь расчёт.`
-          ],
-      explanation: isEn
-        ? `First 4 terms: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Their sum is $${sumGeom}$.`
-        : `Первые 4 члена: $${b1}, ${b1 * 2}, ${b1 * 4}, ${b1 * 8}$. Их сумма равна $${sumGeom}$.`
-    };
-  },
-  m7_s1: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const x = randInt(1, 5);
-    const y = randInt(1, 5);
-    const sum = x + y;
-    const diff = x - y;
-    const correct = `$(${x}; ${y})$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$(${y}; ${x})$`, `$(${x}; -${y})$`, `$(${-x}; ${y})$`],
-      lang
-    );
-    return {
-      patternId: 'm7_s1',
-      prompt: isEn
-        ? `Solve the system of equations by elimination: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`
-        : `Решите систему уравнений методом сложения: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Add the two equations: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
-            `Step 2: $y$ cancels out, leaving $2x = ${sum + diff}$, so $x = ${x}$.`,
-            `Step 3: Substitute $x = ${x}$ into the first equation to find $y$.`
-          ]
-        : [
-            `Шаг 1: Сложи левые и правые части уравнений: $(x + y) + (x - y) = ${sum} + (${diff})$.`,
-            `Шаг 2: Переменная $y$ взаимно уничтожается, остаётся $2x = ${sum + diff}$, откуда $x = ${x}$.`,
-            `Шаг 3: Подставь $x = ${x}$ в первое уравнение и найди $y$.`
-          ],
-      explanation: isEn
-        ? `Adding the equations gives $2x = ${sum + diff} \\Rightarrow x = ${x}$. Then $y = ${sum} - ${x} = ${y}$. Answer: $(${x}; ${y})$.`
-        : `Складывая уравнения, получаем $2x = ${sum + diff} \\Rightarrow x = ${x}$. Тогда $y = ${sum} - ${x} = ${y}$. Ответ: $(${x}; ${y})$.`
-    };
-  },
-  m7_s2: (lang = 'ru') => {
-    const isEn = lang === 'en';
-    const mode = randInt(0, 1);
-    if (mode === 0) {
+  ]),
+
+  m7_s1: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = randInt(1, 5);
+      const y = randInt(1, 5);
+      const sum = x + y;
+      const diff = x - y;
+      const correct = `$(${x}; ${y})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${y}; ${x})$`, `$(${x}; -${y})$`, `$(${-x}; ${y})$`],
+        lang
+      );
+      return {
+        patternId: 'm7_s1',
+        variantTag: 'sys-add-xy',
+        prompt: isEn
+          ? `Solve: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`
+          : `Решите систему уравнений: $$\\begin{cases} x + y = ${sum} \\\\ x - y = ${diff} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Add equations: $2x = ${sum + diff}$.`, `Find $x = ${x}$.`, `Then $y = ${sum} - ${x} = ${y}$.`]
+          : [`Сложи уравнения: $2x = ${sum + diff}$.`, `Найди $x = ${x}$.`, `Подставь и найди $y = ${y}$.`],
+        explanation: `$2x = ${sum + diff} \\Rightarrow x = ${x}$, $y = ${y}$. Ответ: $(${x}; ${y})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = randInt(2, 5);
+      const y = randInt(1, 4);
+      const rhs1 = 2 * x + y;
+      const rhs2 = x + y;
+      const correct = `$(${x}; ${y})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${y}; ${x})$`, `$(${x + 1}; ${y - 1})$`, `$(${x}; ${y + 1})$`],
+        lang
+      );
+      return {
+        patternId: 'm7_s1',
+        variantTag: 'sys-sub-eliminate',
+        prompt: isEn
+          ? `Solve: $$\\begin{cases} 2x + y = ${rhs1} \\\\ x + y = ${rhs2} \\end{cases}$$`
+          : `Решите систему уравнений: $$\\begin{cases} 2x + y = ${rhs1} \\\\ x + y = ${rhs2} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Subtract second equation from first.`, `$y$ cancels: $x = ${rhs1} - ${rhs2} = ${x}$.`, `Find $y = ${rhs2} - ${x}$.`]
+          : [`Вычти второе уравнение из первого.`, `Переменная $y$ уходит: $x = ${rhs1} - ${rhs2} = ${x}$.`, `Найди $y = ${rhs2} - ${x} = ${y}$.`],
+        explanation: `Вычитая уравнения, получаем $x = ${x}$, затем $y = ${y}$. Ответ: $(${x}; ${y})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = randInt(1, 4);
+      const y = randInt(2, 6);
+      const rhs1 = x + 2 * y;
+      const rhs2 = x - y;
+      const correct = `$(${x}; ${y})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${y}; ${x})$`, `$(${x}; -${y})$`, `$(${-x}; ${y})$`],
+        lang
+      );
+      return {
+        patternId: 'm7_s1',
+        variantTag: 'sys-two-y',
+        prompt: isEn
+          ? `Solve: $$\\begin{cases} x + 2y = ${rhs1} \\\\ x - y = ${rhs2} \\end{cases}$$`
+          : `Решите систему уравнений: $$\\begin{cases} x + 2y = ${rhs1} \\\\ x - y = ${rhs2} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Subtract second from first: $3y = ${rhs1 - rhs2}$.`, `So $y = ${y}$.`, `Then $x = ${rhs2} + ${y} = ${x}$.`]
+          : [`Вычти второе уравнение из первого: $3y = ${rhs1 - rhs2}$.`, `Отсюда $y = ${y}$.`, `Тогда $x = ${rhs2} + ${y} = ${x}$.`],
+        explanation: `$3y = ${rhs1 - rhs2} \\Rightarrow y = ${y}$, $x = ${x}$. Ответ: $(${x}; ${y})$.`
+      };
+    }
+  ]),
+
+  m7_s2: makeVariantGenerator([
+    (lang) => {
+      const isEn = lang === 'en';
       const p1 = randInt(25, 45);
       const p2 = randInt(15, 30);
       const total1 = 2 * p1 + p2;
@@ -2125,88 +3027,76 @@ const TASK_GENERATORS = {
       );
       return {
         patternId: 'm7_s2',
+        variantTag: 'word-shop',
         prompt: isEn
-          ? `Word problem: 2 notebooks and 1 pen cost $${total1}$, and 1 notebook and 2 pens cost $${total2}$. Find the price of one notebook and one pen.`
-          : `Текстовая задача: За 2 тетради и 1 ручку заплатили $${total1}$ руб., а за 1 тетрадь и 2 ручки — $${total2}$ руб. Сколько стоят тетрадь и ручка по отдельности?`,
+          ? `2 notebooks and 1 pen cost $${total1}$, 1 notebook and 2 pens cost $${total2}$. Find each price.`
+          : `За 2 тетради и 1 ручку заплатили $${total1}$ руб., а за 1 тетрадь и 2 ручки — $${total2}$ руб. Сколько стоят тетрадь и ручка?`,
         options,
         correctIndex,
         hints: isEn
-          ? [
-              `Step 1: Let $x$ be the price of a notebook and $y$ be the price of a pen.`,
-              `Step 2: Write the system: $2x + y = ${total1}$ and $x + 2y = ${total2}$.`,
-              `Step 3: Add both equations to get $3x + 3y = ${total1 + total2}$, divide by 3, and solve.`
-            ]
-          : [
-              `Шаг 1: Обозначь цену тетради за $x$, а цену ручки за $y$.`,
-              `Шаг 2: Составь систему: $2x + y = ${total1}$ и $x + 2y = ${total2}$.`,
-              `Шаг 3: Сложи оба уравнения, чтобы получить $3x + 3y = ${total1 + total2}$, раздели на 3 ($x + y = ${(total1 + total2) / 3}$) и вычти из первого уравнения.`
-            ],
-        explanation: isEn
-          ? `From $2x + y = ${total1}$ and $x + 2y = ${total2}$, we get: notebook $${p1}$ and pen $${p2}$.`
-          : `Из системы $2x + y = ${total1}$ и $x + 2y = ${total2}$ получаем: тетрадь $x = ${p1}$ руб., ручка $y = ${p2}$ руб.`
+          ? [`$2x + y = ${total1}$ and $x + 2y = ${total2}$.`, `Add both: $3(x + y) = ${total1 + total2}$.`, `Find $x$ and $y$.`]
+          : [`Составляй систему: $2x + y = ${total1}$ и $x + 2y = ${total2}$.`, `Сложи уравнения: $3(x + y) = ${total1 + total2}$.`, `Найди $x$ и $y$.`],
+        explanation: `Тетрадь стоит ${p1} ${isEn ? '' : 'руб.'}, ручка — ${p2} ${isEn ? '' : 'руб.'}.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = randInt(2, 5);
+      const y = randInt(1, 4);
+      const sumSq = x * x + y * y;
+      const sumLin = x + y;
+      const correct = isEn ? `$(${x}; ${y})$ and $(${y}; ${x})$` : `$(${x}; ${y})$ и $(${y}; ${x})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${x}; ${y})$`, `$(${-x}; ${-y})$`, `$(${sumLin}; ${sumSq})$`],
+        lang
+      );
+      return {
+        patternId: 'm7_s2',
+        variantTag: 'nonlinear-sum-sq',
+        prompt: isEn
+          ? `Solve: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`
+          : `Решите систему уравнений: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`Express $y = ${sumLin} - x$.`, `Substitute into $x^2 + y^2 = ${sumSq}$.`, `Roots are $${x}$ and $${y}$.`]
+          : [`Вырази $y = ${sumLin} - x$.`, `Подставь во второе уравнение: $x^2 + (${sumLin} - x)^2 = ${sumSq}$.`, `Получишь пары $(${x}; ${y})$ и $(${y}; ${x})$.`],
+        explanation: `Решения системы: пары $(${x}; ${y})$ и $(${y}; ${x})$.`
+      };
+    },
+    (lang) => {
+      const isEn = lang === 'en';
+      const x = randInt(2, 6);
+      const y = randInt(1, 4);
+      const prod = x * y;
+      const diff = x - y;
+      const correct = `$(${x}; ${y})$`;
+      const { options, correctIndex } = buildOptions(
+        correct,
+        [`$(${y}; ${x})$`, `$(${-x}; -${y})$`, `$(${prod}; ${diff})$`],
+        lang
+      );
+      return {
+        patternId: 'm7_s2',
+        variantTag: 'nonlinear-prod-diff',
+        prompt: isEn
+          ? `Find positive pair $(x; y)$ with $x > y$: $$\\begin{cases} x - y = ${diff} \\\\ x \\cdot y = ${prod} \\end{cases}$$`
+          : `Найдите пару положительных чисел $(x; y)$ при $x > y$: $$\\begin{cases} x - y = ${diff} \\\\ x \\cdot y = ${prod} \\end{cases}$$`,
+        options,
+        correctIndex,
+        hints: isEn
+          ? [`$x = y + ${diff}$.`, `Substitute: $(y + ${diff})y = ${prod}$.`, `Pick positive $y = ${y}$ and $x = ${x}$.`]
+          : [`Вырази $x = y + ${diff}$.`, `Подставь во второе уравнение: $y(y + ${diff}) = ${prod}$.`, `Подходят положительные $y = ${y}$ и $x = ${x}$.`],
+        explanation: `При $x > 0, y > 0$: $y = ${y}$, $x = ${x}$. Ответ: $(${x}; ${y})$.`
       };
     }
-    const x = randInt(2, 5);
-    const y = randInt(1, 4);
-    const sumSq = x * x + y * y;
-    const sumLin = x + y;
-    const correct = isEn ? `$(${x}; ${y})$ and $(${y}; ${x})$` : `$(${x}; ${y})$ и $(${y}; ${x})$`;
-    const { options, correctIndex } = buildOptions(
-      correct,
-      [`$(${x}; ${y})$`, `$(${-x}; ${-y})$`, `$(${sumLin}; ${sumSq})$`],
-      lang
-    );
-    return {
-      patternId: 'm7_s2',
-      prompt: isEn
-        ? `Solve the system of equations: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`
-        : `Решите систему уравнений: $$\\begin{cases} x + y = ${sumLin} \\\\ x^2 + y^2 = ${sumSq} \\end{cases}$$`,
-      options,
-      correctIndex,
-      hints: isEn
-        ? [
-            `Step 1: Express $y = ${sumLin} - x$ from the first equation and substitute into the second.`,
-            `Step 2: Expand and simplify to get a quadratic equation with roots $${x}$ and $${y}$.`,
-            `Step 3: Find both solution pairs $(x; y)$.`
-          ]
-        : [
-            `Шаг 1: Вырази $y = ${sumLin} - x$ из первого уравнения и подставь во второе.`,
-            `Шаг 2: Раскрой скобки и приведи подобные: получится квадратное уравнение с корнями $${x}$ и $${y}$.`,
-            `Шаг 3: Для каждого $x$ найди соответствующее $y$ (их будет две пары).`
-          ],
-      explanation: isEn
-        ? `Substituting $y = ${sumLin} - x$ gives the solution pairs: $(${x}; ${y})$ and $(${y}; ${x})$.`
-        : `Подставляя $y = ${sumLin} - x$, получаем пары решений: $(${x}; ${y})$ и $(${y}; ${x})$.`
-    };
-  }
+  ])
 };
 
-function generateVariedTask(key, slotIdx, lang = 'ru') {
-  const isEn = lang === 'en';
-  const base = generateTaskByKey(key, lang);
-  const trapNotes = isEn
-    ? [
-        'Watch out for signs, brackets, and fraction reduction before picking an answer.',
-        'Check denominator / domain restrictions and sign flips carefully.',
-        'Verify both signs and intermediate arithmetic steps.'
-      ]
-    : [
-        'Обрати внимание на знаки перед скобками, сокращение и порядок действий.',
-        'Проверь ограничения на знаменатель/ОДЗ и смену знака, если она нужна.',
-        'Перепроверь знаки корней и промежуточные вычисления на черновике.'
-      ];
-  const note = trapNotes[slotIdx % trapNotes.length];
-
-  return {
-    ...base,
-    hints: [
-      ...(Array.isArray(base.hints) ? base.hints : []),
-      note
-    ],
-    explanation: `${base.explanation}\n\n${note}`
-  };
-}
-
+// ============================================================================
+// 5. УЧЕБНАЯ ПРОГРАММА (8–9 КЛАСС, 12 ЗАДАЧ/ТЕМА) + БОЛЬШИЕ ЗАДАЧИ ПО ТЕМЕ
+// ============================================================================
 const CURRICULUM = [
   {
     id: 'mod1',
@@ -2229,7 +3119,7 @@ const CURRICULUM = [
         theory:
           'Чтобы сократить дробь с многочленами, сначала разложи числитель и знаменатель на множители (вынеси общий множитель или примени ФСУ: $a^2 - b^2 = (a - b)(a + b)$, $(a - b)^2 = a^2 - 2ab + b^2$), а затем сократи одинаковые множители.',
         theoryEn:
-          'To simplify a rational expression, factor the numerator and denominator first (factor out common terms or use special products like $a^2 - b^2 = (a - b)(a + b)$), then cancel common factors.'
+          'To simplify a rational expression, factor the numerator and denominator first, then cancel common factors.'
       },
       {
         id: 'm1_s2',
@@ -2240,7 +3130,7 @@ const CURRICULUM = [
         theory:
           'При одинаковом основании $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$ и $(a^m)^n = a^{mn}$. Сначала выполни действие в числителе или возведение в степень, а затем подели.',
         theoryEn:
-          'For matching base $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$, and $(a^m)^n = a^{mn}$. Simplify products/powers first, then divide.'
+          'For matching base $a \\neq 0$: $a^m \\cdot a^n = a^{m+n}$, $\\frac{a^m}{a^n} = a^{m-n}$, and $(a^m)^n = a^{mn}$.'
       },
       {
         id: 'm1_s3',
@@ -2251,7 +3141,7 @@ const CURRICULUM = [
         theory:
           'Отрицательный показатель означает переход к обратной дроби: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). Минус в показателе меняет положение числа (числитель ↔ знаменатель), но сам по себе не делает результат отрицательным.',
         theoryEn:
-          'A negative exponent means taking the reciprocal: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$). It flips the base into the denominator and does not make the number negative.'
+          'A negative exponent means taking the reciprocal: $a^{-n} = \\frac{1}{a^n}$ ($a \\neq 0$).'
       },
       {
         id: 'm1_s4',
@@ -2262,7 +3152,7 @@ const CURRICULUM = [
         theory:
           'Если знаменатели одинаковые, числители складывают или вычитают, оставляя знаменатель прежним. Если знаменатели разные, сначала приводят дроби к общему знаменателю ($\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}$), а в конце сокращают полученную дробь.',
         theoryEn:
-          'If denominators match, add or subtract numerators and keep the denominator. If denominators differ, find a common denominator first and simplify at the end.'
+          'Combine over a common denominator, add/subtract numerators, and reduce the resulting fraction.'
       },
       {
         id: 'm1_s5',
@@ -2273,7 +3163,7 @@ const CURRICULUM = [
         theory:
           'Модуль числа $|x|$ равен расстоянию от $0$ до $x$ на координатной прямой. При $a > 0$ уравнение $|x| = a$ имеет два корня: $x = a$ и $x = -a$; при $a < 0$ решений нет.',
         theoryEn:
-          'Absolute value $|x|$ is the distance from $0$ to $x$. For $a > 0$, $|x| = a$ has two solutions: $x = a$ and $x = -a$; for $a < 0$, there are no real solutions.'
+          'For $a > 0$, $|x| = a$ has two solutions: $x = a$ and $x = -a$; for $a < 0$, there are no real solutions.'
       }
     ]
   },
@@ -2296,7 +3186,7 @@ const CURRICULUM = [
         theory:
           'Арифметический квадратный корень из числа всегда неотрицателен: $\\sqrt{a^2} = |a|$. При произведении корней можно сначала извлечь каждый корень или перемножить числа под общим корнем: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.',
         theoryEn:
-          'The principal square root is always non-negative: $\\sqrt{a^2} = |a|$. You can evaluate each root or combine under a single radical: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
+          'The principal square root is always non-negative: $\\sqrt{a^2} = |a|$ and $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.'
       },
       {
         id: 'm2_s2',
@@ -2307,7 +3197,7 @@ const CURRICULUM = [
         theory:
           'Разложи подкоренное число так, чтобы выделить полный квадрат: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ при $k \\ge 0, m \\ge 0$. Под корнем остаётся множитель, из которого целый корень уже не извлекается.',
         theoryEn:
-          'Factor out a square number from under the radical: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$ for $k \\ge 0, m \\ge 0$.'
+          'Factor out a square number from under the radical: $\\sqrt{k^2 \\cdot m} = k\\sqrt{m}$.'
       },
       {
         id: 'm2_s3',
@@ -2343,7 +3233,7 @@ const CURRICULUM = [
         theory:
           'В уравнении $x^2 - c = 0$ при $c > 0$ получаем два корня $x = \\pm\\sqrt{c}$, а при $x^2 + c = 0$ ($c > 0$) действительных корней нет. В уравнении вида $x^2 - ax = 0$ вынеси $x$ за скобку: $x(x - a) = 0 \\Rightarrow x = 0$ или $x = a$.',
         theoryEn:
-          'For $x^2 - c = 0$ ($c > 0$), $x = \\pm\\sqrt{c}$; for $x^2 + c = 0$ ($c > 0$), there are no real roots. For $x^2 - ax = 0$, factor out $x$: $x(x - a) = 0$.'
+          'For $x^2 - c = 0$ ($c > 0$), $x = \\pm\\sqrt{c}$; for $x^2 - ax = 0$, factor out $x$: $x(x - a) = 0$.'
       },
       {
         id: 'm3_s2',
@@ -2354,7 +3244,7 @@ const CURRICULUM = [
         theory:
           'Сначала раскрой скобки по ФСУ: $(a - b)(a + b) = a^2 - b^2$ и $(a - b)^2 = a^2 - 2ab + b^2$. Затем перенеси слагаемые, приведи подобные и реши получившееся уравнение.',
         theoryEn:
-          'Expand special products first: $(a - b)(a + b) = a^2 - b^2$ and $(a - b)^2 = a^2 - 2ab + b^2$, then combine like terms and solve.'
+          'Expand special products first, combine like terms, and solve the resulting equation.'
       },
       {
         id: 'm3_s3',
@@ -2365,7 +3255,7 @@ const CURRICULUM = [
         theory:
           'Для $ax^2 + bx + c = 0$ дискриминант $D = b^2 - 4ac$, а корни при $D \\ge 0$ равны $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. В приведённом уравнении $x^2 + px + q = 0$ по теореме Виета $x_1 + x_2 = -p$ и $x_1 \\cdot x_2 = q$.',
         theoryEn:
-          'For $ax^2 + bx + c = 0$, $D = b^2 - 4ac$ and $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$. For $x^2 + px + q = 0$, Vieta’s formulas give $x_1 + x_2 = -p$ and $x_1 x_2 = q$.'
+          'For $ax^2 + bx + c = 0$, $D = b^2 - 4ac$ and $x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a}$.'
       },
       {
         id: 'm3_s4',
@@ -2376,7 +3266,7 @@ const CURRICULUM = [
         theory:
           'Обозначь неизвестную величину за $x$, составь уравнение по условию (например, $x(x + 1) = S$ для последовательных чисел или $S = v \\cdot t$ для движения), реши его и отбери ответ, имеющий физический/числовой смысл.',
         theoryEn:
-          'Define a variable $x$, write an equation from the problem statement (such as consecutive numbers or $d = r \\cdot t$), solve it, and keep valid solutions.'
+          'Define a variable $x$, write an equation from the word problem, solve it, and select valid solutions.'
       },
       {
         id: 'm3_s5',
@@ -2387,7 +3277,7 @@ const CURRICULUM = [
         theory:
           'Дробь равна нулю, когда её числитель равен нулю, а знаменатель не равен нулю ($\\text{ОДЗ}$). Найди корни числителя и обязательно проверь, не обращают ли они знаменатель в ноль.',
         theoryEn:
-          'A fraction equals zero when its numerator is zero and its denominator is not zero. Always check excluded values from the denominator.'
+          'A fraction equals zero when its numerator is zero and its denominator is not zero.'
       }
     ]
   },
@@ -2411,7 +3301,7 @@ const CURRICULUM = [
         theory:
           'Линейные неравенства решаются как уравнения, но при умножении или делении обеих частей на отрицательное число знак неравенства разворачивается на противоположный ($>$ на $<$, и наоборот).',
         theoryEn:
-          'Solve linear inequalities like equations, but flip the inequality sign whenever you multiply or divide both sides by a negative number.'
+          'Flip the inequality sign whenever you multiply or divide both sides by a negative number.'
       },
       {
         id: 'm4_s2',
@@ -2422,7 +3312,7 @@ const CURRICULUM = [
         theory:
           'Найди корни квадратного трёхчлена, отметь их на числовой прямой и определи знак выражения на каждом интервале. Для $(x - r)(x + r) > 0$ подходят крайние интервалы $(-\\infty; -r) \\cup (r; +\\infty)$.',
         theoryEn:
-          'Find the roots of the quadratic expression, mark them on a number line, and determine the sign on each interval.'
+          'Find roots, mark them on a number line, and pick intervals with the required sign.'
       },
       {
         id: 'm4_s3',
@@ -2433,7 +3323,7 @@ const CURRICULUM = [
         theory:
           'Решение системы неравенств — это пересечение решений всех входящих в неё неравенств (значения $x$, которые подходят сразу под каждое условие).',
         theoryEn:
-          'The solution to a system of inequalities is the intersection of all individual solution sets.'
+          'The solution to a system of inequalities is the intersection of all solution sets.'
       }
     ]
   },
@@ -2456,7 +3346,7 @@ const CURRICULUM = [
         theory:
           'В квадратичной функции $y = ax^2 + bx + c$ знак коэффициента $a$ определяет направление ветвей ($a > 0$ — вверх, $a < 0$ — вниз). Точка пересечения с осью $Oy$ находится при $x = 0$ и имеет координаты $(0; c)$.',
         theoryEn:
-          'For $y = ax^2 + bx + c$, the sign of $a$ sets whether the parabola opens up ($a > 0$) or down ($a < 0$), and $(0; c)$ is the $y$-intercept.'
+          'For $y = ax^2 + bx + c$, $a$ sets branch direction and $(0; c)$ is the $y$-intercept.'
       },
       {
         id: 'm5_s2',
@@ -2467,7 +3357,7 @@ const CURRICULUM = [
         theory:
           'Если график проходит через точку $A(x; y)$, подставь её координаты в формулу функции и найди неизвестный параметр. Ось симметрии параболы задаётся прямой $x = x_0$, где $x_0 = -\\frac{b}{2a}$.',
         theoryEn:
-          'Substitute a point’s coordinates $(x; y)$ into the function to find an unknown parameter; the axis of symmetry of a parabola is $x = -\\frac{b}{2a}$.'
+          'Substitute $(x; y)$ to find an unknown parameter; axis of symmetry is $x = -\\frac{b}{2a}$.'
       },
       {
         id: 'm5_s3',
@@ -2478,7 +3368,7 @@ const CURRICULUM = [
         theory:
           'График обратной пропорциональности $y = \\frac{k}{x}$ ($x \\neq 0$) — гипербола. При $k > 0$ ветви лежат в I и III четвертях, при $k < 0$ — во II и IV. Значение функции в точке находится прямой подстановкой $x$.',
         theoryEn:
-          'For $y = \\frac{k}{x}$ ($x \\neq 0$), branches lie in Quadrants I & III when $k > 0$, and Quadrants II & IV when $k < 0$.'
+          'For $y = \\frac{k}{x}$ ($x \\neq 0$), branches lie in Quadrants I & III ($k > 0$) or II & IV ($k < 0$).'
       }
     ]
   },
@@ -2501,7 +3391,7 @@ const CURRICULUM = [
         theory:
           'В арифметической прогрессии каждый следующий член получается прибавлением постоянной разности $d$: формула $n$-го члена $a_n = a_1 + d(n - 1)$.',
         theoryEn:
-          'In an arithmetic progression, each term adds a constant difference $d$: $a_n = a_1 + d(n - 1)$.'
+          'In an arithmetic progression, $a_n = a_1 + d(n - 1)$.'
       },
       {
         id: 'm6_s2',
@@ -2512,7 +3402,7 @@ const CURRICULUM = [
         theory:
           'В геометрической прогрессии каждый следующий член получается умножением на постоянный знаменатель $q$: формула $n$-го члена $b_n = b_1 \\cdot q^{n - 1}$.',
         theoryEn:
-          'In a geometric progression, each term multiplies by a constant ratio $q$: $b_n = b_1 \\cdot q^{n - 1}$.'
+          'In a geometric progression, $b_n = b_1 \\cdot q^{n - 1}$.'
       },
       {
         id: 'm6_s3',
@@ -2546,7 +3436,7 @@ const CURRICULUM = [
         theory:
           'Метод сложения позволяет сложить или вычесть уравнения системы, чтобы исключить одну переменную, найти значение другой и затем подставить его обратно для нахождения пары $(x; y)$.',
         theoryEn:
-          'Elimination adds or subtracts equations to cancel one variable, then substitutes back to find $(x; y)$.'
+          'Elimination adds or subtracts equations to cancel one variable, then finds $(x; y)$.'
       },
       {
         id: 'm7_s2',
@@ -2557,7 +3447,7 @@ const CURRICULUM = [
         theory:
           'Вырази одну переменную из линейного уравнения и подставь во второе уравнение (или составь систему по условию текстовой задачи), чтобы найти все пары решений.',
         theoryEn:
-          'Express one variable from a linear equation and substitute into the second equation (or build a system from a word problem) to find all pairs.'
+          'Express one variable and substitute into the second equation to find solution pairs.'
       }
     ]
   }
@@ -2591,13 +3481,220 @@ function findLessonMetaByGeneratorKey(genKey) {
   return { module: CURRICULUM[0], sublevel: CURRICULUM[0].sublevels[0] };
 }
 
-function generateTaskByKey(key, lang = 'ru') {
+function generateTaskByKey(key, lang = 'ru', variantIndex = null) {
   const gen = TASK_GENERATORS[key] || TASK_GENERATORS.m3_s3;
-  return gen(lang);
+  return gen(lang, variantIndex);
 }
 
-// Структура 12 задач на микротему:
-// 0..3 (4 шт.) — базовые; 4..8 (5 шт.) — разнообразные/с ловушками; 9..11 (3 шт.) — большие/составные.
+// Большие задачи (индексы 9..11) — только по текущей микротеме, без ссылок на прошлые темы.
+function buildBigCurrentTopicTask(key, complexIdx, complexCount, lang = 'ru') {
+  const isEn = lang === 'en';
+  const tierLabel = isEn
+    ? `Extended problem ${complexIdx + 1}/${complexCount}`
+    : `Большая задача ${complexIdx + 1}/${complexCount}`;
+
+  if (key === 'm1_s1') {
+    const a = randInt(2, 6);
+    const b = randInt(2, 5);
+    const correct = `$\\frac{x - ${a}}{${b}}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [`$\\frac{x + ${a}}{${b}}$`, `$\\frac{x - ${a}}{${b * (xPlusText(a))}}$`, `$\\frac{1}{${b}}$`],
+      lang
+    );
+    function xPlusText(v) {
+      return `${v}`;
+    }
+    return {
+      patternId: key,
+      variantTag: 'big-m1-s1',
+      prompt: isEn
+        ? `Factor both numerator and denominator completely and simplify: $$\\frac{(x^2 - ${a * a})(x + ${a})}{${b}(x + ${a})^2}$$`
+        : `Разложи числитель и знаменатель на множители и сократи дробь: $$\\frac{(x^2 - ${a * a})(x + ${a})}{${b}(x + ${a})^2}$$`,
+      options,
+      correctIndex,
+      hints: isEn
+        ? [
+            `Write $x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+            `Numerator becomes $(x - ${a})(x + ${a})^2$.`,
+            `Cancel $(x + ${a})^2$ with the denominator.`
+          ]
+        : [
+            `Разложи $x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+            `В числителе получается $(x - ${a})(x + ${a})^2$.`,
+            `Сократи общую степень $(x + ${a})^2$ в числителе и знаменателе.`
+          ],
+      explanation: `$\\frac{(x - ${a})(x + ${a})^2}{${b}(x + ${a})^2} = \\frac{x - ${a}}{${b}}$.`,
+      difficultyTier: tierLabel,
+      isComplexEnding: true
+    };
+  }
+
+  if (key === 'm1_s2') {
+    const p1 = randInt(2, 4);
+    const p2 = randInt(2, 3);
+    const p3 = randInt(3, 6);
+    const p4 = randInt(1, p1 * p2 + p3 - 1);
+    const ansPow = p1 * p2 + p3 - p4;
+    const correct = `$a^{${ansPow}}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [`$a^{${p1 + p2 + p3 - p4}}$`, `$a^{${p1 * p2 + p3 + p4}}$`, `$a^{${ansPow + 2}}$`],
+      lang
+    );
+    return {
+      patternId: key,
+      variantTag: 'big-m1-s2',
+      prompt: isEn
+        ? `Simplify in several steps: $$\\frac{(a^{${p1}})^{${p2}} \\cdot a^{${p3}}}{a^{${p4}}}$$`
+        : `Выполни преобразования по шагам: $$\\frac{(a^{${p1}})^{${p2}} \\cdot a^{${p3}}}{a^{${p4}}}$$`,
+      options,
+      correctIndex,
+      hints: isEn
+        ? [
+            `First $(a^{${p1}})^{${p2}} = a^{${p1 * p2}}$.`,
+            `Multiply by $a^{${p3}}$: add exponents to get $${p1 * p2 + p3}$.`,
+            `Subtract $${p4}$ for division.`
+          ]
+        : [
+            `Сначала возведи степень в степень: $(a^{${p1}})^{${p2}} = a^{${p1 * p2}}$.`,
+            `Умножь на $a^{${p3}}$: сложи показатели и получи $${p1 * p2 + p3}$.`,
+            `Раздели на $a^{${p4}}$, вычтя $${p4}$.`
+          ],
+      explanation: `$\\frac{a^{${p1 * p2}} \\cdot a^{${p3}}}{a^{${p4}}} = a^{${p1 * p2 + p3} - ${p4}} = a^{${ansPow}}$.`,
+      difficultyTier: tierLabel,
+      isComplexEnding: true
+    };
+  }
+
+  if (key === 'm1_s3') {
+    const base = pick([2, 3]);
+    const n1 = -2;
+    const n2 = 3;
+    const n3 = -1;
+    const ansPow = n1 + n2 - n3;
+    const ans = Math.pow(base, ansPow);
+    const correct = `$${ans}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [`$\\frac{1}{${ans}}$`, `$-${ans}$`, `$${Math.pow(base, Math.max(1, ansPow - 1))}$`],
+      lang
+    );
+    return {
+      patternId: key,
+      variantTag: 'big-m1-s3',
+      prompt: isEn
+        ? `Simplify and compute the value: $$\\frac{${base}^{-2} \\cdot ${base}^{3}}{${base}^{-1}}$$`
+        : `Упростите и найдите числовое значение: $$\\frac{${base}^{-2} \\cdot ${base}^{3}}{${base}^{-1}}$$`,
+      options,
+      correctIndex,
+      hints: isEn
+        ? [
+            `Numerator: $-2 + 3 = 1$, so $${base}^{1}$.`,
+            `Divide by $${base}^{-1}$: $1 - (-1) = 2$.`,
+            `Compute $${base}^{2}$.`
+          ]
+        : [
+            `В числителе сложи показатели: $-2 + 3 = 1$.`,
+            `При делении на $${base}^{-1}$ вычти $-1$: $1 - (-1) = 2$.`,
+            `Вычисли $${base}^{2}$.`
+          ],
+      explanation: `$\\frac{${base}^{-2} \\cdot ${base}^{3}}{${base}^{-1}} = ${base}^{-2 + 3 - (-1)} = ${base}^{2} = ${ans}$.`,
+      difficultyTier: tierLabel,
+      isComplexEnding: true
+    };
+  }
+
+  if (key === 'm1_s4') {
+    const a = randInt(2, 5);
+    const b = randInt(2, 4);
+    const c = randInt(1, 4);
+    const numCoeff = a * b + c;
+    const correct = `$\\frac{${numCoeff}x}{${b}}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [`$\\frac{${a + c}x}{${b}}$`, `$\\frac{${numCoeff}x}{2${b}}$`, `$\\frac{${a * c}x}{${b}}$`],
+      lang
+    );
+    return {
+      patternId: key,
+      variantTag: 'big-m1-s4',
+      prompt: isEn
+        ? `Combine into a single fraction: $$${a}x + \\frac{${c}x}{${b}}$$`
+        : `Приведите к общему знаменателю и сложите: $$${a}x + \\frac{${c}x}{${b}}$$`,
+      options,
+      correctIndex,
+      hints: isEn
+        ? [
+            `Write $${a}x$ as $\\frac{${a}x}{1}$.`,
+            `Multiply numerator and denominator by $${b}$: $\\frac{${a * b}x}{${b}}$.`,
+            `Add $${c}x$ in the numerator.`
+          ]
+        : [
+            `Представь $${a}x$ как дробь $\\frac{${a}x}{1}$.`,
+            `Домножь числитель и знаменатель на $${b}$: $\\frac{${a * b}x}{${b}}$.`,
+            `Сложи числители: $${a * b}x + ${c}x = ${numCoeff}x$.`
+          ],
+      explanation: `$\\frac{${a * b}x}{${b}} + \\frac{${c}x}{${b}} = \\frac{${numCoeff}x}{${b}}$.`,
+      difficultyTier: tierLabel,
+      isComplexEnding: true
+    };
+  }
+
+  if (key === 'm1_s5') {
+    const shift = randInt(2, 5);
+    const dist = randInt(1, 4);
+    const r1 = shift + dist;
+    const r2 = shift - dist;
+    const correct = isEn ? `$${r1}$ and $${r2}$` : `$${r1}$ и $${r2}$`;
+    const { options, correctIndex } = buildOptions(
+      correct,
+      [`$${r1}$ and $${-r2}$`, `$${dist}$ and $-${dist}$`, isEn ? 'no real roots' : 'корней нет'],
+      lang
+    );
+    return {
+      patternId: key,
+      variantTag: 'big-m1-s5',
+      prompt: isEn
+        ? `Isolate the absolute value first, then solve: $$|x - ${shift}| + 3 = ${dist + 3}$$`
+        : `Сначала вырази модуль, затем реши уравнение: $$|x - ${shift}| + 3 = ${dist + 3}$$`,
+      options,
+      correctIndex,
+      hints: isEn
+        ? [
+            `Subtract $3$ from both sides: $|x - ${shift}| = ${dist}$.`,
+            `Solve $x - ${shift} = ${dist}$ and $x - ${shift} = -${dist}$.`,
+            `Write both roots.`
+          ]
+        : [
+            `Вычти $3$ из обеих частей: $|x - ${shift}| = ${dist}$.`,
+            `Рассмотри два случая: $x - ${shift} = ${dist}$ и $x - ${shift} = -${dist}$.`,
+            `Запиши оба корня.`
+          ],
+      explanation: `$|x - ${shift}| = ${dist} \\Rightarrow x_1 = ${r1},\\; x_2 = ${r2}$.`,
+      difficultyTier: tierLabel,
+      isComplexEnding: true
+    };
+  }
+
+  // Для остальных тем строим развёрнутую задачу строго на текущей теме (без ссылок на другие темы)
+  const vTask = generateTaskByKey(key, lang, (complexIdx + 1) % 3);
+  return {
+    ...vTask,
+    prompt: isEn
+      ? `${vTask.prompt}\n\n${isEn ? 'Check every intermediate step carefully.' : ''}`
+      : `Составное задание по теме: ${vTask.prompt}`,
+    hints: [
+      ...(Array.isArray(vTask.hints) ? vTask.hints : []),
+      isEn
+        ? 'Double-check signs and arithmetic at each step before choosing.'
+        : 'На каждом шаге проверь знаки и арифметику перед выбором ответа.'
+    ],
+    difficultyTier: tierLabel,
+    isComplexEnding: true
+  };
+}
+
 function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
   const isEn = lang === 'en';
   const baseCount = 4;
@@ -2605,7 +3702,7 @@ function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
   const isComplexEnding = index >= variedEnd;
 
   if (index < baseCount) {
-    const baseTask = generateTaskByKey(key, lang);
+    const baseTask = generateTaskByKey(key, lang, index % 3);
     return {
       ...baseTask,
       difficultyTier: isEn ? `Core ${index + 1}/${baseCount}` : `Базовая ${index + 1}/${baseCount}`,
@@ -2615,7 +3712,7 @@ function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
 
   if (!isComplexEnding) {
     const variedIdx = index - baseCount;
-    const variedTask = generateVariedTask(key, variedIdx, lang);
+    const variedTask = generateTaskByKey(key, lang, variedIdx);
     return {
       ...variedTask,
       difficultyTier: isEn
@@ -2627,40 +3724,7 @@ function generateGraduatedTask(key, index, totalCount, lang = 'ru') {
 
   const complexCount = Math.max(1, totalCount - variedEnd);
   const complexIdx = index - variedEnd;
-  const allKeys = Object.keys(TASK_GENERATORS);
-  const currentIdx = Math.max(0, allKeys.indexOf(key));
-  const prevKey = allKeys[(currentIdx - 1 - complexIdx + allKeys.length * 2) % allKeys.length];
-
-  const primaryTask = generateVariedTask(key, complexIdx, lang);
-  const secondaryTask = generateTaskByKey(prevKey, lang);
-
-  const combinedPrompt = isEn
-    ? `Multi-step problem (${complexIdx + 1}/${complexCount}): Solve on the current topic — ${primaryTask.prompt}\n\nCheck with a prior topic: ${secondaryTask.explanation}`
-    : `Большая задача (${complexIdx + 1}/${complexCount}): Реши по текущей теме — ${primaryTask.prompt}\n\nСвязка с прошлой темой: ${secondaryTask.explanation}`;
-
-  const combinedHints = [
-    ...(Array.isArray(primaryTask.hints) ? primaryTask.hints : []),
-    isEn
-      ? `Cross-check step: compare with ${secondaryTask.options[secondaryTask.correctIndex]}.`
-      : `Шаг проверки: сверься с результатом прошлой темы (${secondaryTask.options[secondaryTask.correctIndex]}).`
-  ];
-
-  const combinedExplanation = isEn
-    ? `Current topic: ${primaryTask.explanation}\n\nPrior topic link: ${secondaryTask.explanation}`
-    : `Текущая тема: ${primaryTask.explanation}\n\nСвязка с прошлой темой: ${secondaryTask.explanation}`;
-
-  return {
-    patternId: primaryTask.patternId,
-    prompt: combinedPrompt,
-    options: primaryTask.options,
-    correctIndex: primaryTask.correctIndex,
-    hints: combinedHints,
-    explanation: combinedExplanation,
-    difficultyTier: isEn
-      ? `Complex ${complexIdx + 1}/${complexCount}`
-      : `Большая ${complexIdx + 1}/${complexCount}`,
-    isComplexEnding: true
-  };
+  return buildBigCurrentTopicTask(key, complexIdx, complexCount, lang);
 }
 
 function findLessonMeta(moduleId, sublevelId) {
@@ -2735,7 +3799,6 @@ function computeWeakTopics(progress, lang = 'ru') {
     return errItems.slice(0, 3);
   }
 
-  // Если счётчик ошибок пуст, но пройден тест диагностики с провалом (< 60%), подсказываем проваленные разделы
   if (progress.diagnosticResults) {
     const diagWeak = [];
     for (const mod of CURRICULUM) {
@@ -2762,7 +3825,7 @@ function computeWeakTopics(progress, lang = 'ru') {
 }
 
 // ============================================================================
-// 5. ХРАНИЛИЩЕ ПРОГРЕССА, ПЕРЕНОС МЕЖДУ УСТРОЙСТВАМИ И ТЕМЫ
+// 6. ХРАНИЛИЩЕ ПРОГРЕССА, ПЕРЕНОС МЕЖДУ УСТРОЙСТВАМИ И ТЕМЫ
 // ============================================================================
 const STORAGE_KEY = 'algebra89_local_progress_v2';
 
@@ -2954,7 +4017,7 @@ function decodeTransferCode(inputStr) {
 }
 
 // ============================================================================
-// 6. КОМПОНЕНТ ЭКСПОРТА ИТОГОВ СЕССИИ / ДИАГНОСТИКИ
+// 7. КОМПОНЕНТ ЭКСПОРТА ИТОГОВ СЕССИИ / ДИАГНОСТИКИ
 // ============================================================================
 function ExportSummaryBar({ titleText, lines, filenamePrefix, lang }) {
   const [copied, setCopied] = useState(false);
@@ -3050,7 +4113,7 @@ function ExportSummaryBar({ titleText, lines, filenamePrefix, lang }) {
 }
 
 // ============================================================================
-// 7. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ (С ПОИСКОМ) И ПЕРЕНОС ПРОГРЕССА
+// 8. МОДАЛЬНЫЕ ОКНА: СПРАВОЧНИК ФОРМУЛ (С ПОИСКОМ) И ПЕРЕНОС ПРОГРЕССА
 // ============================================================================
 function FormulaModal({ open, onClose, lang, accentTextColor }) {
   const [activeTab, setActiveTab] = useState('all');
@@ -3603,7 +4666,7 @@ function SyncTransferModal({ open, onClose, progress, onImportProgress, lang, ac
 }
 
 // ============================================================================
-// 8. ГЛАВНЫЙ ЭКРАН: СВОДКА, СЛАБЫЕ МЕСТА, ПОИСК, ЯЗЫК, ТЕМЫ И РАЗДЕЛЫ
+// 9. ГЛАВНЫЙ ЭКРАН: СВОДКА, СЛАБЫЕ МЕСТА, ПОИСК, ЯЗЫК, ТЕМЫ И РАЗДЕЛЫ
 // ============================================================================
 function DashboardView({
   progress,
@@ -3803,9 +4866,7 @@ function DashboardView({
                 {lang === 'en' ? 'Topics With Mistakes' : 'Темы с ошибками'}
               </div>
               <h2 className="text-base sm:text-lg font-bold">
-                {lang === 'en'
-                  ? 'Where mistakes happened'
-                  : 'Темы, в которых допущены ошибки'}
+                {lang === 'en' ? 'Where mistakes happened' : 'Темы, в которых допущены ошибки'}
               </h2>
             </div>
 
@@ -4045,57 +5106,65 @@ function DashboardView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              style={{ color: 'var(--text-muted)' }}
-              className="inline-flex items-center gap-1 text-xs font-semibold mr-1"
+            <button
+              onClick={onOpenTransfer}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)'
+              }}
+              className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
-              <Filter className="w-3.5 h-3.5" />
-              {lang === 'en' ? 'Grade:' : 'Класс:'}
-            </span>
-            {[
-              { id: 'all', label: lang === 'en' ? 'All topics' : 'Все темы' },
-              { id: '8', label: lang === 'en' ? 'Grade 8' : '8 класс' },
-              { id: '9', label: lang === 'en' ? 'Grade 9' : '9 класс' }
-            ].map((tab) => {
-              const active = gradeFilter === tab.id;
-              return (
+              <Share2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-text)' }} />
+              {lang === 'en' ? 'Sync / Export' : 'Перенос / Бэкап'}
+            </button>
+
+            {!confirmReset ? (
+              <button
+                onClick={() => setConfirmReset(true)}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)',
+                  color: 'var(--text-muted)'
+                }}
+                className="px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:text-rose-400 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {lang === 'en' ? 'Reset' : 'Сброс'}
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={tab.id}
-                  onClick={() => setGradeFilter(tab.id)}
-                  style={
-                    active
-                      ? {
-                          backgroundColor: 'var(--accent)',
-                          color: accentTextColor,
-                          borderColor: 'var(--accent)'
-                        }
-                      : {
-                          backgroundColor: 'var(--bg-control)',
-                          color: 'var(--text-secondary)',
-                          borderColor: 'var(--border-subtle)'
-                        }
-                  }
-                  className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                  onClick={() => {
+                    onResetProgress();
+                    setConfirmReset(false);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
                 >
-                  {tab.label}
+                  {lang === 'en' ? 'Confirm reset' : 'Да, сбросить'}
                 </button>
-              );
-            })}
+                <button
+                  onClick={() => setConfirmReset(false)}
+                  style={{
+                    backgroundColor: 'var(--bg-control)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)'
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer"
+                >
+                  {lang === 'en' ? 'Cancel' : 'Отмена'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <div
-          className="flex flex-wrap items-center gap-2 pt-1 border-t"
-          style={{ borderColor: 'var(--border-subtle)' }}
-        >
-          <span
-            style={{ color: 'var(--text-muted)' }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold mr-1 pt-2"
-          >
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
             <Palette className="w-4 h-4" />
-            {lang === 'en' ? 'Color theme:' : 'Тема оформления:'}
-          </span>
-          <div className="flex flex-wrap gap-2 pt-2">
+            <span>{lang === 'en' ? 'Color theme:' : 'Тема оформления:'}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {Object.values(COLOR_THEMES).map((theme) => {
               const active = progress.themeId === theme.id;
               return (
@@ -4106,7 +5175,7 @@ function DashboardView({
                     active
                       ? {
                           backgroundColor: 'var(--accent-soft)',
-                          borderColor: 'var(--accent)',
+                          borderColor: 'var(--accent-border)',
                           color: 'var(--text-primary)'
                         }
                       : {
@@ -4115,13 +5184,13 @@ function DashboardView({
                           color: 'var(--text-secondary)'
                         }
                   }
-                  className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <span
-                    className="w-3 h-3 rounded-full shrink-0"
+                    className="w-3 h-3 rounded-full shrink-0 border border-black/20"
                     style={{ backgroundColor: theme.swatch }}
                   />
-                  {getThemeLabel(theme, lang)}
+                  <span>{getThemeLabel(theme, lang)}</span>
                 </button>
               );
             })}
@@ -4133,38 +5202,70 @@ function DashboardView({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
             <Layers className="w-5 h-5" style={{ color: 'var(--accent-text)' }} />
-            {lang === 'en' ? 'Algebra Topics (Grades 8–9)' : 'Темы курса алгебры (8–9 класс)'}
+            {lang === 'en' ? 'Course Modules' : 'Учебные разделы'}
           </h2>
 
-          <div className="relative w-full sm:w-72">
-            <Search
-              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ color: 'var(--text-muted)' }}
-            />
-            <input
-              type="text"
-              value={topicSearch}
-              onChange={(e) => setTopicSearch(e.target.value)}
-              placeholder={
-                lang === 'en' ? 'Search topics or rules...' : 'Поиск по темам и правилам...'
-              }
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div
               style={{
                 backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
+                borderColor: 'var(--border-subtle)'
               }}
-              className="w-full pl-9 pr-8 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none"
-            />
-            {topicSearch && (
-              <button
-                onClick={() => setTopicSearch('')}
-                style={{ color: 'var(--text-muted)' }}
-                className="p-1 rounded-lg hover:opacity-80 cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2"
-                aria-label={lang === 'en' ? 'Clear topic search' : 'Очистить поиск тем'}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl border"
+            >
+              <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                value={topicSearch}
+                onChange={(e) => setTopicSearch(e.target.value)}
+                placeholder={lang === 'en' ? 'Search topic...' : 'Поиск темы...'}
+                style={{ color: 'var(--text-primary)' }}
+                className="bg-transparent text-xs sm:text-sm focus:outline-none w-full sm:w-44"
+              />
+              {topicSearch && (
+                <button
+                  onClick={() => setTopicSearch('')}
+                  style={{ color: 'var(--text-muted)' }}
+                  className="cursor-pointer"
+                  aria-label={lang === 'en' ? 'Clear topic search' : 'Очистить поиск темы'}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 mr-0.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+              {[
+                { id: 'all', label: lang === 'en' ? 'All' : 'Все' },
+                { id: '8', label: lang === 'en' ? 'Grade 8' : '8 класс' },
+                { id: '9', label: lang === 'en' ? 'Grade 9' : '9 класс' }
+              ].map((f) => {
+                const active = gradeFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    onClick={() => setGradeFilter(f.id)}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--accent)',
+                            color: accentTextColor,
+                            borderColor: 'var(--accent)'
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-surface)',
+                            color: 'var(--text-secondary)',
+                            borderColor: 'var(--border-subtle)'
+                          }
+                    }
+                    className="px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -4175,10 +5276,10 @@ function DashboardView({
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-muted)'
             }}
-            className="rounded-2xl border p-8 text-center text-sm space-y-2"
+            className="p-8 rounded-2xl border text-center space-y-2"
           >
-            <div className="font-semibold">
-              {lang === 'en' ? 'No topics match your search' : 'Подходящих тем не найдено'}
+            <div className="text-sm font-semibold">
+              {lang === 'en' ? 'No topics match your search' : 'По вашему запросу темы не найдены'}
             </div>
             <button
               onClick={() => {
@@ -4188,842 +5289,521 @@ function DashboardView({
               style={{ color: 'var(--accent-text)' }}
               className="text-xs font-semibold underline cursor-pointer"
             >
-              {lang === 'en' ? 'Show all topics' : 'Показать все темы'}
+              {lang === 'en' ? 'Reset filters' : 'Сбросить фильтры'}
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {filteredModules.map((mod) => {
-              const originalIdx = CURRICULUM.findIndex((m) => m.id === mod.id);
-              const diagScore = progress.diagnosticResults?.[mod.id];
-              const completedSublevels = mod.sublevels.filter(
-                (s) => (progress.sublevelStats?.[s.id]?.bestCorrect || 0) >= Math.max(1, s.count - 1)
-              ).length;
-
-              return (
-                <div
-                  key={mod.id}
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    borderColor: 'var(--border-subtle)'
-                  }}
-                  className="rounded-2xl border p-4 sm:p-5 space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`text-xs font-bold px-2.5 py-0.5 rounded-lg text-white bg-gradient-to-r ${mod.color}`}
-                        >
-                          {lang === 'en' ? `Section ${originalIdx + 1}` : `Раздел ${originalIdx + 1}`} •{' '}
-                          {getModuleGrade(mod, lang)}
-                        </span>
-                        <span style={{ color: 'var(--text-muted)' }} className="text-xs font-medium">
-                          {lang === 'en'
-                            ? `Completed: ${completedSublevels} of ${mod.sublevels.length}`
-                            : `Освоено тем: ${completedSublevels} из ${mod.sublevels.length}`}
-                        </span>
-                        {typeof diagScore === 'number' && (
-                          <span
-                            style={{
-                              backgroundColor: 'var(--accent-soft)',
-                              color: 'var(--accent-text)'
-                            }}
-                            className="text-xs font-semibold px-2 py-0.5 rounded-lg"
-                          >
-                            {lang === 'en' ? `Test: ${diagScore}%` : `Тест: ${diagScore}%`}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold">
-                        <MathText text={getModuleTitle(mod, lang)} />
-                      </h3>
-                      <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
-                        <MathText text={getModuleDescription(mod, lang)} />
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {mod.filteredSublevels.map((sub) => {
-                      const sIdx = mod.sublevels.findIndex((item) => item.id === sub.id);
-                      const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
-                      const isMastered = st.bestCorrect >= Math.max(1, sub.count - 1);
-                      const subPct =
-                        sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
-                      const isSavedHere =
-                        progress.lastSession?.sublevelId === sub.id &&
-                        (progress.lastSession?.taskIndex || 0) > 0;
-                      const resumeTaskIdx = isSavedHere
-                        ? Math.min(sub.count - 1, Math.max(0, Number(progress.lastSession.taskIndex || 0)))
-                        : 0;
-
-                      return (
-                        <button
-                          key={sub.id}
-                          onClick={() => onStartLesson(mod.id, sub.id, resumeTaskIdx)}
-                          style={{
-                            backgroundColor: 'var(--bg-control)',
-                            borderColor: isMastered ? 'var(--accent-border)' : 'var(--border-subtle)'
-                          }}
-                          className="p-3.5 sm:p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer group"
-                        >
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
-                                {lang === 'en'
-                                  ? `Lesson ${originalIdx + 1}.${sIdx + 1}`
-                                  : `Урок ${originalIdx + 1}.${sIdx + 1}`}
-                              </span>
-                              {isMastered ? (
-                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  {lang === 'en' ? 'Done' : 'Пройдено'}
-                                </span>
-                              ) : isSavedHere ? (
-                                <span style={{ color: 'var(--accent-text)' }} className="text-xs font-semibold">
-                                  {lang === 'en'
-                                    ? `#${resumeTaskIdx + 1}/${sub.count}`
-                                    : `№${resumeTaskIdx + 1}/${sub.count}`}
-                                </span>
-                              ) : (
-                                <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                                  {lang === 'en' ? `${sub.count} problems` : `${sub.count} задач`}
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-sm font-semibold leading-snug">
-                              <MathText text={getSublevelTitle(sub, lang)} />
-                            </div>
-                          </div>
-
-                          <div className="space-y-1.5 pt-1">
-                            <div
-                              className="w-full h-1.5 rounded-full overflow-hidden"
-                              style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
-                            >
-                              <div
-                                className="h-full transition-all"
-                                style={{
-                                  width: `${subPct}%`,
-                                  backgroundColor: isMastered ? '#10b981' : 'var(--accent)'
-                                }}
-                              />
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span style={{ color: 'var(--text-muted)' }} className="text-xs">
-                                {lang === 'en'
-                                  ? `Best: ${st.bestCorrect}/${sub.count} (${subPct}%)`
-                                  : `Рекорд: ${st.bestCorrect}/${sub.count} (${subPct}%)`}
-                              </span>
-                              <span
-                                style={{ color: 'var(--accent-text)' }}
-                                className="inline-flex items-center gap-1 text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
-                              >
-                                {isSavedHere
-                                  ? lang === 'en'
-                                    ? 'Continue'
-                                    : 'Продолжить'
-                                  : lang === 'en'
-                                    ? 'Open'
-                                    : 'Открыть'}
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)'
-        }}
-        className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      >
-        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          {lang === 'en'
-            ? 'Progress is saved in your browser. Use Transfer to move it to another device.'
-            : 'Прогресс хранится в браузере. Чтобы перенести на другое устройство — используй «Перенос».'}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={onOpenTransfer}
-            style={{
-              backgroundColor: 'var(--bg-control)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--text-primary)'
-            }}
-            className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            {lang === 'en' ? 'Transfer' : 'Перенос'}
-          </button>
-
-          {!confirmReset ? (
-            <button
-              onClick={() => setConfirmReset(true)}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)'
-              }}
-              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              {lang === 'en' ? 'Reset progress' : 'Сбросить прогресс'}
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  onResetProgress();
-                  setConfirmReset(false);
-                }}
-                className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 cursor-pointer"
-              >
-                {lang === 'en' ? 'Confirm reset' : 'Подтвердить сброс'}
-              </button>
-              <button
-                onClick={() => setConfirmReset(false)}
+          <div className="space-y-4">
+            {filteredModules.map((mod) => (
+              <div
+                key={mod.id}
                 style={{
-                  backgroundColor: 'var(--bg-control)',
+                  backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)'
                 }}
-                className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
+                className="rounded-2xl border p-4 sm:p-5 space-y-4"
               >
-                {lang === 'en' ? 'Cancel' : 'Отмена'}
-              </button>
-            </div>
-          )}
-        </div>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-block w-2.5 h-2.5 rounded-full bg-gradient-to-r ${mod.color}`}
+                      />
+                      <span style={{ color: 'var(--text-muted)' }} className="text-xs font-semibold">
+                        {getModuleGrade(mod, lang)}
+                      </span>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold">
+                      <MathText text={getModuleTitle(mod, lang)} />
+                    </h3>
+                    <p style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm">
+                      <MathText text={getModuleDescription(mod, lang)} />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {mod.filteredSublevels.map((sub) => {
+                    const st = progress.sublevelStats?.[sub.id] || {
+                      bestCorrect: 0,
+                      lastCorrect: 0,
+                      attempts: 0
+                    };
+                    const bestPct =
+                      sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
+                    const errCount = Number(progress.mistakeCounts?.[sub.generatorKey] || 0);
+
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => onStartLesson(mod.id, sub.id, 0)}
+                        style={{
+                          backgroundColor: 'var(--bg-control)',
+                          borderColor: 'var(--border-subtle)'
+                        }}
+                        className="group p-4 rounded-xl border text-left flex flex-col justify-between gap-3 hover:opacity-95 transition cursor-pointer"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span style={{ color: 'var(--text-muted)' }}>
+                              {lang === 'en'
+                                ? `${sub.count} problems`
+                                : `${sub.count} задач`}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {errCount > 0 && (
+                                <span className="font-bold text-amber-400">
+                                  {lang === 'en' ? `${errCount} err` : `ош: ${errCount}`}
+                                </span>
+                              )}
+                              <span
+                                className="font-bold"
+                                style={{
+                                  color: bestPct >= 80 ? '#34d399' : 'var(--accent-text)'
+                                }}
+                              >
+                                {bestPct}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-sm font-bold leading-snug">
+                            <MathText text={getSublevelTitle(sub, lang)} />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div
+                            className="w-full h-1.5 rounded-full overflow-hidden"
+                            style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
+                          >
+                            <div
+                              className="h-full transition-all duration-300"
+                              style={{
+                                width: `${bestPct}%`,
+                                backgroundColor: bestPct >= 80 ? '#10b981' : 'var(--accent)'
+                              }}
+                            />
+                          </div>
+                          <div
+                            className="text-xs font-semibold flex items-center justify-between"
+                            style={{ color: 'var(--accent-text)' }}
+                          >
+                            <span>
+                              {st.attempts > 0
+                                ? lang === 'en'
+                                  ? 'Practice again'
+                                  : 'Повторить тему'
+                                : lang === 'en'
+                                  ? 'Start topic'
+                                  : 'Начать тему'}
+                            </span>
+                            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 9. ТРЕНАЖЁР УРОКА, МИКСА И РАБОТЫ НАД ОШИБКАМИ
+// 10. ЭКРАН УРОКА / МИКСА / РАБОТЫ НАД ОШИБКАМИ
 // ============================================================================
-function PracticeSessionView({
+function LessonView({
   mode,
   moduleId,
   sublevelId,
   initialTaskIndex,
-  initialCorrectCount = 0,
-  initialAnsweredCount = 0,
-  weakPatterns,
-  mistakeCounts = {},
+  initialCorrectCount,
   lang,
   accentTextColor,
-  onBack,
-  onOpenFormulas,
-  onRecordResult,
-  onUpdateCheckpoint,
-  onSelectLesson
+  onExitToDashboard,
+  onRecordAnswer,
+  onCompleteSublevel,
+  onSyncSessionPosition
 }) {
-  const lessonMeta = useMemo(() => findLessonMeta(moduleId, sublevelId), [moduleId, sublevelId]);
+  const { module: currentModule, sublevel: currentSublevel } = useMemo(
+    () => findLessonMeta(moduleId, sublevelId),
+    [moduleId, sublevelId]
+  );
 
-  const errorKeysSorted = useMemo(() => {
-    const entries = Object.entries(mistakeCounts || {})
-      .filter(([k, cnt]) => Boolean(TASK_GENERATORS[k]) && Number(cnt) > 0)
-      .sort((a, b) => Number(b[1]) - Number(a[1]));
-    if (entries.length > 0) {
-      return entries.map(([k]) => k);
-    }
-    return (weakPatterns || []).filter((k) => Boolean(TASK_GENERATORS[k]));
-  }, [mistakeCounts, weakPatterns]);
+  const mixKeys = useMemo(
+    () => ['m1_s3', 'm2_s2', 'm3_s3', 'm4_s1', 'm5_s1', 'm6_s1', 'm7_s1'],
+    []
+  );
 
-  const totalTasks =
-    mode === 'lesson'
-      ? lessonMeta.sublevel.count
-      : mode === 'mistakes'
-        ? Math.max(1, errorKeysSorted.length)
-        : 5;
+  const [sessionSeed, setSessionSeed] = useState(0);
 
-  const buildInitialQueue = useMemo(() => {
-    return () => {
-      const allKeys = Object.keys(TASK_GENERATORS);
+  const tasks = useMemo(() => {
+    void sessionSeed;
+    const result = [];
+    let prevSignature = '';
 
-      if (mode === 'mistakes') {
-        if (errorKeysSorted.length === 0) {
-          return [];
+    if (mode === 'mix') {
+      for (let i = 0; i < 5; i++) {
+        const key = mixKeys[(i + randInt(0, mixKeys.length - 1)) % mixKeys.length];
+        const meta = findLessonMetaByGeneratorKey(key);
+        let taskObj = generateTaskByKey(key, lang);
+        let guard = 0;
+        while (`${taskObj.variantTag}|${taskObj.prompt}` === prevSignature && guard < 4) {
+          taskObj = generateTaskByKey(key, lang);
+          guard++;
         }
-        return errorKeysSorted.map((key) => generateTaskByKey(key, lang));
-      }
-
-      if (mode === 'mix') {
-        const queue = [];
-        for (let i = 0; i < totalTasks; i++) {
-          const useWeak = errorKeysSorted.length > 0 && i % 2 === 0;
-          const key = useWeak
-            ? errorKeysSorted[i % errorKeysSorted.length]
-            : allKeys[Math.floor(Math.random() * allKeys.length)];
-          queue.push(generateTaskByKey(key, lang));
-        }
-        return queue;
-      }
-
-      const queue = [];
-      for (let i = 0; i < totalTasks; i++) {
-        queue.push(generateGraduatedTask(lessonMeta.sublevel.generatorKey, i, totalTasks, lang));
-      }
-      return queue;
-    };
-  }, [mode, errorKeysSorted, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
-
-  const [tasks, setTasks] = useState(buildInitialQueue);
-  const safeStartIdx =
-    typeof initialTaskIndex === 'number' && initialTaskIndex >= 0 && initialTaskIndex < Math.max(1, totalTasks)
-      ? initialTaskIndex
-      : 0;
-  const safeInitCorrect =
-    mode === 'lesson' ? Math.min(totalTasks, Math.max(0, Number(initialCorrectCount || 0))) : 0;
-  const safeInitAnswered =
-    mode === 'lesson' ? Math.min(totalTasks, Math.max(0, Number(initialAnsweredCount || 0))) : 0;
-
-  const [currentIndex, setCurrentIndex] = useState(safeStartIdx);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [hintsShown, setHintsShown] = useState(0);
-  const [sessionCorrect, setSessionCorrect] = useState(safeInitCorrect);
-  const [sessionAnswered, setSessionAnswered] = useState(safeInitAnswered);
-  const [fixedInMistakes, setFixedInMistakes] = useState([]);
-  const [mistakeTopicsHit, setMistakeTopicsHit] = useState([]);
-  const [isCompleted, setIsCompleted] = useState(false);
-
-  const currentTask = tasks[currentIndex] || tasks[0];
-  const lastSavedCheckpointRef = useRef('');
-
-  useEffect(() => {
-    if (mode !== 'lesson') return;
-    if (isCompleted) {
-      const doneKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:completed`;
-      if (lastSavedCheckpointRef.current !== doneKey) {
-        lastSavedCheckpointRef.current = doneKey;
-        onUpdateCheckpoint({
-          moduleId: lessonMeta.module.id,
-          sublevelId: lessonMeta.sublevel.id,
-          taskIndex: 0,
-          sessionCorrectCount: 0,
-          sessionAnsweredCount: 0
+        prevSignature = `${taskObj.variantTag}|${taskObj.prompt}`;
+        result.push({
+          ...taskObj,
+          generatorKey: key,
+          topicTitle: getSublevelTitle(meta.sublevel, lang),
+          moduleTitle: getModuleTitle(meta.module, lang),
+          difficultyTier: lang === 'en' ? `Mix ${i + 1}/5` : `Микс ${i + 1}/5`,
+          isComplexEnding: false
         });
       }
-      return;
+      return result;
     }
 
-    const checkpointKey = `${lessonMeta.module.id}:${lessonMeta.sublevel.id}:${currentIndex}:${sessionCorrect}:${sessionAnswered}`;
-    if (lastSavedCheckpointRef.current !== checkpointKey) {
-      lastSavedCheckpointRef.current = checkpointKey;
-      onUpdateCheckpoint({
-        moduleId: lessonMeta.module.id,
-        sublevelId: lessonMeta.sublevel.id,
+    if (mode === 'mistakes') {
+      const keysToPractice =
+        Array.isArray(sublevelId) && sublevelId.length > 0 ? sublevelId : mixKeys.slice(0, 5);
+      const totalMistakeTasks = Math.max(5, keysToPractice.length);
+      for (let i = 0; i < totalMistakeTasks; i++) {
+        const key = keysToPractice[i % keysToPractice.length];
+        const meta = findLessonMetaByGeneratorKey(key);
+        let taskObj = generateTaskByKey(key, lang);
+        let guard = 0;
+        while (`${taskObj.variantTag}|${taskObj.prompt}` === prevSignature && guard < 4) {
+          taskObj = generateTaskByKey(key, lang);
+          guard++;
+        }
+        prevSignature = `${taskObj.variantTag}|${taskObj.prompt}`;
+        result.push({
+          ...taskObj,
+          generatorKey: key,
+          topicTitle: getSublevelTitle(meta.sublevel, lang),
+          moduleTitle: getModuleTitle(meta.module, lang),
+          difficultyTier:
+            lang === 'en'
+              ? `Error drill ${i + 1}/${totalMistakeTasks}`
+              : `Над ошибками ${i + 1}/${totalMistakeTasks}`,
+          isComplexEnding: false
+        });
+      }
+      return result;
+    }
+
+    const total = currentSublevel.count || TASKS_PER_SUBLEVEL;
+    for (let i = 0; i < total; i++) {
+      let gradTask = generateGraduatedTask(currentSublevel.generatorKey, i, total, lang);
+      let guard = 0;
+      while (
+        i < total - 3 &&
+        `${gradTask.variantTag}|${gradTask.prompt}` === prevSignature &&
+        guard < 4
+      ) {
+        gradTask = generateGraduatedTask(currentSublevel.generatorKey, i, total, lang);
+        guard++;
+      }
+      prevSignature = `${gradTask.variantTag}|${gradTask.prompt}`;
+      result.push({
+        ...gradTask,
+        generatorKey: currentSublevel.generatorKey,
+        topicTitle: getSublevelTitle(currentSublevel, lang),
+        moduleTitle: getModuleTitle(currentModule, lang)
+      });
+    }
+    return result;
+  }, [mode, sublevelId, currentModule, currentSublevel, mixKeys, lang, sessionSeed]);
+
+  const safeInitialIdx =
+    mode === 'lesson' &&
+    typeof initialTaskIndex === 'number' &&
+    initialTaskIndex >= 0 &&
+    initialTaskIndex < tasks.length
+      ? initialTaskIndex
+      : 0;
+
+  const [currentIndex, setCurrentIndex] = useState(safeInitialIdx);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [correctCount, setCorrectCount] = useState(
+    mode === 'lesson' && typeof initialCorrectCount === 'number' ? initialCorrectCount : 0
+  );
+  const [isFinished, setIsFinished] = useState(false);
+  const completedSavedRef = useRef(false);
+
+  useEffect(() => {
+    const startIdx =
+      mode === 'lesson' &&
+      typeof initialTaskIndex === 'number' &&
+      initialTaskIndex >= 0 &&
+      initialTaskIndex < tasks.length
+        ? initialTaskIndex
+        : 0;
+    setCurrentIndex(startIdx);
+    setSelectedOption(null);
+    setIsSubmitted(false);
+    setHintLevel(0);
+    setCorrectCount(
+      mode === 'lesson' && typeof initialCorrectCount === 'number' ? initialCorrectCount : 0
+    );
+    setIsFinished(false);
+    completedSavedRef.current = false;
+  }, [mode, moduleId, sublevelId, tasks.length, initialTaskIndex, initialCorrectCount, sessionSeed]);
+
+  useEffect(() => {
+    if (mode === 'lesson' && !isFinished && typeof onSyncSessionPosition === 'function') {
+      onSyncSessionPosition({
+        moduleId: currentModule.id,
+        sublevelId: currentSublevel.id,
         taskIndex: currentIndex,
-        sessionCorrectCount: sessionCorrect,
-        sessionAnsweredCount: sessionAnswered
+        sessionCorrectCount: correctCount,
+        sessionAnsweredCount: currentIndex + (isSubmitted ? 1 : 0)
       });
     }
   }, [
     mode,
-    isCompleted,
-    lessonMeta.module.id,
-    lessonMeta.sublevel.id,
+    isFinished,
+    currentModule.id,
+    currentSublevel.id,
     currentIndex,
-    sessionCorrect,
-    sessionAnswered,
-    onUpdateCheckpoint
+    correctCount,
+    isSubmitted,
+    onSyncSessionPosition
   ]);
 
-  const handleChooseOption = (idx) => {
-    if (isSubmitted || isCompleted || !currentTask) return;
-    setSelectedOption(idx);
-    setIsSubmitted(true);
-
-    const isRight = idx === currentTask.correctIndex;
-    const nextCorrectCount = isRight ? sessionCorrect + 1 : sessionCorrect;
-    const nextAnsweredCount = sessionAnswered + 1;
-    setSessionAnswered(nextAnsweredCount);
-    if (isRight) {
-      setSessionCorrect(nextCorrectCount);
-      if (mode === 'mistakes' && currentTask.patternId) {
-        setFixedInMistakes((prev) =>
-          prev.includes(currentTask.patternId) ? prev : [...prev, currentTask.patternId]
-        );
-      }
-    } else {
-      const meta = findLessonMetaByGeneratorKey(currentTask.patternId);
-      const label = getSublevelTitle(meta.sublevel, lang).replace(/\$/g, '');
-      setMistakeTopicsHit((prev) => (prev.includes(label) ? prev : [...prev, label]));
-    }
-
-    onRecordResult({
-      mode,
-      moduleId: lessonMeta.module.id,
-      sublevelId: lessonMeta.sublevel.id,
-      patternId: currentTask.patternId,
-      isRight,
-      sessionCorrectCount: nextCorrectCount
-    });
-  };
-
-  const handleRevealHint = () => {
-    if (!currentTask?.hints) return;
-    setHintsShown((prev) => Math.min(currentTask.hints.length, prev + 1));
-  };
-
-  const handleSimilarExample = () => {
-    if (!currentTask) return;
-    const similarTask = currentTask.isComplexEnding
-      ? generateGraduatedTask(currentTask.patternId, currentIndex, totalTasks, lang)
-      : generateTaskByKey(currentTask.patternId, lang);
-    setTasks((prev) => {
-      const next = [...prev];
-      next[currentIndex] = similarTask;
-      return next;
-    });
-    setSelectedOption(null);
-    setIsSubmitted(false);
-    setHintsShown(0);
-  };
-
-  const handleNextTask = () => {
-    if (currentIndex + 1 >= totalTasks) {
-      setIsCompleted(true);
-      return;
-    }
-    setCurrentIndex((prev) => prev + 1);
-    setSelectedOption(null);
-    setIsSubmitted(false);
-    setHintsShown(0);
-  };
-
-  const handleRestartSameTopic = () => {
-    setTasks(buildInitialQueue());
-    setCurrentIndex(0);
-    setSelectedOption(null);
-    setIsSubmitted(false);
-    setHintsShown(0);
-    setSessionCorrect(0);
-    setSessionAnswered(0);
-    setFixedInMistakes([]);
-    setMistakeTopicsHit([]);
-    setIsCompleted(false);
-    if (mode === 'lesson') {
-      onUpdateCheckpoint({
-        moduleId: lessonMeta.module.id,
-        sublevelId: lessonMeta.sublevel.id,
-        taskIndex: 0,
-        sessionCorrectCount: 0,
-        sessionAnsweredCount: 0
-      });
-    }
-  };
+  const currentTask = tasks[currentIndex] || tasks[0];
+  const hints = Array.isArray(currentTask?.hints) ? currentTask.hints : [];
+  const totalTasks = tasks.length;
 
   useEffect(() => {
-    const onKeyDown = (e) => {
-      if (isCompleted || !currentTask) return;
-      if (!isSubmitted && ['1', '2', '3', '4'].includes(e.key)) {
-        const idx = Number(e.key) - 1;
-        if (idx >= 0 && idx < currentTask.options.length) {
-          e.preventDefault();
-          handleChooseOption(idx);
-        }
-      } else if (isSubmitted && (e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault();
-        handleNextTask();
+    if (isFinished && !completedSavedRef.current) {
+      completedSavedRef.current = true;
+      if (mode === 'lesson') {
+        onCompleteSublevel(currentSublevel.id, correctCount, totalTasks);
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
+    }
+  }, [isFinished, mode, currentSublevel.id, correctCount, totalTasks, onCompleteSublevel]);
 
-  if (mode === 'mistakes' && tasks.length === 0 && !isCompleted) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <div
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)'
-          }}
-          className="rounded-2xl border p-6 sm:p-8 text-center space-y-4"
-        >
-          <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-400">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <h2 className="text-xl font-bold">
-            {lang === 'en' ? 'No recorded mistakes left' : 'Зафиксированных ошибок нет'}
-          </h2>
-          <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-            {lang === 'en'
-              ? 'Topics with mistakes will appear here automatically when a mistake happens in lessons or mixed review.'
-              : 'Темы с ошибками появятся здесь автоматически, если ты ошибёшься в уроке или миксе.'}
-          </p>
-          <div className="pt-2">
-            <button
-              onClick={onBack}
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: accentTextColor
-              }}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
-            >
-              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const handleCheck = () => {
+    if (selectedOption === null || isSubmitted || !currentTask) return;
+    const isRight = selectedOption === currentTask.correctIndex;
+    setIsSubmitted(true);
+    if (isRight) {
+      setCorrectCount((c) => c + 1);
+    }
+    onRecordAnswer(currentTask.generatorKey, isRight);
+  };
 
-  if (isCompleted) {
-    const denom = Math.max(1, sessionAnswered);
-    const accuracy = sessionAnswered > 0 ? Math.min(100, Math.round((sessionCorrect / denom) * 100)) : 0;
+  const handleNext = () => {
+    if (currentIndex + 1 < totalTasks) {
+      setCurrentIndex((idx) => idx + 1);
+      setSelectedOption(null);
+      setIsSubmitted(false);
+      setHintLevel(0);
+    } else {
+      setIsFinished(true);
+    }
+  };
+
+  const handleRestartSession = () => {
+    setSessionSeed((s) => s + 1);
+  };
+
+  if (isFinished) {
+    const pct = totalTasks > 0 ? Math.round((correctCount / totalTasks) * 100) : 0;
     const sessionTitle =
-      mode === 'mistakes'
+      mode === 'mix'
         ? lang === 'en'
-          ? 'Error Review Session'
-          : 'Работа над ошибками'
-        : mode === 'mix'
+          ? 'Mixed Review'
+          : 'Микс-повторение'
+        : mode === 'mistakes'
           ? lang === 'en'
-            ? 'Mixed Review Session'
-            : 'Микс-повторение'
-          : getSublevelTitle(lessonMeta.sublevel, lang).replace(/\$/g, '');
+            ? 'Error Review'
+            : 'Работа над ошибками'
+          : getSublevelTitle(currentSublevel, lang);
 
-    const summaryLines = [
-      lang === 'en' ? `Mode/Topic: ${sessionTitle}` : `Режим/Тема: ${sessionTitle}`,
-      lang === 'en'
-        ? `Correct: ${sessionCorrect} of ${totalTasks} (${accuracy}%)`
-        : `Верно: ${sessionCorrect} из ${totalTasks} (${accuracy}%)`,
-      mistakeTopicsHit.length > 0
-        ? lang === 'en'
-          ? `Topics with errors: ${mistakeTopicsHit.join(', ')}`
-          : `Темы с ошибками: ${mistakeTopicsHit.join(', ')}`
-        : lang === 'en'
-          ? 'Topics with errors: none'
-          : 'Темы с ошибками: нет'
+    const exportLines = [
+      `${lang === 'en' ? 'Mode/Topic' : 'Раздел/Тема'}: ${sessionTitle}`,
+      `${lang === 'en' ? 'Result' : 'Результат'}: ${correctCount} / ${totalTasks} (${pct}%)`
     ];
 
-    const nextSublevel =
-      mode === 'lesson'
-        ? (() => {
-            const idx = lessonMeta.module.sublevels.findIndex((s) => s.id === lessonMeta.sublevel.id);
-            if (idx >= 0 && idx + 1 < lessonMeta.module.sublevels.length) {
-              return {
-                moduleId: lessonMeta.module.id,
-                sublevel: lessonMeta.module.sublevels[idx + 1]
-              };
-            }
-            const mIdx = CURRICULUM.findIndex((m) => m.id === lessonMeta.module.id);
-            if (mIdx >= 0 && mIdx + 1 < CURRICULUM.length) {
-              const nextM = CURRICULUM[mIdx + 1];
-              return {
-                moduleId: nextM.id,
-                sublevel: nextM.sublevels[0]
-              };
-            }
-            return null;
-          })()
-        : null;
-
     return (
-      <div className="max-w-2xl mx-auto space-y-5">
-        <div
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--accent-border)'
-          }}
-          className="rounded-2xl border p-5 sm:p-8 text-center space-y-5"
-        >
-          <div
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              color: 'var(--accent-text)'
-            }}
-            className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
-          >
-            <Trophy className="w-7 h-7" />
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="text-xl sm:text-2xl font-bold">
-              {mode === 'mistakes'
-                ? lang === 'en'
-                  ? 'Error review complete'
-                  : 'Работа над ошибками завершена'
-                : mode === 'mix'
-                  ? lang === 'en'
-                    ? 'Mixed review complete'
-                    : 'Микс-повторение завершено'
-                  : lang === 'en'
-                    ? 'Lesson complete'
-                    : 'Урок завершён'}
-            </h2>
-            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              {mode === 'lesson' ? (
-                <MathText text={getSublevelTitle(lessonMeta.sublevel, lang)} />
-              ) : lang === 'en' ? (
-                'Great practice for long-term recall and eliminating recurring mistakes.'
-              ) : (
-                'Отличная тренировка памяти и закрепление сложных примеров.'
-              )}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
-            <div
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)'
-              }}
-              className="p-3.5 rounded-xl border"
-            >
-              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
-                {lang === 'en' ? 'Correct' : 'Верно решено'}
-              </div>
-              <div className="text-xl font-bold mt-0.5">
-                {sessionCorrect} / {totalTasks}
-              </div>
-            </div>
-            <div
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)'
-              }}
-              className="p-3.5 rounded-xl border"
-            >
-              <div style={{ color: 'var(--text-muted)' }} className="text-xs">
-                {lang === 'en' ? 'Accuracy' : 'Точность'}
-              </div>
-              <div className="text-xl font-bold mt-0.5">{accuracy}%</div>
-            </div>
-          </div>
-
-          {mode === 'mistakes' && fixedInMistakes.length > 0 && (
-            <div
-              style={{
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                borderColor: 'rgba(16, 185, 129, 0.35)',
-                color: '#6ee7b7'
-              }}
-              className="p-3.5 rounded-xl border text-xs sm:text-sm font-semibold text-left space-y-1"
-            >
-              <div>
-                {lang === 'en'
-                  ? `Practiced & improved (${fixedInMistakes.length}):`
-                  : `Проработано и улучшено (${fixedInMistakes.length}):`}
-              </div>
-              <div className="text-xs opacity-90">
-                {fixedInMistakes
-                  .map((k) => getSublevelTitle(findLessonMetaByGeneratorKey(k).sublevel, lang).replace(/\$/g, ''))
-                  .join(' • ')}
-              </div>
-            </div>
-          )}
-
-          <ExportSummaryBar
-            titleText={
-              lang === 'en'
-                ? `Algebra 8–9 Session Summary (${accuracy}%)`
-                : `Итоги сессии по алгебре 8–9 (${accuracy}%)`
-            }
-            lines={summaryLines}
-            filenamePrefix={`algebra-${mode}`}
-            lang={lang}
-          />
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button
-              onClick={onBack}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)'
-              }}
-              className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
-            >
-              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
-            </button>
-            <button
-              onClick={handleRestartSameTopic}
-              style={{
-                backgroundColor: 'var(--bg-surface-elevated)',
-                borderColor: 'var(--border-strong)'
-              }}
-              className="px-4 py-2.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {lang === 'en' ? 'Practice again with new numbers' : 'Ещё раз с новыми числами'}
-            </button>
-            {nextSublevel && (
-              <button
-                onClick={() => onSelectLesson(nextSublevel.moduleId, nextSublevel.sublevel.id, 0)}
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  color: accentTextColor
-                }}
-                className="px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-              >
-                {lang === 'en' ? 'Next lesson' : 'Следующий урок'}
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const isCorrectChoice = isSubmitted && selectedOption === currentTask.correctIndex;
-  const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
-  const theoryText = getSublevelTheory(lessonMeta.sublevel, lang);
-  const taskTopicMeta = findLessonMetaByGeneratorKey(currentTask.patternId);
-  const currentPatternErrCount = Number(mistakeCounts?.[currentTask.patternId] || 0);
-
-  return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          onClick={onBack}
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)'
-          }}
-          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
-        >
-          {lang === 'en' ? '← All topics' : '← Все темы'}
-        </button>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)'
-            }}
-            className="px-3 py-2 rounded-xl border text-xs font-semibold"
-          >
-            {lang === 'en'
-              ? `Problem ${currentIndex + 1} of ${totalTasks} • solved: ${sessionCorrect}`
-              : `Задача ${currentIndex + 1} из ${totalTasks} • верно: ${sessionCorrect}`}
-          </span>
-          <button
-            onClick={onOpenFormulas}
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--accent-text)'
-            }}
-            className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-          >
-            <BookOpen className="w-4 h-4" />
-            {lang === 'en' ? 'Formulas' : 'Формулы'}
-          </button>
-        </div>
-      </div>
-
-      <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
-        <div
-          className="h-full transition-all duration-300"
-          style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
-        />
-      </div>
-
       <div
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="rounded-2xl border p-4 sm:p-7 space-y-6"
+        className="rounded-2xl border p-5 sm:p-8 text-center space-y-6 max-w-2xl mx-auto"
       >
-        {mode === 'lesson' && theoryText && (
-          <div
-            style={{
-              backgroundColor: 'var(--bg-control)',
-              borderColor: 'var(--accent-border)'
-            }}
-            className="p-4 rounded-xl border space-y-1.5"
-          >
-            <div
-              style={{ color: 'var(--accent-text)' }}
-              className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              {lang === 'en' ? 'Topic summary' : 'Краткая теория к микротеме'}
-            </div>
-            <p style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm leading-relaxed">
-              <MathText text={theoryText} />
-            </p>
-          </div>
-        )}
+        <div
+          style={{
+            backgroundColor: 'var(--accent-soft)',
+            color: 'var(--accent-text)'
+          }}
+          className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center"
+        >
+          <Trophy className="w-8 h-8" />
+        </div>
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-              {mode === 'mistakes' ? (
-                <>
-                  {lang === 'en' ? 'Error review' : 'Работа над ошибками'} •{' '}
-                  <MathText text={getSublevelTitle(taskTopicMeta.sublevel, lang)} />
-                  {currentPatternErrCount > 0 && (
-                    <span className="ml-2 text-amber-400">
-                      ({lang === 'en' ? `${currentPatternErrCount} mistakes` : `ошибок: ${currentPatternErrCount}`})
-                    </span>
-                  )}
-                </>
-              ) : mode === 'mix' ? (
-                lang === 'en' ? 'Mixed review' : 'Микс-повторение'
-              ) : (
-                <>
-                  <MathText text={getModuleTitle(lessonMeta.module, lang)} /> •{' '}
-                  <MathText text={getSublevelTitle(lessonMeta.sublevel, lang)} />
-                </>
-              )}
-            </div>
-            {currentTask.difficultyTier && (
-              <span
-                style={{
-                  backgroundColor: currentTask.isComplexEnding ? 'var(--accent)' : 'var(--accent-soft)',
-                  color: currentTask.isComplexEnding ? accentTextColor : 'var(--accent-text)'
-                }}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg"
-              >
-                {currentTask.difficultyTier}
-              </span>
-            )}
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+            {mode === 'mix'
+              ? lang === 'en'
+                ? 'Mixed review completed'
+                : 'Микс-тренировка завершена'
+              : mode === 'mistakes'
+                ? lang === 'en'
+                  ? 'Error review completed'
+                  : 'Работа над ошибками завершена'
+                : lang === 'en'
+                  ? 'Topic completed'
+                  : 'Тема пройдена'}
           </div>
-          <div className="text-lg sm:text-2xl font-bold leading-snug">
-            <MathText text={currentTask.prompt} block />
+          <h2 className="text-2xl font-bold">
+            {lang === 'en' ? `Score: ${correctCount} of ${totalTasks}` : `Результат: ${correctCount} из ${totalTasks}`}
+          </h2>
+          <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+            {lang === 'en'
+              ? `Accuracy: ${pct}%. Progress has been saved automatically.`
+              : `Точность: ${pct}%. Прогресс автоматически сохранён.`}
+          </p>
+        </div>
+
+        <ExportSummaryBar
+          titleText={lang === 'en' ? 'Practice Summary' : 'Итоги тренировки'}
+          lines={exportLines}
+          filenamePrefix="algebra-practice"
+          lang={lang}
+        />
+
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <button
+            onClick={handleRestartSession}
+            style={{
+              backgroundColor: 'var(--bg-surface-elevated)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)'
+            }}
+            className="px-5 py-3 rounded-xl border font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            {lang === 'en' ? 'Practice again' : 'Решить ещё раз'}
+          </button>
+          <button
+            onClick={onExitToDashboard}
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: accentTextColor
+            }}
+            className="px-5 py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
+          >
+            {lang === 'en' ? 'Back to course' : 'К списку тем'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const progressPct = Math.round(((currentIndex + (isSubmitted ? 1 : 0)) / totalTasks) * 100);
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+          <span>
+            {mode === 'mix'
+              ? lang === 'en'
+                ? 'Mixed Review'
+                : 'Микс-повторение'
+              : mode === 'mistakes'
+                ? lang === 'en'
+                  ? 'Error Review'
+                  : 'Работа над ошибками'
+                : `${getModuleTitle(currentModule, lang)} • ${getSublevelTitle(currentSublevel, lang)}`}
+          </span>
+          <span>
+            {lang === 'en'
+              ? `Problem ${currentIndex + 1} of ${totalTasks}`
+              : `Задача ${currentIndex + 1} из ${totalTasks}`}
+          </span>
+        </div>
+        <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
+          <div
+            className="h-full transition-all duration-300"
+            style={{ width: `${progressPct}%`, backgroundColor: 'var(--accent)' }}
+          />
+        </div>
+      </div>
+
+      {mode === 'lesson' && (
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="rounded-2xl border p-4 sm:p-5 space-y-1.5"
+        >
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+            {lang === 'en' ? 'Topic Rule' : 'Краткая теория к микротеме'}
           </div>
+          <div style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+            <MathText text={getSublevelTheory(currentSublevel, lang)} />
+          </div>
+        </div>
+      )}
+
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: currentTask.isComplexEnding ? 'var(--accent-border)' : 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-5 sm:p-6 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span style={{ color: 'var(--text-muted)' }} className="font-semibold">
+            <MathText text={`${currentTask.moduleTitle} • ${currentTask.topicTitle}`} />
+          </span>
+          <span
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              color: 'var(--accent-text)'
+            }}
+            className="px-2.5 py-1 rounded-lg font-semibold"
+          >
+            {currentTask.difficultyTier}
+          </span>
+        </div>
+
+        <div className="text-base sm:text-lg font-semibold leading-relaxed">
+          <MathText text={currentTask.prompt} block />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {currentTask.options.map((opt, idx) => {
             const isSelected = selectedOption === idx;
-            const isRightOption = idx === currentTask.correctIndex;
+            const isCorrectOpt = idx === currentTask.correctIndex;
 
-            let borderColor = 'var(--border-strong)';
+            let borderColor = 'var(--border-subtle)';
             let bgColor = 'var(--bg-control)';
-            let badgeBg = 'var(--bg-surface-elevated)';
-            let badgeText = 'var(--text-secondary)';
+            let textColor = 'var(--text-primary)';
 
             if (isSubmitted) {
-              if (isRightOption) {
+              if (isCorrectOpt) {
                 borderColor = '#10b981';
                 bgColor = 'rgba(16, 185, 129, 0.14)';
-                badgeBg = '#10b981';
-                badgeText = '#ffffff';
-              } else if (isSelected) {
+                textColor = '#6ee7b7';
+              } else if (isSelected && !isCorrectOpt) {
                 borderColor = '#f43f5e';
                 bgColor = 'rgba(244, 63, 94, 0.14)';
-                badgeBg = '#f43f5e';
-                badgeText = '#ffffff';
+                textColor = '#fda4af';
               }
             } else if (isSelected) {
               borderColor = 'var(--accent)';
@@ -5034,29 +5814,28 @@ function PracticeSessionView({
               <button
                 key={idx}
                 disabled={isSubmitted}
-                onClick={() => handleChooseOption(idx)}
+                onClick={() => setSelectedOption(idx)}
                 style={{
+                  borderColor,
                   backgroundColor: bgColor,
-                  borderColor
+                  color: textColor
                 }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 disabled:cursor-default cursor-pointer min-h-[58px] overflow-hidden touch-manipulation"
+                className="p-3.5 sm:p-4 rounded-xl border text-left font-medium text-sm sm:text-base flex items-center gap-3 transition cursor-pointer disabled:cursor-default"
               >
                 <span
                   style={{
-                    backgroundColor: badgeBg,
-                    color: badgeText
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    color: 'var(--text-muted)'
                   }}
-                  className="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
                 >
                   {idx + 1}
                 </span>
-                <span className="text-sm sm:text-base font-semibold flex-1 overflow-hidden">
+                <span className="flex-1">
                   <MathText text={opt} />
                 </span>
-                {isSubmitted && isRightOption && (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                )}
-                {isSubmitted && isSelected && !isRightOption && (
+                {isSubmitted && isCorrectOpt && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
+                {isSubmitted && isSelected && !isCorrectOpt && (
                   <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
                 )}
               </button>
@@ -5064,41 +5843,38 @@ function PracticeSessionView({
           })}
         </div>
 
-        {!isSubmitted && Array.isArray(currentTask.hints) && currentTask.hints.length > 0 && (
-          <div className="space-y-3 pt-1">
+        {!isSubmitted && hints.length > 0 && (
+          <div className="space-y-2 pt-1">
             <button
-              onClick={handleRevealHint}
-              disabled={hintsShown >= currentTask.hints.length}
+              onClick={() => setHintLevel((h) => Math.min(hints.length, h + 1))}
+              disabled={hintLevel >= hints.length}
               style={{
                 backgroundColor: 'var(--bg-control)',
                 borderColor: 'var(--border-subtle)',
-                color: hintsShown >= currentTask.hints.length ? 'var(--text-muted)' : 'var(--accent-text)'
+                color: 'var(--text-secondary)'
               }}
-              className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-50 cursor-pointer disabled:cursor-default"
             >
-              <Lightbulb className="w-4 h-4" />
-              {hintsShown < currentTask.hints.length
-                ? lang === 'en'
-                  ? `Step hint (${hintsShown}/${currentTask.hints.length})`
-                  : `Пошаговая подсказка (${hintsShown}/${currentTask.hints.length})`
-                : lang === 'en'
-                  ? 'All hints shown'
-                  : 'Все подсказки открыты'}
+              <Lightbulb className="w-4 h-4 text-amber-400" />
+              {lang === 'en'
+                ? `Step hint (${hintLevel}/${hints.length})`
+                : `Пошаговая подсказка (${hintLevel}/${hints.length})`}
             </button>
 
-            {hintsShown > 0 && (
-              <div className="space-y-2">
-                {currentTask.hints.slice(0, hintsShown).map((hint, hIdx) => (
-                  <div
-                    key={hIdx}
-                    style={{
-                      backgroundColor: 'var(--accent-soft)',
-                      borderColor: 'var(--accent-border)',
-                      color: 'var(--text-primary)'
-                    }}
-                    className="p-3.5 rounded-xl border text-xs sm:text-sm"
-                  >
-                    <MathText text={hint} />
+            {hintLevel > 0 && (
+              <div
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+                className="p-3.5 rounded-xl border space-y-1.5 text-xs sm:text-sm"
+              >
+                {hints.slice(0, hintLevel).map((hText, i) => (
+                  <div key={i} style={{ color: 'var(--text-secondary)' }}>
+                    <span className="font-bold mr-1.5" style={{ color: 'var(--accent-text)' }}>
+                      {i + 1}.
+                    </span>
+                    <MathText text={hText} />
                   </div>
                 ))}
               </div>
@@ -5109,626 +5885,564 @@ function PracticeSessionView({
         {isSubmitted && (
           <div
             style={{
-              backgroundColor: isCorrectChoice ? 'rgba(16, 185, 129, 0.10)' : 'rgba(244, 63, 94, 0.10)',
-              borderColor: isCorrectChoice
-                ? 'rgba(16, 185, 129, 0.35)'
-                : 'rgba(244, 63, 94, 0.35)'
+              backgroundColor:
+                selectedOption === currentTask.correctIndex
+                  ? 'rgba(16, 185, 129, 0.10)'
+                  : 'rgba(244, 63, 94, 0.10)',
+              borderColor:
+                selectedOption === currentTask.correctIndex
+                  ? 'rgba(16, 185, 129, 0.35)'
+                  : 'rgba(244, 63, 94, 0.35)'
             }}
-            className="p-4 sm:p-5 rounded-xl border space-y-4"
+            className="p-4 rounded-xl border space-y-1.5"
           >
-            <div className="flex items-start gap-2.5">
-              {isCorrectChoice ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <XCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
-              )}
-              <div className="space-y-1 text-sm">
-                <div className="font-bold">
-                  {isCorrectChoice
-                    ? lang === 'en'
-                      ? 'Correct!'
-                      : 'Верно!'
-                    : lang === 'en'
-                      ? 'Not quite — step-by-step breakdown:'
-                      : 'Есть ошибка — разберём шаг за шагом:'}
-                </div>
-                <div style={{ color: 'var(--text-secondary)' }}>
-                  <MathText text={currentTask.explanation} />
-                </div>
-              </div>
+            <div
+              className="text-sm font-bold"
+              style={{
+                color: selectedOption === currentTask.correctIndex ? '#6ee7b7' : '#fda4af'
+              }}
+            >
+              {selectedOption === currentTask.correctIndex
+                ? lang === 'en'
+                  ? 'Correct!'
+                  : 'Верно!'
+                : lang === 'en'
+                  ? 'Not quite — check the solution'
+                  : 'Неверно — разбор решения'}
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-              {!isCorrectChoice ? (
-                <button
-                  onClick={handleSimilarExample}
-                  style={{
-                    backgroundColor: 'var(--bg-surface)',
-                    borderColor: 'var(--border-strong)',
-                    color: 'var(--text-primary)'
-                  }}
-                  className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  {lang === 'en' ? 'Try a similar problem' : 'Решить похожий пример'}
-                </button>
-              ) : (
-                <div />
-              )}
-
-              <button
-                onClick={handleNextTask}
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  color: accentTextColor
-                }}
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 cursor-pointer"
-              >
-                {currentIndex + 1 >= totalTasks
-                  ? lang === 'en'
-                    ? 'Finish session'
-                    : 'Завершить сессию'
-                  : lang === 'en'
-                    ? 'Next problem'
-                    : 'Следующая задача'}
-                <ChevronRight className="w-4 h-4" />
-              </button>
+            <div style={{ color: 'var(--text-secondary)' }} className="text-xs sm:text-sm">
+              <MathText text={currentTask.explanation} />
             </div>
           </div>
         )}
+
+        <div className="flex items-center justify-between gap-3 pt-2">
+          <button
+            onClick={onExitToDashboard}
+            style={{
+              backgroundColor: 'var(--bg-control)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)'
+            }}
+            className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
+          >
+            {lang === 'en' ? 'Exit' : 'Выйти'}
+          </button>
+
+          {!isSubmitted ? (
+            <button
+              onClick={handleCheck}
+              disabled={selectedOption === null}
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
+              }}
+              className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-40 hover:opacity-95 transition cursor-pointer disabled:cursor-default"
+            >
+              {lang === 'en' ? 'Check answer' : 'Проверить'}
+            </button>
+          ) : (
+            <button
+              onClick={handleNext}
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
+              }}
+              className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 hover:opacity-95 transition cursor-pointer"
+            >
+              <span>
+                {currentIndex + 1 < totalTasks
+                  ? lang === 'en'
+                    ? 'Next problem'
+                    : 'Следующая задача'
+                  : lang === 'en'
+                    ? 'Finish'
+                    : 'Завершить'}
+              </span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 10. ДИАГНОСТИЧЕСКИЙ ТЕСТ ПО ВСЕМ МОДУЛЯМ 8–9 КЛАССА
+// 11. ЭКРАН ДИАГНОСТИКИ
 // ============================================================================
-function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentTextColor }) {
+function DiagnosticView({ lang, accentTextColor, onExitToDashboard, onSaveDiagnostic, onStartLesson }) {
   const questions = useMemo(() => {
-    const list = [];
-    CURRICULUM.forEach((mod) => {
-      const sampleKeys = mod.sublevels.slice(0, 2).map((s) => s.generatorKey);
-      sampleKeys.forEach((key) => {
-        const task = generateTaskByKey(key, lang);
-        list.push({
-          ...task,
-          moduleId: mod.id,
-          moduleTitle: getModuleTitle(mod, lang)
-        });
-      });
+    const sampleKeys = [
+      { moduleId: 'mod1', key: 'm1_s3' },
+      { moduleId: 'mod2', key: 'm2_s2' },
+      { moduleId: 'mod3', key: 'm3_s3' },
+      { moduleId: 'mod4', key: 'm4_s1' },
+      { moduleId: 'mod5', key: 'm5_s1' },
+      { moduleId: 'mod6', key: 'm6_s1' },
+      { moduleId: 'mod7', key: 'm7_s1' }
+    ];
+    return sampleKeys.map((item) => {
+      const task = generateTaskByKey(item.key, lang);
+      const mod = CURRICULUM.find((m) => m.id === item.moduleId) || CURRICULUM[0];
+      return {
+        ...task,
+        moduleId: mod.id,
+        moduleTitle: getModuleTitle(mod, lang),
+        sublevelId: mod.sublevels[0]?.id || 'm1_s1'
+      };
     });
-    return list;
   }, [lang]);
 
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [finished, setFinished] = useState(false);
+  const [chosen, setChosen] = useState(null);
+  const [answersByModule, setAnswersByModule] = useState({});
+  const [done, setDone] = useState(false);
 
-  const currentQ = questions[step];
+  const currentQ = questions[step] || questions[0];
 
-  const handleAnswer = (idx) => {
-    if (selected !== null) return;
-    setSelected(idx);
-    const isRight = idx === currentQ.correctIndex;
-    const nextAnswers = [...answers, { moduleId: currentQ.moduleId, isRight }];
-    setAnswers(nextAnswers);
-
-    setTimeout(() => {
-      if (step + 1 < questions.length) {
-        setStep((prev) => prev + 1);
-        setSelected(null);
-      } else {
-        const scores = {};
-        CURRICULUM.forEach((m) => {
-          const modAns = nextAnswers.filter((a) => a.moduleId === m.id);
-          const rightCount = modAns.filter((a) => a.isRight).length;
-          scores[m.id] = modAns.length > 0 ? Math.round((rightCount / modAns.length) * 100) : 0;
-        });
-        onSaveDiagnostic(scores);
-        setFinished(true);
-      }
-    }, 320);
+  const handleAnswer = (optIdx) => {
+    if (chosen !== null) return;
+    setChosen(optIdx);
+    const isRight = optIdx === currentQ.correctIndex;
+    setAnswersByModule((prev) => ({
+      ...prev,
+      [currentQ.moduleId]: isRight ? 100 : 0
+    }));
   };
 
-  if (finished) {
-    const scores = {};
-    CURRICULUM.forEach((m) => {
-      const modAns = answers.filter((a) => a.moduleId === m.id);
-      const rightCount = modAns.filter((a) => a.isRight).length;
-      scores[m.id] = modAns.length > 0 ? Math.round((rightCount / modAns.length) * 100) : 0;
-    });
+  const handleNext = () => {
+    if (step + 1 < questions.length) {
+      setStep((s) => s + 1);
+      setChosen(null);
+    } else {
+      onSaveDiagnostic(answersByModule);
+      setDone(true);
+    }
+  };
 
-    const totalRight = answers.filter((a) => a.isRight).length;
-    const overallPct = questions.length > 0 ? Math.round((totalRight / questions.length) * 100) : 0;
-    const priorityModule = CURRICULUM.find((m) => scores[m.id] < 100) || CURRICULUM[0];
+  if (done) {
+    const scores = Object.values(answersByModule);
+    const avgPct =
+      scores.length > 0
+        ? Math.round(scores.reduce((a, b) => a + b, 0) / questions.length)
+        : 0;
 
-    const diagLines = [
-      lang === 'en'
-        ? `Overall score: ${totalRight}/${questions.length} (${overallPct}%)`
-        : `Общий результат: ${totalRight}/${questions.length} (${overallPct}%)`,
-      ...CURRICULUM.map((m, i) => {
-        const title = getModuleTitle(m, lang).replace(/\$/g, '');
-        return `${i + 1}. ${title}: ${scores[m.id] ?? 0}%`;
-      })
+    const weakModules = questions.filter((q) => !answersByModule[q.moduleId]);
+
+    const exportLines = [
+      `${lang === 'en' ? 'Overall score' : 'Общий балл'}: ${avgPct}%`,
+      ...questions.map(
+        (q) =>
+          `${q.moduleTitle}: ${answersByModule[q.moduleId] ? (lang === 'en' ? 'OK' : 'Верно') : lang === 'en' ? 'Needs work' : 'Требует повторения'}`
+      )
     ];
 
     return (
-      <div className="max-w-3xl mx-auto space-y-5">
-        <div
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)'
-          }}
-          className="rounded-2xl border p-5 sm:p-8 space-y-6"
-        >
-          <div className="space-y-1">
-            <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-              {lang === 'en' ? 'Diagnostic Results' : 'Итоги диагностики'}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold">
-              {lang === 'en'
-                ? `Grades 8–9 Topic Map (${overallPct}%)`
-                : `Карта тем 8–9 классов (${overallPct}%)`}
-            </h2>
-            <p style={{ color: 'var(--text-muted)' }} className="text-sm">
-              {lang === 'en'
-                ? 'Select any topic to jump straight into practice.'
-                : 'Нажми на любую тему, чтобы сразу перейти к практике.'}
-            </p>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)'
+        }}
+        className="rounded-2xl border p-5 sm:p-7 max-w-2xl mx-auto space-y-6"
+      >
+        <div className="space-y-1.5 text-center">
+          <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--accent-text)' }}>
+            {lang === 'en' ? 'Diagnostic Results' : 'Итоги диагностики'}
           </div>
+          <h2 className="text-2xl font-bold">
+            {lang === 'en' ? `Score: ${avgPct}%` : `Общий результат: ${avgPct}%`}
+          </h2>
+        </div>
 
-          <div className="space-y-3">
-            {CURRICULUM.map((m, idx) => {
-              const pct = scores[m.id] ?? 0;
-              return (
-                <div
-                  key={m.id}
+        <div className="space-y-2.5">
+          {questions.map((q) => {
+            const ok = Boolean(answersByModule[q.moduleId]);
+            return (
+              <div
+                key={q.moduleId}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+                className="p-3.5 rounded-xl border flex items-center justify-between gap-3"
+              >
+                <span className="text-sm font-semibold">
+                  <MathText text={q.moduleTitle} />
+                </span>
+                <span
+                  className="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0"
                   style={{
-                    backgroundColor: 'var(--bg-control)',
-                    borderColor: 'var(--border-subtle)'
+                    backgroundColor: ok ? 'rgba(16, 185, 129, 0.15)' : 'rgba(244, 63, 94, 0.15)',
+                    color: ok ? '#6ee7b7' : '#fda4af'
                   }}
-                  className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold">
-                      {idx + 1}. <MathText text={getModuleTitle(m, lang)} />
-                    </div>
-                    <div className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
-                      {lang === 'en' ? `Score: ${pct}%` : `Результат: ${pct}%`}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => onJumpToTopic(m.id, m.sublevels[0].id)}
-                    style={{
-                      backgroundColor: 'var(--bg-surface-elevated)',
-                      borderColor: 'var(--border-strong)'
-                    }}
-                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
-                  >
-                    {lang === 'en' ? 'Practice topic' : 'К практике темы'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                  {ok ? (lang === 'en' ? 'Passed' : 'Верно') : lang === 'en' ? 'Review' : 'Повторить'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
 
-          <ExportSummaryBar
-            titleText={
-              lang === 'en'
-                ? `Algebra 8–9 Diagnostic (${overallPct}%)`
-                : `Диагностика по алгебре 8–9 (${overallPct}%)`
-            }
-            lines={diagLines}
-            filenamePrefix="algebra-diagnostic"
-            lang={lang}
-          />
+        <ExportSummaryBar
+          titleText={lang === 'en' ? 'Diagnostic Summary' : 'Результаты диагностики'}
+          lines={exportLines}
+          filenamePrefix="algebra-diagnostic"
+          lang={lang}
+        />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 justify-end">
+          {weakModules[0] && (
             <button
-              onClick={onBack}
+              onClick={() => onStartLesson(weakModules[0].moduleId, weakModules[0].sublevelId, 0)}
               style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)'
+                backgroundColor: 'var(--bg-surface-elevated)',
+                borderColor: 'var(--accent-border)',
+                color: 'var(--accent-text)'
               }}
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
             >
-              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
+              {lang === 'en' ? 'Practice weak topic →' : 'Начать слабую тему →'}
             </button>
-            <button
-              onClick={() => onJumpToTopic(priorityModule.id, priorityModule.sublevels[0].id)}
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: accentTextColor
-              }}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
-            >
-              {lang === 'en' ? 'Start recommended topic' : 'Начать рекомендованную тему'}
-            </button>
-          </div>
+          )}
+          <button
+            onClick={onExitToDashboard}
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: accentTextColor
+            }}
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+          >
+            {lang === 'en' ? 'Back to course' : 'К списку тем'}
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          onClick={onBack}
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)'
-          }}
-          className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
-        >
-          {lang === 'en' ? '← All topics' : '← Все темы'}
-        </button>
-        <span style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm font-semibold">
-          {lang === 'en'
-            ? `Diagnostic • ${step + 1} of ${questions.length}`
-            : `Диагностика • ${step + 1} из ${questions.length}`}
+    <div
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)'
+      }}
+      className="rounded-2xl border p-5 sm:p-6 max-w-2xl mx-auto space-y-5"
+    >
+      <div className="flex items-center justify-between text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+        <span>
+          <MathText text={currentQ.moduleTitle} />
+        </span>
+        <span>
+          {step + 1} / {questions.length}
         </span>
       </div>
 
-      <div
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)'
-        }}
-        className="rounded-2xl border p-4 sm:p-7 space-y-6"
-      >
-        <div className="space-y-1.5">
-          <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
-            <MathText text={currentQ.moduleTitle} />
-          </div>
-          <div className="text-lg sm:text-2xl font-bold leading-snug">
-            <MathText text={currentQ.prompt} block />
-          </div>
-        </div>
+      <div className="text-base sm:text-lg font-semibold">
+        <MathText text={currentQ.prompt} block />
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {currentQ.options.map((opt, idx) => {
-            const isPicked = selected === idx;
-            return (
-              <button
-                key={idx}
-                disabled={selected !== null}
-                onClick={() => handleAnswer(idx)}
-                style={{
-                  backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
-                  borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
-                }}
-                className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 cursor-pointer min-h-[58px] overflow-hidden touch-manipulation"
-              >
-                <span
-                  style={{
-                    backgroundColor: 'var(--bg-surface-elevated)',
-                    color: 'var(--text-secondary)'
-                  }}
-                  className="w-7 h-7 rounded-lg text-xs font-bold flex items-center justify-center shrink-0"
-                >
-                  {idx + 1}
-                </span>
-                <span className="text-sm sm:text-base font-semibold flex-1 overflow-hidden">
-                  <MathText text={opt} />
-                </span>
-              </button>
-            );
-          })}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {currentQ.options.map((opt, idx) => {
+          const isPicked = chosen === idx;
+          const isRightOpt = idx === currentQ.correctIndex;
+          let borderColor = 'var(--border-subtle)';
+          let bgColor = 'var(--bg-control)';
+          if (chosen !== null) {
+            if (isRightOpt) {
+              borderColor = '#10b981';
+              bgColor = 'rgba(16, 185, 129, 0.14)';
+            } else if (isPicked) {
+              borderColor = '#f43f5e';
+              bgColor = 'rgba(244, 63, 94, 0.14)';
+            }
+          }
+          return (
+            <button
+              key={idx}
+              disabled={chosen !== null}
+              onClick={() => handleAnswer(idx)}
+              style={{ borderColor, backgroundColor: bgColor, color: 'var(--text-primary)' }}
+              className="p-3.5 rounded-xl border text-left text-sm sm:text-base font-medium cursor-pointer disabled:cursor-default"
+            >
+              <MathText text={opt} />
+            </button>
+          );
+        })}
+      </div>
+
+      {chosen !== null && (
+        <div
+          style={{
+            backgroundColor: 'var(--bg-control)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+          className="p-3.5 rounded-xl border text-xs sm:text-sm"
+        >
+          <MathText text={currentQ.explanation} />
         </div>
+      )}
+
+      <div className="flex items-center justify-between pt-1">
+        <button
+          onClick={onExitToDashboard}
+          style={{
+            backgroundColor: 'var(--bg-control)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)'
+          }}
+          className="px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer"
+        >
+          {lang === 'en' ? 'Cancel' : 'Отмена'}
+        </button>
+
+        <button
+          onClick={handleNext}
+          disabled={chosen === null}
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: accentTextColor
+          }}
+          className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-default"
+        >
+          {step + 1 < questions.length
+            ? lang === 'en'
+              ? 'Next'
+              : 'Далее'
+            : lang === 'en'
+              ? 'See results'
+              : 'Итоги'}
+        </button>
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 11. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
+// 12. КОРНЕВОЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
 // ============================================================================
 export default function App() {
-  const [progress, setProgress] = useState(loadProgress);
+  const [progress, setProgress] = useState(() => loadProgress());
   const [view, setView] = useState('dashboard');
-  const [sessionConfig, setSessionConfig] = useState({
+  const [activeLesson, setActiveLesson] = useState({
     mode: 'lesson',
     moduleId: 'mod1',
     sublevelId: 'm1_s1',
-    taskIndex: 0,
-    sessionCorrectCount: 0,
-    sessionAnsweredCount: 0
+    initialTaskIndex: 0,
+    initialCorrectCount: 0
   });
   const [formulasOpen, setFormulasOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
   const lang = progress.lang === 'en' ? 'en' : 'ru';
-  const activeTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
-  const accentTextColor = getAccentButtonTextColor(activeTheme);
+  const currentTheme = COLOR_THEMES[progress.themeId] || COLOR_THEMES.beigeDark;
+  const accentTextColor = getAccentButtonTextColor(currentTheme);
 
-  const updateProgress = (updater) => {
-    setProgress((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      writeProgressToStorage(next);
-      return next;
+  useEffect(() => {
+    writeProgressToStorage(progress);
+  }, [progress]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    Object.entries(currentTheme.vars).forEach(([prop, val]) => {
+      root.style.setProperty(prop, val);
     });
-  };
+  }, [currentTheme]);
 
   const handleSelectLang = (nextLang) => {
-    const normalized = nextLang === 'en' ? 'en' : 'ru';
-    updateProgress((prev) => ({
+    setProgress((prev) => ({
       ...prev,
-      lang: normalized
+      lang: nextLang === 'en' ? 'en' : 'ru'
     }));
   };
 
   const handleSelectTheme = (themeId) => {
     if (!COLOR_THEMES[themeId]) return;
-    updateProgress((prev) => ({
+    setProgress((prev) => ({
       ...prev,
       themeId
     }));
   };
 
-  const handleStartLesson = (moduleId, sublevelId, startTaskIndex = 0) => {
-    const found = findLessonMeta(moduleId, sublevelId);
-    const hasSavedHere =
-      progress.lastSession?.sublevelId === found.sublevel.id &&
-      Number(progress.lastSession?.taskIndex || 0) === Number(startTaskIndex || 0);
+  const handleRecordAnswer = (generatorKey, isCorrect) => {
+    setProgress((prev) => {
+      const nextStreak = isCorrect ? prev.streak + 1 : 0;
+      const nextSolved = isCorrect ? prev.totalSolved + 1 : prev.totalSolved;
+      const prevCounts = prev.mistakeCounts || {};
+      const nextCounts = { ...prevCounts };
 
-    setSessionConfig({
-      mode: 'lesson',
-      moduleId: found.module.id,
-      sublevelId: found.sublevel.id,
-      taskIndex: Number(startTaskIndex || 0),
-      sessionCorrectCount: hasSavedHere ? Number(progress.lastSession?.sessionCorrectCount || 0) : 0,
-      sessionAnsweredCount: hasSavedHere ? Number(progress.lastSession?.sessionAnsweredCount || 0) : 0
-    });
-    setView('session');
-  };
-
-  const handleStartDiagnostic = () => {
-    setView('diagnostic');
-  };
-
-  const handleStartMix = () => {
-    setSessionConfig({
-      mode: 'mix',
-      moduleId: 'mod1',
-      sublevelId: 'm1_s1',
-      taskIndex: 0,
-      sessionCorrectCount: 0,
-      sessionAnsweredCount: 0
-    });
-    setView('session');
-  };
-
-  const handleStartMistakes = () => {
-    setSessionConfig({
-      mode: 'mistakes',
-      moduleId: 'mod1',
-      sublevelId: 'm1_s1',
-      taskIndex: 0,
-      sessionCorrectCount: 0,
-      sessionAnsweredCount: 0
-    });
-    setView('session');
-  };
-
-  const handleUpdateCheckpoint = ({
-    moduleId,
-    sublevelId,
-    taskIndex,
-    sessionCorrectCount,
-    sessionAnsweredCount
-  }) => {
-    updateProgress((prev) => {
-      const isResetCheckpoint =
-        Number(taskIndex || 0) === 0 &&
-        Number(sessionCorrectCount || 0) === 0 &&
-        Number(sessionAnsweredCount || 0) === 0;
-
-      if (isResetCheckpoint) {
-        if (!prev.lastSession || prev.lastSession.sublevelId !== sublevelId) {
-          return prev;
-        }
-        return {
-          ...prev,
-          lastSession: null
-        };
-      }
-
-      const prevSession = prev.lastSession;
-      if (
-        prevSession &&
-        prevSession.sublevelId === sublevelId &&
-        Number(prevSession.taskIndex || 0) === Number(taskIndex || 0) &&
-        Number(prevSession.sessionCorrectCount || 0) === Number(sessionCorrectCount || 0) &&
-        Number(prevSession.sessionAnsweredCount || 0) === Number(sessionAnsweredCount || 0)
-      ) {
-        return prev;
-      }
-
-      return {
-        ...prev,
-        lastSession: {
-          moduleId,
-          sublevelId,
-          taskIndex: Number(taskIndex || 0),
-          sessionCorrectCount: Number(sessionCorrectCount || 0),
-          sessionAnsweredCount: Number(sessionAnsweredCount || 0)
-        }
-      };
-    });
-  };
-
-  const handleRecordResult = ({
-    mode,
-    sublevelId,
-    patternId,
-    isRight,
-    sessionCorrectCount
-  }) => {
-    updateProgress((prev) => {
-      const nextStreak = isRight ? prev.streak + 1 : 0;
-      const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
-      const nextCounts = { ...(prev.mistakeCounts || {}) };
-
-      if (!isRight && patternId) {
-        nextCounts[patternId] = (nextCounts[patternId] || 0) + 1;
-      } else if (isRight && mode === 'mistakes' && patternId && nextCounts[patternId]) {
-        nextCounts[patternId] = Math.max(0, nextCounts[patternId] - 1);
-        if (nextCounts[patternId] === 0) {
-          delete nextCounts[patternId];
-        }
+      if (!isCorrect && generatorKey) {
+        nextCounts[generatorKey] = Number(nextCounts[generatorKey] || 0) + 1;
       }
 
       const nextWeak = Object.keys(nextCounts).slice(0, 20);
-      const nextSubstats = { ...prev.sublevelStats };
-
-      if (mode === 'lesson' && sublevelId) {
-        const currentStat = nextSubstats[sublevelId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
-        const reportedCorrect =
-          typeof sessionCorrectCount === 'number'
-            ? sessionCorrectCount
-            : currentStat.lastCorrect + (isRight ? 1 : 0);
-
-        nextSubstats[sublevelId] = {
-          bestCorrect: Math.max(currentStat.bestCorrect, reportedCorrect),
-          lastCorrect: reportedCorrect,
-          attempts: currentStat.attempts + (isRight ? 1 : 0)
-        };
-      }
 
       return {
         ...prev,
         streak: nextStreak,
-        totalSolved: nextTotalSolved,
-        sublevelStats: nextSubstats,
-        weakPatterns: nextWeak,
-        mistakeCounts: nextCounts
+        totalSolved: nextSolved,
+        mistakeCounts: nextCounts,
+        weakPatterns: nextWeak
       };
     });
   };
 
-  const handleSaveDiagnostic = (scores) => {
-    updateProgress((prev) => ({
+  const handleCompleteSublevel = (subId, sessionCorrect, totalTasks) => {
+    setProgress((prev) => {
+      const existing = prev.sublevelStats?.[subId] || {
+        bestCorrect: 0,
+        lastCorrect: 0,
+        attempts: 0
+      };
+      const clamped = Math.min(totalTasks, Math.max(0, Number(sessionCorrect || 0)));
+      return {
+        ...prev,
+        sublevelStats: {
+          ...prev.sublevelStats,
+          [subId]: {
+            bestCorrect: Math.max(existing.bestCorrect, clamped),
+            lastCorrect: clamped,
+            attempts: existing.attempts + 1
+          }
+        }
+      };
+    });
+  };
+
+  const handleSyncSessionPosition = (sessionInfo) => {
+    setProgress((prev) => ({
       ...prev,
-      diagnosticResults: scores
+      lastSession: sessionInfo
     }));
   };
 
-  const handleImportProgress = (importedData) => {
-    updateProgress((prev) => mergeProgressData(prev, importedData));
+  const handleSaveDiagnostic = (resultsObj) => {
+    setProgress((prev) => ({
+      ...prev,
+      diagnosticResults: resultsObj
+    }));
+  };
+
+  const handleImportProgress = (incomingData) => {
+    setProgress((prev) => mergeProgressData(prev, incomingData));
   };
 
   const handleResetProgress = () => {
-    updateProgress((prev) => ({
+    const fresh = {
       ...DEFAULT_PROGRESS,
-      lang: prev.lang,
-      themeId: prev.themeId
-    }));
-    setView('dashboard');
+      lang,
+      themeId: currentTheme.id
+    };
+    setProgress(fresh);
+    writeProgressToStorage(fresh);
   };
 
-  const activeErrorPatternsCount = useMemo(() => {
+  const handleStartLesson = (modId, subId, startTaskIndex = 0) => {
+    const found = findLessonMeta(modId, subId);
+    const savedSession = progress.lastSession;
+    const isSameSavedSublevel =
+      savedSession &&
+      savedSession.sublevelId === found.sublevel.id &&
+      startTaskIndex > 0;
+
+    setActiveLesson({
+      mode: 'lesson',
+      moduleId: found.module.id,
+      sublevelId: found.sublevel.id,
+      initialTaskIndex: startTaskIndex,
+      initialCorrectCount: isSameSavedSublevel ? Number(savedSession.sessionCorrectCount || 0) : 0
+    });
+    setView('lesson');
+  };
+
+  const handleStartMix = () => {
+    setActiveLesson({
+      mode: 'mix',
+      moduleId: 'mod1',
+      sublevelId: 'm1_s1',
+      initialTaskIndex: 0,
+      initialCorrectCount: 0
+    });
+    setView('lesson');
+  };
+
+  const handleStartMistakes = () => {
     const counts = progress.mistakeCounts || {};
-    return Object.values(counts).reduce((acc, v) => acc + (Number(v) > 0 ? 1 : 0), 0);
-  }, [progress.mistakeCounts]);
+    const mistakeKeys = Object.entries(counts)
+      .filter(([, cnt]) => Number(cnt) > 0)
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .map(([k]) => k);
+
+    const fallbackKeys =
+      Array.isArray(progress.weakPatterns) && progress.weakPatterns.length > 0
+        ? progress.weakPatterns
+        : ['m1_s3', 'm2_s2', 'm3_s3', 'm4_s1', 'm7_s1'];
+
+    setActiveLesson({
+      mode: 'mistakes',
+      moduleId: 'mod1',
+      sublevelId: mistakeKeys.length > 0 ? mistakeKeys : fallbackKeys,
+      initialTaskIndex: 0,
+      initialCorrectCount: 0
+    });
+    setView('lesson');
+  };
 
   return (
     <div
       style={{
-        ...activeTheme.vars,
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen flex flex-col transition-colors duration-200 overflow-x-hidden"
+      className="min-h-screen transition-colors duration-200"
     >
       <header
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        className="sticky top-0 z-30 border-b backdrop-blur-xs"
       >
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <button
             onClick={() => setView('dashboard')}
-            className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
+            className="flex items-center gap-2.5 text-left hover:opacity-90 cursor-pointer min-w-0"
           >
             <div
               style={{
-                backgroundColor: 'var(--accent)',
-                color: accentTextColor
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--accent-text)'
               }}
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             >
               <Calculator className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="text-sm sm:text-base font-bold tracking-tight truncate">
-                {lang === 'en' ? 'Algebra 8–9' : 'Алгебра 8–9'}
-              </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block truncate">
-                {lang === 'en'
-                  ? 'Practice, diagnostics & formulas'
-                  : 'Практика, диагностика и справочник формул'}
+            <div className="truncate">
+              <div className="text-sm sm:text-base font-bold truncate">
+                {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              onClick={handleStartMistakes}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: activeErrorPatternsCount > 0 ? 'rgba(245, 158, 11, 0.5)' : 'var(--border-subtle)',
-                color: activeErrorPatternsCount > 0 ? '#fbbf24' : 'var(--text-secondary)'
-              }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-              title={lang === 'en' ? 'Error review' : 'Работа над ошибками'}
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">
-                {lang === 'en' ? 'Mistakes' : 'Ошибки'}
-              </span>
-              {activeErrorPatternsCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-bold">
-                  {activeErrorPatternsCount}
-                </span>
-              )}
-            </button>
-
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setFormulasOpen(true)}
               style={{
                 backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              <span className="hidden sm:inline">{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
-            </button>
-
-            <button
-              onClick={() => setTransferOpen(true)}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)'
-              }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-              title={lang === 'en' ? 'Transfer progress' : 'Перенести прогресс'}
-            >
-              <Share2 className="w-4 h-4" />
-              <span className="hidden lg:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
+              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -5737,7 +6451,7 @@ export default function App() {
             onSelectLang={handleSelectLang}
             onSelectTheme={handleSelectTheme}
             onStartLesson={handleStartLesson}
-            onStartDiagnostic={handleStartDiagnostic}
+            onStartDiagnostic={() => setView('diagnostic')}
             onStartMix={handleStartMix}
             onStartMistakes={handleStartMistakes}
             onOpenFormulas={() => setFormulasOpen(true)}
@@ -5746,35 +6460,29 @@ export default function App() {
           />
         )}
 
-        {view === 'session' && (
-          <PracticeSessionView
-            key={`${sessionConfig.mode}-${sessionConfig.moduleId}-${sessionConfig.sublevelId}-${sessionConfig.taskIndex}-${lang}`}
-            mode={sessionConfig.mode}
-            moduleId={sessionConfig.moduleId}
-            sublevelId={sessionConfig.sublevelId}
-            initialTaskIndex={sessionConfig.taskIndex}
-            initialCorrectCount={sessionConfig.sessionCorrectCount}
-            initialAnsweredCount={sessionConfig.sessionAnsweredCount}
-            weakPatterns={progress.weakPatterns}
-            mistakeCounts={progress.mistakeCounts}
+        {view === 'lesson' && (
+          <LessonView
+            mode={activeLesson.mode}
+            moduleId={activeLesson.moduleId}
+            sublevelId={activeLesson.sublevelId}
+            initialTaskIndex={activeLesson.initialTaskIndex}
+            initialCorrectCount={activeLesson.initialCorrectCount}
             lang={lang}
             accentTextColor={accentTextColor}
-            onBack={() => setView('dashboard')}
-            onOpenFormulas={() => setFormulasOpen(true)}
-            onRecordResult={handleRecordResult}
-            onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={(modId, subId, tIdx = 0) => handleStartLesson(modId, subId, tIdx)}
+            onExitToDashboard={() => setView('dashboard')}
+            onRecordAnswer={handleRecordAnswer}
+            onCompleteSublevel={handleCompleteSublevel}
+            onSyncSessionPosition={handleSyncSessionPosition}
           />
         )}
 
         {view === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${lang}`}
-            onBack={() => setView('dashboard')}
-            onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
-            onSaveDiagnostic={handleSaveDiagnostic}
             lang={lang}
             accentTextColor={accentTextColor}
+            onExitToDashboard={() => setView('dashboard')}
+            onSaveDiagnostic={handleSaveDiagnostic}
+            onStartLesson={(modId, subId, idx) => handleStartLesson(modId, subId, idx)}
           />
         )}
       </main>
