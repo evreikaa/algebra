@@ -2701,53 +2701,64 @@ function computeCourseStats(progress) {
 }
 
 function computeWeakTopics(progress, lang = 'ru') {
-  const weakList = [];
-  const weakSet = new Set(Array.isArray(progress.weakPatterns) ? progress.weakPatterns : []);
   const counts = progress.mistakeCounts || {};
+  const errItems = [];
 
   for (const mod of CURRICULUM) {
     for (const sub of mod.sublevels) {
-      const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
-      const bestPct = sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
-      const diagPct =
-        typeof progress.diagnosticResults?.[mod.id] === 'number'
-          ? progress.diagnosticResults[mod.id]
-          : null;
       const errCount = Number(counts[sub.generatorKey] || 0);
-      const hasPatternError = weakSet.has(sub.generatorKey) || errCount > 0;
-
-      const effectivePct =
-        st.attempts > 0
-          ? bestPct
-          : diagPct !== null
-            ? diagPct
-            : hasPatternError
-              ? 20
-              : null;
-
-      if (effectivePct !== null && (effectivePct < 80 || hasPatternError)) {
-        weakList.push({
+      if (errCount > 0) {
+        const st = progress.sublevelStats?.[sub.id] || { bestCorrect: 0, attempts: 0 };
+        const bestPct =
+          sub.count > 0 ? Math.min(100, Math.round((st.bestCorrect / sub.count) * 100)) : 0;
+        errItems.push({
           moduleId: mod.id,
           moduleTitle: getModuleTitle(mod, lang),
           sublevelId: sub.id,
           sublevelTitle: getSublevelTitle(sub, lang),
           generatorKey: sub.generatorKey,
-          pct: effectivePct,
+          pct: bestPct,
           errCount,
-          hasPatternError,
+          hasPatternError: true,
           attempts: st.attempts
         });
       }
     }
   }
 
-  weakList.sort((a, b) => {
+  errItems.sort((a, b) => {
     if (b.errCount !== a.errCount) return b.errCount - a.errCount;
-    if (a.hasPatternError !== b.hasPatternError) return a.hasPatternError ? -1 : 1;
     return a.pct - b.pct;
   });
 
-  return weakList.slice(0, 3);
+  if (errItems.length > 0) {
+    return errItems.slice(0, 3);
+  }
+
+  // Если счётчик ошибок пуст, но пройден тест диагностики с провалом (< 60%), подсказываем проваленные разделы
+  if (progress.diagnosticResults) {
+    const diagWeak = [];
+    for (const mod of CURRICULUM) {
+      const dScore = progress.diagnosticResults[mod.id];
+      if (typeof dScore === 'number' && dScore < 60 && mod.sublevels[0]) {
+        const sub = mod.sublevels[0];
+        diagWeak.push({
+          moduleId: mod.id,
+          moduleTitle: getModuleTitle(mod, lang),
+          sublevelId: sub.id,
+          sublevelTitle: getSublevelTitle(sub, lang),
+          generatorKey: sub.generatorKey,
+          pct: dScore,
+          errCount: 0,
+          hasPatternError: false,
+          attempts: 0
+        });
+      }
+    }
+    return diagWeak.slice(0, 3);
+  }
+
+  return [];
 }
 
 // ============================================================================
@@ -2825,12 +2836,7 @@ function sanitizeProgressPayload(rawObj) {
         }
       : null;
 
-  const normalizedWeak = Array.isArray(rawObj.weakPatterns)
-    ? Array.from(new Set(rawObj.weakPatterns.filter((x) => typeof x === 'string'))).slice(0, 20)
-    : [];
-  for (const k of Object.keys(cleanMistakeCounts)) {
-    if (!normalizedWeak.includes(k)) normalizedWeak.push(k);
-  }
+  const normalizedWeak = Object.keys(cleanMistakeCounts).slice(0, 20);
 
   return {
     lang: rawObj.lang === 'en' ? 'en' : 'ru',
@@ -2841,7 +2847,7 @@ function sanitizeProgressPayload(rawObj) {
         ? Math.floor(rawObj.totalSolved)
         : 0,
     sublevelStats: cleanSubstats,
-    weakPatterns: normalizedWeak.slice(0, 20),
+    weakPatterns: normalizedWeak,
     mistakeCounts: cleanMistakeCounts,
     diagnosticResults: cleanDiag,
     lastSession: cleanSession
@@ -2861,12 +2867,12 @@ function mergeProgressData(current, incoming) {
 
   const mergedCounts = { ...(current.mistakeCounts || {}) };
   for (const [k, v] of Object.entries(incoming.mistakeCounts || {})) {
-    mergedCounts[k] = Math.max(mergedCounts[k] || 0, v);
+    if (v > 0) {
+      mergedCounts[k] = Math.max(mergedCounts[k] || 0, v);
+    }
   }
 
-  const mergedWeak = Array.from(
-    new Set([...(incoming.weakPatterns || []), ...(current.weakPatterns || [])])
-  ).slice(0, 20);
+  const mergedWeak = Object.keys(mergedCounts).slice(0, 20);
 
   return {
     lang: incoming.lang || current.lang || 'ru',
@@ -3666,7 +3672,10 @@ function DashboardView({
     };
   }, [progress.lastSession, lang]);
 
-  const weakCount = Array.isArray(progress.weakPatterns) ? progress.weakPatterns.length : 0;
+  const activeErrorCount = useMemo(() => {
+    const counts = progress.mistakeCounts || {};
+    return Object.values(counts).reduce((acc, v) => acc + (Number(v) > 0 ? 1 : 0), 0);
+  }, [progress.mistakeCounts]);
 
   return (
     <div className="space-y-6">
@@ -3779,7 +3788,7 @@ function DashboardView({
         )}
       </div>
 
-      {(weakTopics.length > 0 || weakCount > 0) && (
+      {weakTopics.length > 0 && (
         <div
           style={{
             backgroundColor: 'var(--bg-surface)',
@@ -3791,78 +3800,74 @@ function DashboardView({
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
                 <AlertTriangle className="w-4 h-4" />
-                {lang === 'en' ? 'Weak Spots & Error Review' : 'Слабые места и работа над ошибками'}
+                {lang === 'en' ? 'Topics With Mistakes' : 'Темы с ошибками'}
               </div>
               <h2 className="text-base sm:text-lg font-bold">
                 {lang === 'en'
-                  ? 'Topics worth tightening up first'
-                  : 'Темы, которые стоит подтянуть в первую очередь'}
+                  ? 'Where mistakes happened'
+                  : 'Темы, в которых допущены ошибки'}
               </h2>
             </div>
 
-            <button
-              onClick={onStartMistakes}
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: accentTextColor
-              }}
-              className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer shrink-0"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {lang === 'en'
-                ? weakCount > 0
-                  ? `Error review (${weakCount})`
-                  : 'Error review'
-                : weakCount > 0
-                  ? `Работа над ошибками (${weakCount})`
-                  : 'Работа над ошибками'}
-            </button>
+            {activeErrorCount > 0 && (
+              <button
+                onClick={onStartMistakes}
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: accentTextColor
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer shrink-0"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {lang === 'en'
+                  ? `Error review (${activeErrorCount})`
+                  : `Работа над ошибками (${activeErrorCount})`}
+              </button>
+            )}
           </div>
 
-          {weakTopics.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {weakTopics.map((item) => (
-                <div
-                  key={item.sublevelId}
-                  style={{
-                    backgroundColor: 'var(--bg-control)',
-                    borderColor: 'var(--border-subtle)'
-                  }}
-                  className="p-3.5 rounded-xl border flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span style={{ color: 'var(--text-muted)' }} className="truncate">
-                        <MathText text={item.moduleTitle} />
-                      </span>
-                      <span className="font-bold text-amber-400 shrink-0">
-                        {item.errCount > 0
-                          ? lang === 'en'
-                            ? `${item.errCount} err`
-                            : `${item.errCount} ош.`
-                          : `${item.pct}%`}
-                      </span>
-                    </div>
-                    <div className="text-sm font-bold leading-snug">
-                      <MathText text={item.sublevelTitle} />
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {weakTopics.map((item) => (
+              <div
+                key={item.sublevelId}
+                style={{
+                  backgroundColor: 'var(--bg-control)',
+                  borderColor: 'var(--border-subtle)'
+                }}
+                className="p-3.5 rounded-xl border flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span style={{ color: 'var(--text-muted)' }} className="truncate">
+                      <MathText text={item.moduleTitle} />
+                    </span>
+                    <span className="font-bold text-amber-400 shrink-0">
+                      {item.errCount > 0
+                        ? lang === 'en'
+                          ? `${item.errCount} mistakes`
+                          : `ошибок: ${item.errCount}`
+                        : `${item.pct}%`}
+                    </span>
                   </div>
-
-                  <button
-                    onClick={() => onStartLesson(item.moduleId, item.sublevelId, 0)}
-                    style={{
-                      backgroundColor: 'var(--bg-surface-elevated)',
-                      borderColor: 'var(--border-strong)',
-                      color: 'var(--text-primary)'
-                    }}
-                    className="w-full py-2 px-3 rounded-lg border text-xs font-semibold hover:opacity-90 cursor-pointer"
-                  >
-                    {lang === 'en' ? 'Practice topic →' : 'Подтянуть тему →'}
-                  </button>
+                  <div className="text-sm font-bold leading-snug">
+                    <MathText text={item.sublevelTitle} />
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+
+                <button
+                  onClick={() => onStartLesson(item.moduleId, item.sublevelId, 0)}
+                  style={{
+                    backgroundColor: 'var(--bg-surface-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)'
+                  }}
+                  className="w-full py-2 px-3 rounded-lg border text-xs font-semibold hover:opacity-90 cursor-pointer"
+                >
+                  {lang === 'en' ? 'Practice topic →' : 'Подтянуть тему →'}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -3969,7 +3974,13 @@ function DashboardView({
               className="flex-1 min-w-[145px] py-3 px-3.5 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              {lang === 'en' ? 'Mistakes' : 'Ошибки'}
+              {lang === 'en'
+                ? activeErrorCount > 0
+                  ? `Mistakes (${activeErrorCount})`
+                  : 'Mistakes'
+                : activeErrorCount > 0
+                  ? `Ошибки (${activeErrorCount})`
+                  : 'Ошибки'}
             </button>
             <button
               onClick={onOpenFormulas}
@@ -4412,7 +4423,6 @@ function PracticeSessionView({
   initialAnsweredCount = 0,
   weakPatterns,
   mistakeCounts = {},
-  sublevelStats,
   lang,
   accentTextColor,
   onBack,
@@ -4423,47 +4433,40 @@ function PracticeSessionView({
 }) {
   const lessonMeta = useMemo(() => findLessonMeta(moduleId, sublevelId), [moduleId, sublevelId]);
 
-  const totalTasks = mode === 'lesson' ? lessonMeta.sublevel.count : 5;
+  const errorKeysSorted = useMemo(() => {
+    const entries = Object.entries(mistakeCounts || {})
+      .filter(([k, cnt]) => Boolean(TASK_GENERATORS[k]) && Number(cnt) > 0)
+      .sort((a, b) => Number(b[1]) - Number(a[1]));
+    if (entries.length > 0) {
+      return entries.map(([k]) => k);
+    }
+    return (weakPatterns || []).filter((k) => Boolean(TASK_GENERATORS[k]));
+  }, [mistakeCounts, weakPatterns]);
 
-  const prioritizedWeakKeys = useMemo(() => {
-    const unique = Array.from(
-      new Set([...(weakPatterns || []), ...Object.keys(mistakeCounts || {})])
-    ).filter((k) => Boolean(TASK_GENERATORS[k]));
-    unique.sort((a, b) => (mistakeCounts?.[b] || 0) - (mistakeCounts?.[a] || 0));
-    return unique;
-  }, [weakPatterns, mistakeCounts]);
+  const totalTasks =
+    mode === 'lesson'
+      ? lessonMeta.sublevel.count
+      : mode === 'mistakes'
+        ? Math.max(1, errorKeysSorted.length)
+        : 5;
 
   const buildInitialQueue = useMemo(() => {
     return () => {
       const allKeys = Object.keys(TASK_GENERATORS);
 
       if (mode === 'mistakes') {
-        const prioritized = [];
-        for (let i = 0; i < totalTasks; i++) {
-          if (prioritizedWeakKeys.length > 0) {
-            const key = prioritizedWeakKeys[i % prioritizedWeakKeys.length];
-            prioritized.push(generateTaskByKey(key, lang));
-          } else {
-            const sortedSublevels = CURRICULUM.flatMap((m) => m.sublevels).sort((a, b) => {
-              const pa = (sublevelStats?.[a.id]?.bestCorrect || 0) / Math.max(1, a.count);
-              const pb = (sublevelStats?.[b.id]?.bestCorrect || 0) / Math.max(1, b.count);
-              return pa - pb;
-            });
-            const fallbackKey =
-              sortedSublevels[i % sortedSublevels.length]?.generatorKey ||
-              allKeys[i % allKeys.length];
-            prioritized.push(generateTaskByKey(fallbackKey, lang));
-          }
+        if (errorKeysSorted.length === 0) {
+          return [];
         }
-        return prioritized;
+        return errorKeysSorted.map((key) => generateTaskByKey(key, lang));
       }
 
       if (mode === 'mix') {
         const queue = [];
         for (let i = 0; i < totalTasks; i++) {
-          const useWeak = prioritizedWeakKeys.length > 0 && i % 2 === 0;
+          const useWeak = errorKeysSorted.length > 0 && i % 2 === 0;
           const key = useWeak
-            ? prioritizedWeakKeys[i % prioritizedWeakKeys.length]
+            ? errorKeysSorted[i % errorKeysSorted.length]
             : allKeys[Math.floor(Math.random() * allKeys.length)];
           queue.push(generateTaskByKey(key, lang));
         }
@@ -4476,11 +4479,11 @@ function PracticeSessionView({
       }
       return queue;
     };
-  }, [mode, prioritizedWeakKeys, sublevelStats, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
+  }, [mode, errorKeysSorted, totalTasks, lessonMeta.sublevel.generatorKey, lang]);
 
   const [tasks, setTasks] = useState(buildInitialQueue);
   const safeStartIdx =
-    typeof initialTaskIndex === 'number' && initialTaskIndex >= 0 && initialTaskIndex < totalTasks
+    typeof initialTaskIndex === 'number' && initialTaskIndex >= 0 && initialTaskIndex < Math.max(1, totalTasks)
       ? initialTaskIndex
       : 0;
   const safeInitCorrect =
@@ -4541,7 +4544,7 @@ function PracticeSessionView({
   ]);
 
   const handleChooseOption = (idx) => {
-    if (isSubmitted || isCompleted) return;
+    if (isSubmitted || isCompleted || !currentTask) return;
     setSelectedOption(idx);
     setIsSubmitted(true);
 
@@ -4573,11 +4576,12 @@ function PracticeSessionView({
   };
 
   const handleRevealHint = () => {
-    if (!currentTask.hints) return;
+    if (!currentTask?.hints) return;
     setHintsShown((prev) => Math.min(currentTask.hints.length, prev + 1));
   };
 
   const handleSimilarExample = () => {
+    if (!currentTask) return;
     const similarTask = currentTask.isComplexEnding
       ? generateGraduatedTask(currentTask.patternId, currentIndex, totalTasks, lang)
       : generateTaskByKey(currentTask.patternId, lang);
@@ -4626,7 +4630,7 @@ function PracticeSessionView({
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (isCompleted) return;
+      if (isCompleted || !currentTask) return;
       if (!isSubmitted && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = Number(e.key) - 1;
         if (idx >= 0 && idx < currentTask.options.length) {
@@ -4641,6 +4645,44 @@ function PracticeSessionView({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   });
+
+  if (mode === 'mistakes' && tasks.length === 0 && !isCompleted) {
+    return (
+      <div className="max-w-2xl mx-auto">
+        <div
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)'
+          }}
+          className="rounded-2xl border p-6 sm:p-8 text-center space-y-4"
+        >
+          <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/15 text-emerald-400">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold">
+            {lang === 'en' ? 'No recorded mistakes left' : 'Зафиксированных ошибок нет'}
+          </h2>
+          <p style={{ color: 'var(--text-muted)' }} className="text-sm">
+            {lang === 'en'
+              ? 'Topics with mistakes will appear here automatically when a mistake happens in lessons or mixed review.'
+              : 'Темы с ошибками появятся здесь автоматически, если ты ошибёшься в уроке или миксе.'}
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={onBack}
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentTextColor
+              }}
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
+            >
+              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isCompleted) {
     const denom = Math.max(1, sessionAnswered);
@@ -5249,33 +5291,23 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
                   }}
                   className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="space-y-1.5 flex-1">
-                    <div className="flex items-center justify-between text-sm font-semibold">
-                      <span>
-                        {idx + 1}. <MathText text={getModuleTitle(m, lang)} />
-                      </span>
-                      <span style={{ color: 'var(--accent-text)' }}>{pct}%</span>
+                  <div className="space-y-1">
+                    <div className="text-sm font-bold">
+                      {idx + 1}. <MathText text={getModuleTitle(m, lang)} />
                     </div>
-                    <div
-                      className="w-full h-2 rounded-full overflow-hidden"
-                      style={{ backgroundColor: 'var(--bg-surface-elevated)' }}
-                    >
-                      <div
-                        className="h-full transition-all"
-                        style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
-                      />
+                    <div className="text-xs font-semibold" style={{ color: 'var(--accent-text)' }}>
+                      {lang === 'en' ? `Score: ${pct}%` : `Результат: ${pct}%`}
                     </div>
                   </div>
-
                   <button
                     onClick={() => onJumpToTopic(m.id, m.sublevels[0].id)}
                     style={{
                       backgroundColor: 'var(--bg-surface-elevated)',
                       borderColor: 'var(--border-strong)'
                     }}
-                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold shrink-0 hover:opacity-90 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl border text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
                   >
-                    {lang === 'en' ? 'Practice →' : 'Практиковать →'}
+                    {lang === 'en' ? 'Practice topic' : 'К практике темы'}
                   </button>
                 </div>
               );
@@ -5302,19 +5334,17 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
               }}
               className="px-4 py-2.5 rounded-xl border text-sm font-semibold cursor-pointer"
             >
-              {lang === 'en' ? 'To dashboard' : 'На главный экран'}
+              {lang === 'en' ? 'Back to topics' : 'К списку тем'}
             </button>
-
             <button
               onClick={() => onJumpToTopic(priorityModule.id, priorityModule.sublevels[0].id)}
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
             >
-              {lang === 'en' ? 'Start with priority topic' : 'Начать с приоритетной темы'}
-              <ChevronRight className="w-4 h-4" />
+              {lang === 'en' ? 'Start recommended topic' : 'Начать рекомендованную тему'}
             </button>
           </div>
         </div>
@@ -5333,27 +5363,13 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
           }}
           className="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer"
         >
-          {lang === 'en' ? '← Exit diagnostic' : '← Выйти из теста'}
+          {lang === 'en' ? '← All topics' : '← Все темы'}
         </button>
-        <span
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--text-secondary)'
-          }}
-          className="px-3 py-2 rounded-xl border text-xs font-semibold"
-        >
+        <span style={{ color: 'var(--text-muted)' }} className="text-xs sm:text-sm font-semibold">
           {lang === 'en'
-            ? `Question ${step + 1} of ${questions.length}`
-            : `Вопрос ${step + 1} из ${questions.length}`}
+            ? `Diagnostic • ${step + 1} of ${questions.length}`
+            : `Диагностика • ${step + 1} из ${questions.length}`}
         </span>
-      </div>
-
-      <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-surface-elevated)' }}>
-        <div
-          className="h-full transition-all duration-300"
-          style={{ width: `${((step + 1) / questions.length) * 100}%`, backgroundColor: 'var(--accent)' }}
-        />
       </div>
 
       <div
@@ -5363,7 +5379,7 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
         }}
         className="rounded-2xl border p-4 sm:p-7 space-y-6"
       >
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div style={{ color: 'var(--accent-text)' }} className="text-xs font-bold uppercase tracking-wider">
             <MathText text={currentQ.moduleTitle} />
           </div>
@@ -5374,15 +5390,15 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {currentQ.options.map((opt, idx) => {
-            const isChosen = selected === idx;
+            const isPicked = selected === idx;
             return (
               <button
                 key={idx}
                 disabled={selected !== null}
                 onClick={() => handleAnswer(idx)}
                 style={{
-                  backgroundColor: isChosen ? 'var(--accent-soft)' : 'var(--bg-control)',
-                  borderColor: isChosen ? 'var(--accent)' : 'var(--border-strong)'
+                  backgroundColor: isPicked ? 'var(--accent-soft)' : 'var(--bg-control)',
+                  borderColor: isPicked ? 'var(--accent)' : 'var(--border-strong)'
                 }}
                 className="p-4 rounded-xl border text-left flex items-center gap-3.5 transition hover:opacity-95 cursor-pointer min-h-[58px] overflow-hidden touch-manipulation"
               >
@@ -5412,7 +5428,15 @@ function DiagnosticView({ onBack, onJumpToTopic, onSaveDiagnostic, lang, accentT
 // ============================================================================
 export default function App() {
   const [progress, setProgress] = useState(loadProgress);
-  const [view, setView] = useState({ type: 'dashboard', sessionKey: 0 });
+  const [view, setView] = useState('dashboard');
+  const [sessionConfig, setSessionConfig] = useState({
+    mode: 'lesson',
+    moduleId: 'mod1',
+    sublevelId: 'm1_s1',
+    taskIndex: 0,
+    sessionCorrectCount: 0,
+    sessionAnsweredCount: 0
+  });
   const [formulasOpen, setFormulasOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
@@ -5428,10 +5452,11 @@ export default function App() {
     });
   };
 
-  const handleSelectLang = (newLang) => {
+  const handleSelectLang = (nextLang) => {
+    const normalized = nextLang === 'en' ? 'en' : 'ru';
     updateProgress((prev) => ({
       ...prev,
-      lang: newLang === 'en' ? 'en' : 'ru'
+      lang: normalized
     }));
   };
 
@@ -5443,11 +5468,96 @@ export default function App() {
     }));
   };
 
-  const handleUpdateCheckpoint = (checkpoint) => {
-    updateProgress((prev) => ({
-      ...prev,
-      lastSession: checkpoint
-    }));
+  const handleStartLesson = (moduleId, sublevelId, startTaskIndex = 0) => {
+    const found = findLessonMeta(moduleId, sublevelId);
+    const hasSavedHere =
+      progress.lastSession?.sublevelId === found.sublevel.id &&
+      Number(progress.lastSession?.taskIndex || 0) === Number(startTaskIndex || 0);
+
+    setSessionConfig({
+      mode: 'lesson',
+      moduleId: found.module.id,
+      sublevelId: found.sublevel.id,
+      taskIndex: Number(startTaskIndex || 0),
+      sessionCorrectCount: hasSavedHere ? Number(progress.lastSession?.sessionCorrectCount || 0) : 0,
+      sessionAnsweredCount: hasSavedHere ? Number(progress.lastSession?.sessionAnsweredCount || 0) : 0
+    });
+    setView('session');
+  };
+
+  const handleStartDiagnostic = () => {
+    setView('diagnostic');
+  };
+
+  const handleStartMix = () => {
+    setSessionConfig({
+      mode: 'mix',
+      moduleId: 'mod1',
+      sublevelId: 'm1_s1',
+      taskIndex: 0,
+      sessionCorrectCount: 0,
+      sessionAnsweredCount: 0
+    });
+    setView('session');
+  };
+
+  const handleStartMistakes = () => {
+    setSessionConfig({
+      mode: 'mistakes',
+      moduleId: 'mod1',
+      sublevelId: 'm1_s1',
+      taskIndex: 0,
+      sessionCorrectCount: 0,
+      sessionAnsweredCount: 0
+    });
+    setView('session');
+  };
+
+  const handleUpdateCheckpoint = ({
+    moduleId,
+    sublevelId,
+    taskIndex,
+    sessionCorrectCount,
+    sessionAnsweredCount
+  }) => {
+    updateProgress((prev) => {
+      const isResetCheckpoint =
+        Number(taskIndex || 0) === 0 &&
+        Number(sessionCorrectCount || 0) === 0 &&
+        Number(sessionAnsweredCount || 0) === 0;
+
+      if (isResetCheckpoint) {
+        if (!prev.lastSession || prev.lastSession.sublevelId !== sublevelId) {
+          return prev;
+        }
+        return {
+          ...prev,
+          lastSession: null
+        };
+      }
+
+      const prevSession = prev.lastSession;
+      if (
+        prevSession &&
+        prevSession.sublevelId === sublevelId &&
+        Number(prevSession.taskIndex || 0) === Number(taskIndex || 0) &&
+        Number(prevSession.sessionCorrectCount || 0) === Number(sessionCorrectCount || 0) &&
+        Number(prevSession.sessionAnsweredCount || 0) === Number(sessionAnsweredCount || 0)
+      ) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        lastSession: {
+          moduleId,
+          sublevelId,
+          taskIndex: Number(taskIndex || 0),
+          sessionCorrectCount: Number(sessionCorrectCount || 0),
+          sessionAnsweredCount: Number(sessionAnsweredCount || 0)
+        }
+      };
+    });
   };
 
   const handleRecordResult = ({
@@ -5458,105 +5568,71 @@ export default function App() {
     sessionCorrectCount
   }) => {
     updateProgress((prev) => {
-      const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
       const nextStreak = isRight ? prev.streak + 1 : 0;
+      const nextTotalSolved = isRight ? prev.totalSolved + 1 : prev.totalSolved;
+      const nextCounts = { ...(prev.mistakeCounts || {}) };
 
-      const nextSubstats = { ...prev.sublevelStats };
-      if (mode === 'lesson' && sublevelId) {
-        const meta = findLessonMeta(undefined, sublevelId);
-        const maxCount = meta.sublevel.count;
-        const attemptCorrect = Math.min(maxCount, Math.max(0, Number(sessionCorrectCount || 0)));
-        const existing = nextSubstats[sublevelId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
-        nextSubstats[sublevelId] = {
-          bestCorrect: Math.max(existing.bestCorrect, attemptCorrect),
-          lastCorrect: attemptCorrect,
-          attempts: existing.attempts + 1
-        };
+      if (!isRight && patternId) {
+        nextCounts[patternId] = (nextCounts[patternId] || 0) + 1;
+      } else if (isRight && mode === 'mistakes' && patternId && nextCounts[patternId]) {
+        nextCounts[patternId] = Math.max(0, nextCounts[patternId] - 1);
+        if (nextCounts[patternId] === 0) {
+          delete nextCounts[patternId];
+        }
       }
 
-      const nextCounts = { ...(prev.mistakeCounts || {}) };
-      const weakSet = new Set(Array.isArray(prev.weakPatterns) ? prev.weakPatterns : []);
+      const nextWeak = Object.keys(nextCounts).slice(0, 20);
+      const nextSubstats = { ...prev.sublevelStats };
 
-      if (patternId) {
-        if (!isRight) {
-          nextCounts[patternId] = (nextCounts[patternId] || 0) + 1;
-          weakSet.add(patternId);
-        } else if (mode === 'mistakes') {
-          const updatedCount = Math.max(0, (nextCounts[patternId] || 1) - 1);
-          if (updatedCount === 0) {
-            delete nextCounts[patternId];
-            weakSet.delete(patternId);
-          } else {
-            nextCounts[patternId] = updatedCount;
-          }
-        }
+      if (mode === 'lesson' && sublevelId) {
+        const currentStat = nextSubstats[sublevelId] || { bestCorrect: 0, lastCorrect: 0, attempts: 0 };
+        const reportedCorrect =
+          typeof sessionCorrectCount === 'number'
+            ? sessionCorrectCount
+            : currentStat.lastCorrect + (isRight ? 1 : 0);
+
+        nextSubstats[sublevelId] = {
+          bestCorrect: Math.max(currentStat.bestCorrect, reportedCorrect),
+          lastCorrect: reportedCorrect,
+          attempts: currentStat.attempts + (isRight ? 1 : 0)
+        };
       }
 
       return {
         ...prev,
-        totalSolved: nextTotalSolved,
         streak: nextStreak,
+        totalSolved: nextTotalSolved,
         sublevelStats: nextSubstats,
-        mistakeCounts: nextCounts,
-        weakPatterns: Array.from(weakSet).slice(0, 20)
+        weakPatterns: nextWeak,
+        mistakeCounts: nextCounts
       };
     });
   };
 
   const handleSaveDiagnostic = (scores) => {
-    updateProgress((prev) => {
-      const weakSet = new Set(Array.isArray(prev.weakPatterns) ? prev.weakPatterns : []);
-      CURRICULUM.forEach((mod) => {
-        if ((scores[mod.id] ?? 100) < 60) {
-          mod.sublevels.forEach((s) => weakSet.add(s.generatorKey));
-        }
-      });
-      return {
-        ...prev,
-        diagnosticResults: scores,
-        weakPatterns: Array.from(weakSet).slice(0, 20)
-      };
-    });
-  };
-
-  const handleImportProgress = (importedObj) => {
-    updateProgress((prev) => mergeProgressData(prev, importedObj));
-  };
-
-  const handleResetProgress = () => {
-    const resetState = {
-      ...DEFAULT_PROGRESS,
-      lang: progress.lang,
-      themeId: progress.themeId
-    };
-    writeProgressToStorage(resetState);
-    setProgress(resetState);
-  };
-
-  const openPracticeView = (nextType, extra = {}) => {
-    setView((prev) => ({
-      type: nextType,
-      moduleId: extra.moduleId,
-      sublevelId: extra.sublevelId,
-      initialTaskIndex: extra.initialTaskIndex ?? 0,
-      initialCorrectCount: extra.initialCorrectCount ?? 0,
-      initialAnsweredCount: extra.initialAnsweredCount ?? 0,
-      sessionKey: (prev.sessionKey || 0) + 1
+    updateProgress((prev) => ({
+      ...prev,
+      diagnosticResults: scores
     }));
   };
 
-  const getSavedCountsForSublevel = (sublevelId) => {
-    if (
-      progress.lastSession?.sublevelId === sublevelId &&
-      (progress.lastSession?.taskIndex || 0) > 0
-    ) {
-      return {
-        initialCorrectCount: Number(progress.lastSession.sessionCorrectCount || 0),
-        initialAnsweredCount: Number(progress.lastSession.sessionAnsweredCount || 0)
-      };
-    }
-    return { initialCorrectCount: 0, initialAnsweredCount: 0 };
+  const handleImportProgress = (importedData) => {
+    updateProgress((prev) => mergeProgressData(prev, importedData));
   };
+
+  const handleResetProgress = () => {
+    updateProgress((prev) => ({
+      ...DEFAULT_PROGRESS,
+      lang: prev.lang,
+      themeId: prev.themeId
+    }));
+    setView('dashboard');
+  };
+
+  const activeErrorPatternsCount = useMemo(() => {
+    const counts = progress.mistakeCounts || {};
+    return Object.values(counts).reduce((acc, v) => acc + (Number(v) > 0 ? 1 : 0), 0);
+  }, [progress.mistakeCounts]);
 
   return (
     <div
@@ -5572,35 +5648,69 @@ export default function App() {
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)'
         }}
-        className="border-b sticky top-0 z-30 backdrop-blur-xs"
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
       >
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
           <button
-            onClick={() => openPracticeView('dashboard')}
-            className="flex items-center gap-2.5 text-left hover:opacity-90 transition cursor-pointer min-w-0"
+            onClick={() => setView('dashboard')}
+            className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
           >
             <div
               style={{
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
             >
               <Calculator className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm sm:text-base font-bold leading-tight truncate">
+              <div className="text-sm sm:text-base font-bold tracking-tight truncate">
                 {lang === 'en' ? 'Algebra 8–9' : 'Алгебра 8–9'}
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] leading-tight hidden sm:block truncate">
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block truncate">
                 {lang === 'en'
-                  ? 'Practice, formulas & progress'
-                  : 'Практика, формулы и прогресс'}
+                  ? 'Practice, diagnostics & formulas'
+                  : 'Практика, диагностика и справочник формул'}
               </div>
             </div>
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              onClick={handleStartMistakes}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: activeErrorPatternsCount > 0 ? 'rgba(245, 158, 11, 0.5)' : 'var(--border-subtle)',
+                color: activeErrorPatternsCount > 0 ? '#fbbf24' : 'var(--text-secondary)'
+              }}
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              title={lang === 'en' ? 'Error review' : 'Работа над ошибками'}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">
+                {lang === 'en' ? 'Mistakes' : 'Ошибки'}
+              </span>
+              {activeErrorPatternsCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-bold">
+                  {activeErrorPatternsCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setFormulasOpen(true)}
+              style={{
+                backgroundColor: 'var(--bg-control)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-primary)'
+              }}
+              className="px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
+              <span className="hidden sm:inline">{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
+            </button>
+
             <button
               onClick={() => setTransferOpen(true)}
               style={{
@@ -5608,100 +5718,63 @@ export default function App() {
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)'
               }}
-              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              title={lang === 'en' ? 'Transfer progress' : 'Перенести прогресс'}
             >
               <Share2 className="w-4 h-4" />
-              <span className="hidden md:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
-            </button>
-
-            <button
-              onClick={() => setFormulasOpen(true)}
-              style={{
-                backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--accent-text)'
-              }}
-              className="px-2.5 sm:px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
+              <span className="hidden lg:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
             </button>
           </div>
         </div>
       </header>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
-        {view.type === 'dashboard' && (
+        {view === 'dashboard' && (
           <DashboardView
             progress={progress}
             lang={lang}
             accentTextColor={accentTextColor}
             onSelectLang={handleSelectLang}
             onSelectTheme={handleSelectTheme}
-            onStartLesson={(moduleId, sublevelId, startTaskIdx = 0) => {
-              const savedCounts = getSavedCountsForSublevel(sublevelId);
-              openPracticeView('lesson', {
-                moduleId,
-                sublevelId,
-                initialTaskIndex: startTaskIdx,
-                ...savedCounts
-              });
-            }}
-            onStartDiagnostic={() => openPracticeView('diagnostic')}
-            onStartMix={() => openPracticeView('mix')}
-            onStartMistakes={() => openPracticeView('mistakes')}
+            onStartLesson={handleStartLesson}
+            onStartDiagnostic={handleStartDiagnostic}
+            onStartMix={handleStartMix}
+            onStartMistakes={handleStartMistakes}
             onOpenFormulas={() => setFormulasOpen(true)}
             onOpenTransfer={() => setTransferOpen(true)}
             onResetProgress={handleResetProgress}
           />
         )}
 
-        {(view.type === 'lesson' || view.type === 'mix' || view.type === 'mistakes') && (
+        {view === 'session' && (
           <PracticeSessionView
-            key={`${view.type}-${view.moduleId || ''}-${view.sublevelId || ''}-${view.sessionKey || 0}`}
-            mode={view.type}
-            moduleId={view.moduleId}
-            sublevelId={view.sublevelId}
-            initialTaskIndex={view.initialTaskIndex || 0}
-            initialCorrectCount={view.initialCorrectCount || 0}
-            initialAnsweredCount={view.initialAnsweredCount || 0}
+            key={`${sessionConfig.mode}-${sessionConfig.moduleId}-${sessionConfig.sublevelId}-${sessionConfig.taskIndex}-${lang}`}
+            mode={sessionConfig.mode}
+            moduleId={sessionConfig.moduleId}
+            sublevelId={sessionConfig.sublevelId}
+            initialTaskIndex={sessionConfig.taskIndex}
+            initialCorrectCount={sessionConfig.sessionCorrectCount}
+            initialAnsweredCount={sessionConfig.sessionAnsweredCount}
             weakPatterns={progress.weakPatterns}
             mistakeCounts={progress.mistakeCounts}
-            sublevelStats={progress.sublevelStats}
             lang={lang}
             accentTextColor={accentTextColor}
-            onBack={() => openPracticeView('dashboard')}
+            onBack={() => setView('dashboard')}
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
             onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={(moduleId, sublevelId, startTaskIdx = 0) => {
-              const savedCounts = getSavedCountsForSublevel(sublevelId);
-              openPracticeView('lesson', {
-                moduleId,
-                sublevelId,
-                initialTaskIndex: startTaskIdx,
-                ...savedCounts
-              });
-            }}
+            onSelectLesson={(modId, subId, tIdx = 0) => handleStartLesson(modId, subId, tIdx)}
           />
         )}
 
-        {view.type === 'diagnostic' && (
+        {view === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${view.sessionKey || 0}`}
+            key={`diag-${lang}`}
+            onBack={() => setView('dashboard')}
+            onJumpToTopic={(modId, subId) => handleStartLesson(modId, subId, 0)}
+            onSaveDiagnostic={handleSaveDiagnostic}
             lang={lang}
             accentTextColor={accentTextColor}
-            onBack={() => openPracticeView('dashboard')}
-            onSaveDiagnostic={handleSaveDiagnostic}
-            onJumpToTopic={(moduleId, sublevelId) =>
-              openPracticeView('lesson', {
-                moduleId,
-                sublevelId,
-                initialTaskIndex: 0,
-                initialCorrectCount: 0,
-                initialAnsweredCount: 0
-              })
-            }
           />
         )}
       </main>
