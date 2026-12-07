@@ -213,82 +213,139 @@ function getAccentButtonTextColor(theme) {
 }
 
 // ============================================================================
-// 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX + БЕЗОПАСНЫЙ DOM-ФОЛЛБЭК БЕЗ СЫРЫХ ТЕГОВ)
+// 2. РЕНДЕРИНГ ФОРМУЛ (KaTeX + БЕЗОПАСНЫЙ DOM-ФОЛЛБЭК БЕЗ ПОТЕРИ СКОБОК)
 // ============================================================================
+function readBracedGroup(str, startIdx) {
+  if (str[startIdx] !== '{') return null;
+  let depth = 0;
+  for (let i = startIdx; i < str.length; i++) {
+    if (str[i] === '{') depth++;
+    else if (str[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        return {
+          content: str.slice(startIdx + 1, i),
+          nextIndex: i + 1
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function replaceSimpleTexCommands(str) {
+  return String(str || '')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\times/g, '×')
+    .replace(/\\pm/g, '±')
+    .replace(/\\neq/g, '≠')
+    .replace(/\\le/g, '≤')
+    .replace(/\\ge/g, '≥')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\varnothing/g, '∅')
+    .replace(/\\Rightarrow/g, '⇒')
+    .replace(/\\Leftrightarrow/g, '⇔')
+    .replace(/\\begin\{cases\}|\\end\{cases\}|\\\\/g, ' ; ')
+    .replace(/\\quad/g, ' ');
+}
+
 function buildFallbackNodes(rawInput) {
   const nodes = [];
 
-  const appendFormattedText = (parent, str) => {
-    if (!str) return;
-    const cleaned = String(str)
-      .replace(/\\text\{([^{}]+)\}/g, '$1')
-      .replace(/\\cdot/g, '·')
-      .replace(/\\times/g, '×')
-      .replace(/\\pm/g, '±')
-      .replace(/\\neq/g, '≠')
-      .replace(/\\le/g, '≤')
-      .replace(/\\ge/g, '≥')
-      .replace(/\\infty/g, '∞')
-      .replace(/\\varnothing/g, '∅')
-      .replace(/\\Rightarrow/g, '⇒')
-      .replace(/\\Leftrightarrow/g, '⇔')
-      .replace(/\\begin\{cases\}|\\end\{cases\}|\\\\/g, ' ; ')
-      .replace(/\\quad/g, ' ')
-      .replace(/[{}]/g, '');
+  const appendFormattedText = (parent, rawStr) => {
+    if (!rawStr) return;
+    const str = replaceSimpleTexCommands(rawStr);
+    let i = 0;
+    let textBuf = '';
 
-    let lastIdx = 0;
-    let match;
-    const subTokenRe =
-      /(\^\{([^{}]+)\}|\^([0-9a-zA-Z-]+)|_\{([^{}]+)\}|_([0-9a-zA-Z]+)|\\sqrt\{([^{}]+)\}|\\frac\{([^{}]+)\}\{([^{}]+)\})/g;
+    const flushText = () => {
+      if (!textBuf) return;
+      parent.appendChild(document.createTextNode(textBuf.replace(/[{}]/g, '')));
+      textBuf = '';
+    };
 
-    while ((match = subTokenRe.exec(cleaned)) !== null) {
-      if (match.index > lastIdx) {
-        parent.appendChild(document.createTextNode(cleaned.slice(lastIdx, match.index)));
+    while (i < str.length) {
+      if (str.startsWith('\\text{', i)) {
+        const grp = readBracedGroup(str, i + 5);
+        if (grp) {
+          flushText();
+          appendFormattedText(parent, grp.content);
+          i = grp.nextIndex;
+          continue;
+        }
       }
 
-      if (match[2] || match[3]) {
-        const sup = document.createElement('sup');
-        sup.className = 'text-[0.72em] leading-none';
-        sup.textContent = match[2] || match[3];
-        parent.appendChild(sup);
-      } else if (match[4] || match[5]) {
-        const sub = document.createElement('sub');
-        sub.className = 'text-[0.72em] leading-none';
-        sub.textContent = match[4] || match[5];
-        parent.appendChild(sub);
-      } else if (match[6]) {
-        const rootWrap = document.createElement('span');
-        rootWrap.className = 'inline-flex items-center align-middle mx-0.5';
-        const sign = document.createElement('span');
-        sign.className = 'mr-0.5';
-        sign.textContent = '√';
-        const body = document.createElement('span');
-        body.className = 'border-t border-current pt-0.5';
-        appendFormattedText(body, match[6]);
-        rootWrap.appendChild(sign);
-        rootWrap.appendChild(body);
-        parent.appendChild(rootWrap);
-      } else if (match[7] && match[8]) {
-        const fracWrap = document.createElement('span');
-        fracWrap.className =
-          'inline-flex flex-col items-center align-middle mx-1 leading-none text-xs sm:text-sm';
-        const num = document.createElement('span');
-        num.className = 'border-b border-current pb-0.5 px-1';
-        appendFormattedText(num, match[7]);
-        const den = document.createElement('span');
-        den.className = 'pt-0.5 px-1';
-        appendFormattedText(den, match[8]);
-        fracWrap.appendChild(num);
-        fracWrap.appendChild(den);
-        parent.appendChild(fracWrap);
+      if (str.startsWith('\\frac{', i)) {
+        const numGrp = readBracedGroup(str, i + 5);
+        const denGrp = numGrp ? readBracedGroup(str, numGrp.nextIndex) : null;
+        if (numGrp && denGrp) {
+          flushText();
+          const fracWrap = document.createElement('span');
+          fracWrap.className =
+            'inline-flex flex-col items-center align-middle mx-1 leading-none text-[0.82em]';
+          const num = document.createElement('span');
+          num.className = 'border-b border-current pb-0.5 px-1 text-center';
+          appendFormattedText(num, numGrp.content);
+          const den = document.createElement('span');
+          den.className = 'pt-0.5 px-1 text-center';
+          appendFormattedText(den, denGrp.content);
+          fracWrap.appendChild(num);
+          fracWrap.appendChild(den);
+          parent.appendChild(fracWrap);
+          i = denGrp.nextIndex;
+          continue;
+        }
       }
 
-      lastIdx = subTokenRe.lastIndex;
+      if (str.startsWith('\\sqrt{', i)) {
+        const bodyGrp = readBracedGroup(str, i + 5);
+        if (bodyGrp) {
+          flushText();
+          const rootWrap = document.createElement('span');
+          rootWrap.className = 'inline-flex items-center align-middle mx-0.5';
+          const sign = document.createElement('span');
+          sign.className = 'mr-0.5';
+          sign.textContent = '√';
+          const body = document.createElement('span');
+          body.className = 'border-t border-current pt-0.5';
+          appendFormattedText(body, bodyGrp.content);
+          rootWrap.appendChild(sign);
+          rootWrap.appendChild(body);
+          parent.appendChild(rootWrap);
+          i = bodyGrp.nextIndex;
+          continue;
+        }
+      }
+
+      if (str[i] === '^' || str[i] === '_') {
+        const tagName = str[i] === '^' ? 'sup' : 'sub';
+        if (str[i + 1] === '{') {
+          const grp = readBracedGroup(str, i + 1);
+          if (grp) {
+            flushText();
+            const el = document.createElement(tagName);
+            el.className = 'text-[0.72em] leading-none';
+            appendFormattedText(el, grp.content);
+            parent.appendChild(el);
+            i = grp.nextIndex;
+            continue;
+          }
+        } else if (i + 1 < str.length && /[0-9a-zA-Z-]/.test(str[i + 1])) {
+          flushText();
+          const el = document.createElement(tagName);
+          el.className = 'text-[0.72em] leading-none';
+          el.textContent = str[i + 1];
+          parent.appendChild(el);
+          i += 2;
+          continue;
+        }
+      }
+
+      textBuf += str[i];
+      i += 1;
     }
 
-    if (lastIdx < cleaned.length) {
-      parent.appendChild(document.createTextNode(cleaned.slice(lastIdx)));
-    }
+    flushText();
   };
 
   const segments = String(rawInput || '').split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g);
@@ -306,8 +363,8 @@ function buildFallbackNodes(rawInput) {
       nodes.push(span);
     } else {
       const lines = seg.split('\n');
-      lines.forEach((line, i) => {
-        if (i > 0) nodes.push(document.createElement('br'));
+      lines.forEach((line, idx) => {
+        if (idx > 0) nodes.push(document.createElement('br'));
         if (line) {
           const span = document.createElement('span');
           appendFormattedText(span, line);
@@ -386,7 +443,7 @@ function MathText({ text, block = false, className = '' }) {
               el.appendChild(document.createElement('br'));
             }
             if (line) {
-              el.appendChild(document.createTextNode(line));
+              buildFallbackNodes(line).forEach((node) => el.appendChild(node));
             }
           });
         }
@@ -5324,7 +5381,7 @@ export default function App() {
         backgroundColor: 'var(--bg-app)',
         color: 'var(--text-primary)'
       }}
-      className="min-h-screen flex flex-col transition-colors duration-200"
+      className="min-h-screen transition-colors duration-200 selection:bg-amber-500 selection:text-slate-950"
     >
       <header
         style={{
@@ -5333,7 +5390,7 @@ export default function App() {
         }}
         className="sticky top-0 z-30 border-b backdrop-blur-md"
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
           <button
             onClick={() => setView('dashboard')}
             className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
@@ -5343,23 +5400,23 @@ export default function App() {
                 backgroundColor: 'var(--accent)',
                 color: accentTextColor
               }}
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0"
             >
-              <Calculator className="w-5 h-5" />
+              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <div className="text-sm sm:text-base font-bold leading-tight truncate">
-                {lang === 'en' ? 'Algebra 8–9 Trainer' : 'Тренажёр по алгебре 8–9'}
+                {lang === 'en' ? 'Algebra Trainer 8–9' : 'Тренажёр по алгебре 8–9'}
               </div>
-              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block truncate">
+              <div style={{ color: 'var(--text-muted)' }} className="text-[11px] hidden sm:block">
                 {lang === 'en'
-                  ? 'Practice, formulas, error review & transfer'
-                  : 'Практика, формулы, работа над ошибками и перенос'}
+                  ? 'Diagnostics • Step-by-step practice • Formulas'
+                  : 'Диагностика • Пошаговая практика • Формулы'}
               </div>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setFormulasOpen(true)}
               style={{
@@ -5367,7 +5424,7 @@ export default function App() {
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
             >
               <BookOpen className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
               <span>{lang === 'en' ? 'Formulas' : 'Формулы'}</span>
@@ -5377,21 +5434,20 @@ export default function App() {
               onClick={() => setTransferOpen(true)}
               style={{
                 backgroundColor: 'var(--bg-control)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)'
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-secondary)'
               }}
-              className="px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer"
+              title={lang === 'en' ? 'Transfer progress' : 'Перенос прогресса'}
             >
               <Share2 className="w-4 h-4" style={{ color: 'var(--accent-text)' }} />
-              <span className="hidden xs:inline sm:inline">
-                {lang === 'en' ? 'Transfer' : 'Перенос'}
-              </span>
+              <span className="hidden sm:inline">{lang === 'en' ? 'Transfer' : 'Перенос'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7">
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
         {view === 'dashboard' && (
           <DashboardView
             progress={progress}
@@ -5411,11 +5467,11 @@ export default function App() {
 
         {(view === 'lesson' || view === 'mix' || view === 'mistakes') && (
           <PracticeSessionView
-            key={`${view}-${sessionKey}-${lang}-${activeLesson.sublevelId}-${activeLesson.taskIndex}`}
+            key={`${view}-${sessionKey}`}
             mode={view}
             moduleId={activeLesson.moduleId}
             sublevelId={activeLesson.sublevelId}
-            initialTaskIndex={view === 'lesson' ? activeLesson.taskIndex : 0}
+            initialTaskIndex={activeLesson.taskIndex}
             weakPatterns={progress.weakPatterns}
             sublevelStats={progress.sublevelStats}
             lang={lang}
@@ -5424,18 +5480,18 @@ export default function App() {
             onOpenFormulas={() => setFormulasOpen(true)}
             onRecordResult={handleRecordResult}
             onUpdateCheckpoint={handleUpdateCheckpoint}
-            onSelectLesson={startLesson}
+            onSelectLesson={(modId, subId, idx = 0) => startLesson(modId, subId, idx)}
           />
         )}
 
         {view === 'diagnostic' && (
           <DiagnosticView
-            key={`diag-${sessionKey}-${lang}`}
+            key={`diag-${sessionKey}`}
+            lang={lang}
+            accentTextColor={accentTextColor}
             onBack={() => setView('dashboard')}
             onJumpToTopic={(modId, subId) => startLesson(modId, subId, 0)}
             onSaveDiagnostic={handleSaveDiagnostic}
-            lang={lang}
-            accentTextColor={accentTextColor}
           />
         )}
       </main>
