@@ -353,7 +353,7 @@ function buildFallbackNodes(rawInput) {
     if (!seg) return;
     if (seg.startsWith('$$') && seg.endsWith('$$')) {
       const div = document.createElement('div');
-      div.className = 'my-2 overflow-x-auto text-center';
+      div.className = 'my-2 text-center';
       appendFormattedText(div, seg.slice(2, -2).trim());
       nodes.push(div);
     } else if (seg.startsWith('$') && seg.endsWith('$')) {
@@ -422,7 +422,7 @@ function MathText({ text, block = false, className = '' }) {
         if (!seg) return;
         if (seg.startsWith('$$') && seg.endsWith('$$')) {
           const div = document.createElement('div');
-          div.className = 'my-2 overflow-x-auto';
+          div.className = 'my-2';
           katexGlobal.render(seg.slice(2, -2).trim(), div, {
             displayMode: true,
             throwOnError: false
@@ -460,7 +460,6 @@ function MathText({ text, block = false, className = '' }) {
 
   return <span ref={containerRef} className={`leading-relaxed break-words ${className}`} />;
 }
-
 // ============================================================================
 // 3. СПРАВОЧНИК ФОРМУЛ И ТЕОРИИ (8–9 КЛАСС, RU / EN)
 // ============================================================================
